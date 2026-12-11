@@ -106,7 +106,7 @@ function draw(fresh){
   list.sort(function(a,b){return TAB?b.ts-a.ts:(SC[a.status]===2)-(SC[b.status]===2)||a.ts-b.ts});
   if(!list.length){$('grid').innerHTML='<div class="empty">'+(TAB?'완료된 주문이 없어요':'들어온 주문이 없어요')+'</div>';return}
   $('grid').innerHTML=list.map(function(o){
-    var s=SC[o.status],h='<div class="card'+(fresh&&fresh.indexOf(o.id)>=0?' new':'')+'"><div class="hd s'+s+'"><div><span class="dm">'+esc(o.dome)+'번 돔</span> <span class="no">#'+o.no+'</span></div><span class="st">'+(s===0?'새 주문':s===1?'준비 중':s===2?'픽업 대기 '+mins(o.readyAt)+'분':esc(o.status))+'</span></div><div class="bd">';
+    var s=SC[o.status],h='<div class="card'+(fresh&&fresh.indexOf(o.id)>=0?' new':'')+'"><div class="hd s'+s+'"><div><span class="dm">'+esc(o.dome)+'번 돔</span> <span class="no">#'+o.no+'</span></div><span class="st">'+(s===0?'새 주문':s===1?'준비 중':s===2?'픽업 대기 '+mins(o.readyAt)+'분':esc(o.status))+'</span></div><div class="bd">'+(s<3?'<div style="font-size:12.5px;margin:-4px 0 8px;font-weight:700;color:'+(o.push?'#3E7A32':'#8A5A44')+'">'+(o.push?'🔔 알림 연결됨':'📞 전화로 안내')+'</div>':'')+'';
     o.lines.forEach(function(l){h+='<div class="ln"><span>'+esc(l.name)+(l.opt?' <small>'+esc(l.opt)+'</small>':'')+'</span><b>×'+l.qty+'</b></div>'});
     if(o.memo)h+='<div class="memo">요청: '+esc(o.memo)+'</div>';
     var called_=/^전화/.test(o.sms||'');
