@@ -106,7 +106,7 @@ body{background:#F3E3D0}
 <script>
 /* ▼ 구글 스크립트 [배포] 후 받은 웹 앱 주소(…/exec)를 따옴표 안에 붙여 넣으세요 */
 var API = 'https://script.google.com/macros/s/AKfycbyyUqQ71oaUqdOKIEmjDuSkFfyZcG2Imois04hKPX2q-QxrWBlcs2g8uMhVyc4M1Gy4/exec';
-var CFG = { domes: ['5','6','7','8','9'], dome: (new URLSearchParams(location.search).get('dome') || ''), open: '09:00', last: '21:00', place: '띵킹독 카운터', tel: '033-439-7297', sms: true, phoneReq: true, cats: {} };
+var CFG = { domes: ['5','6','7','8','9'], dome: (new URLSearchParams(location.search).get('dome') || ''), open: '09:00', last: '21:30', place: '띵킹독 카운터', tel: '033-439-7297', sms: true, phoneReq: true, cats: {} };
 var S = { dome: CFG.dome, menu: [], open: true, cart: {}, cat: '', orders: [], last: {} };
 var KEY = 'sonopet_dome_orders', actx = null;
 function $(id){return document.getElementById(id)}
@@ -126,7 +126,7 @@ function photoSrc(m){return m.photoName?'photos/'+m.photoName+'?v=2':(m.photo||'
 function tokens(){try{var a=JSON.parse(localStorage.getItem(KEY)||'[]');var day=new Date().toDateString();return a.filter(function(x){return x.day===day}).map(function(x){return x.t})}catch(e){return[]}}
 function addToken(t){var day=new Date().toDateString();var a=[];try{a=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}a=a.filter(function(x){return x.day===day});a.push({t:t,day:day});localStorage.setItem(KEY,JSON.stringify(a))}
 function pill(text,w){w=w||260;var h=46,c=10;return '<svg class="pill" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><path d="M'+(c+1)+' 1H'+(w-c-1)+'L'+(w-1)+' '+(c+1)+'V'+(h-c-1)+'L'+(w-c-1)+' '+(h-1)+'H'+(c+1)+'L1 '+(h-c-1)+'V'+(c+1)+'Z" fill="none" stroke="#D9A588" stroke-width="1.5"/><circle cx="22" cy="'+h/2+'" r="5" fill="none" stroke="#D9A588" stroke-width="1.3"/><circle cx="'+(w-22)+'" cy="'+h/2+'" r="5" fill="none" stroke="#D9A588" stroke-width="1.3"/><text x="'+w/2+'" y="'+(h/2+6)+'" text-anchor="middle" font-size="17" letter-spacing="4" fill="#86452C">'+esc(text)+'</text></svg>'}
-function slotName(m){if(CFG.drinkCats&&CFG.drinkCats.indexOf(m.cat)>=0)return 'HUMAN BEVERAGE';var k=m.start+'-'+m.last;if(m.start===CFG.open&&m.last<CFG.last)return 'DAY MENU';if(m.start===CFG.open&&m.last===CFG.last)return 'ALL DAY MENU';if(m.start>CFG.open)return 'NIGHT MENU';return 'MENU'}
+function slotName(m){if(CFG.drinkCats&&CFG.drinkCats.indexOf(m.cat)>=0)return 'HUMAN BEVERAGE';var k=m.start+'-'+m.last;if(m.start===CFG.open&&m.last<='18:00')return 'DAY MENU';if(m.start===CFG.open)return 'ALL DAY MENU';if(m.start>CFG.open)return 'NIGHT MENU';return 'MENU'}
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[0,.22].forEach(function(t){var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=t?1320:988;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.3,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+t+.2);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.21)})}catch(e){}}
 
 function head(){$('head').innerHTML=pill('WINTER DOME',250)+'<div class="sub">사 전 주 문</div>'+(S.dome?'<div class="dome"><b>'+esc(S.dome)+'번</b> 돔</div>':'')}
