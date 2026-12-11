@@ -115,12 +115,18 @@ function draw(fresh){
     h+='<div class="meta"><span>'+esc(o.at)+' 접수 · '+mins(o.at)+'분 전'+''+'</span><span class="tot">'+won(o.total)+'</span></div></div><div class="ft">';
     if(s===0)h+='<button class="b0" onclick="setSt(\''+o.id+'\',\'취소\')">취소</button><button class="b2" onclick="setSt(\''+o.id+'\',\'준비중\')">준비 시작</button>';
     if(s===1)h+='<button class="b1" onclick="setSt(\''+o.id+'\',\'준비완료\')">준비 완료</button>';
+    if(s===1&&o.startText)h+='<button class="b2" style="flex:1 1 100%!important" onclick="copyTxt(\''+o.id+'\',\'startText\')">시작 안내 문구 복사</button>';
+    if(s===2&&o.smsText)h+='<button class="b1" style="flex:1 1 100%!important" onclick="copyTxt(\''+o.id+'\',\'smsText\')">문구 복사 (사내 문자 프로그램에 붙여넣기)</button>';
     if(s===2&&o.tel)h+='<button class="b2" style="flex:1 1 100%!important" onclick="called(\''+o.id+'\')">'+(called_?'다시 전화함':'전화함')+'</button>';
     if(s===2)h+='<button class="b0" onclick="setSt(\''+o.id+'\',\'준비중\')">되돌리기</button><button class="b1" onclick="setSt(\''+o.id+'\',\'픽업완료\')">픽업·결제 완료</button>';
     if(s>=3)h+='<button class="b0" style="flex:1!important" onclick="setSt(\''+o.id+'\',\'준비완료\')">픽업 대기로 되돌리기</button>';
     return h+'</div></div>';
   }).join('');
 }
+function copyTxt(id,k){var o=ORD.filter(function(x){return String(x.id)===String(id)})[0];if(!o||!o[k])return;var t=o[k];
+  function ok(){toast('문구를 복사했어요. 사내 문자 프로그램에 붙여넣기 하세요')}
+  try{navigator.clipboard.writeText(t).then(ok,function(){fb()})}catch(e){fb()}
+  function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){toast('복사 실패')}document.body.removeChild(a)}}
 function called(id){run('staffCalled',[PIN,id],function(r){if(!r.ok){toast(r.error);return}toast('기록했어요');load()})}
 function setSt(id,st){
   if(st==='취소'&&!confirm('이 주문을 취소할까요?'))return;
