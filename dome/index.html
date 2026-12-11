@@ -208,7 +208,6 @@ function confirmSheet(){
   h+='<label class="f">휴대폰 번호'+(CFG.phoneReq?'':' (선택)')+' (준비되면 '+(CFG.sms?'문자로 알려 드려요':'전화드려요')+')</label><input type="tel" id="ph" inputmode="numeric" placeholder="010-0000-0000" maxlength="13" oninput="fmt(this)">';
   h+='<label class="chk"><input type="checkbox" id="ag"><span>[필수] 준비되면 '+(CFG.sms?'문자로 알려 드리려고':'전화드리려고')+' 휴대폰 번호를 받습니다. 번호는 다음 날 지웁니다.</span></label>';
   if(CFG.vapid&&!pushOk()&&/iPhone|iPad|iPod/.test(navigator.userAgent)&&!window.navigator.standalone)h+='<div class="info" style="font-size:12.5px">아이폰에서 잠금화면 알림을 받으려면 사파리 아래 공유 버튼 → "홈 화면에 추가"를 한 뒤, 홈 화면에 생긴 앱으로 다시 열어서 주문해 주세요.</div>';
-  if(pushOk())h+='<label class="chk"><input type="checkbox" id="pu" checked><span>준비 상태를 잠금화면 알림으로도 받을게요 (브라우저에서 알림 허용을 눌러 주세요)</span></label>';
   h+='<label class="f">요청사항 (선택)</label><textarea id="memo" maxlength="100" placeholder="예) 포크 2개, 알레르기"></textarea>';
   h+='<div class="err" id="err"></div><button class="btn" id="go" onclick="submitOrder()">주문 넣기</button><div style="height:8px"></div><button class="btn sub" onclick="closeSheet()">메뉴 더 담기</button>';
   $('panel').innerHTML=h;$('sheet').classList.add('show');
@@ -218,7 +217,7 @@ function closeSheet(){$('sheet').classList.remove('show')}
 function pushOk(){return !!(CFG.vapid&&'serviceWorker' in navigator&&'PushManager' in window&&window.Notification)}
 function b64u(v){var p='='.repeat((4-v.length%4)%4),b=(v+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(b),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
 function getPush(cb){
-  if(!pushOk()||!$('pu')||!$('pu').checked){cb(null);return}
+  if(!pushOk()||Notification.permission==='denied'){cb(null);return}
   Notification.requestPermission().then(function(p){
     if(p!=='granted'){cb(null);return}
     return navigator.serviceWorker.register('push-sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(reg){
