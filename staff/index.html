@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko"><head><base target="_top"><meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>돔 주문 접수(띵킹독)</title>
+<style>
+:root{--g:#86452C;--g2:#9C5A3E;--m:#E0A86F;--m2:#F8E1CC;--iv:#FCF1E4;--ink:#4A2A1C;--mut:#9C7A68;--line:#EBD5C3}
+*{box-sizing:border-box}
+body{margin:0;background:#FCF1E4;color:var(--ink);font-family:'Pretendard','Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif}
+.top{background:var(--g);color:#fff;display:flex;align-items:center;gap:16px;padding:12px 20px;position:sticky;top:0;z-index:5}
+.top h1{font-size:20px;margin:0}
+.top .brand{font-size:11px;letter-spacing:2px;color:var(--m2)}
+.cnt{display:flex;gap:8px;margin-left:12px}
+.cnt span{background:rgba(255,255,255,.12);border-radius:10px;padding:6px 12px;font-size:14px}
+.cnt b{color:var(--m);font-size:17px;margin-left:4px}
+.sp{flex:1}
+.top button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:14px}
+.clock{font-size:15px;color:var(--m2)}
+.tabs{display:flex;gap:8px;padding:14px 20px 0}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 16px;font-size:14px}
+.tabs button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;padding:14px 20px 40px}
+.card{background:#fff;border-radius:16px;overflow:hidden;border:2px solid transparent;display:flex;flex-direction:column}
+.card.new{border-color:var(--m);animation:pulse 1.2s ease-in-out 4}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(217,164,43,.35)}}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:12px 14px}
+.hd.s0{background:var(--m2)} .hd.s1{background:#F1E4D8} .hd.s2{background:var(--g);color:#fff} .hd.s3,.hd.s4{background:#ECE8DF;color:var(--mut)}
+.dm{font-size:26px;font-weight:900}
+.no{font-size:14px;opacity:.8}
+.st{font-size:13px;font-weight:800;border-radius:8px;padding:4px 9px;background:rgba(0,0,0,.08)}
+.bd{padding:10px 14px;flex:1}
+.ln{display:flex;justify-content:space-between;font-size:17px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.ln small{color:var(--mut);font-size:14px}
+.ln b{font-size:18px}
+.memo{background:#FFF4D6;border-radius:8px;padding:7px 9px;margin-top:8px;font-size:14px}
+.alc{display:inline-block;background:#F6E1DC;color:#9A3B2A;border-radius:6px;padding:3px 7px;font-size:12.5px;font-weight:800;margin-top:8px}
+.meta{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin-top:10px}
+.tot{font-size:19px;font-weight:900;color:var(--g);white-space:nowrap;margin-left:8px}
+.ft{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 14px}
+.ft a{flex:1;border-radius:12px;padding:14px 6px;font-size:16px;font-weight:800;display:block}
+.ft button{flex:1;border:0;border-radius:12px;padding:14px 6px;font-size:16px;font-weight:800}
+.b1{background:var(--g);color:#fff} .b2{background:var(--m);color:var(--g)} .b0{background:#ECE8DF;color:var(--mut);flex:0 0 76px!important;font-size:14px!important}
+.empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:60px}
+.pin{max-width:340px;margin:12vh auto;background:#fff;border-radius:20px;padding:28px;text-align:center}
+.pin input{width:100%;font-size:26px;text-align:center;letter-spacing:8px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:14px 0}
+.pin button{width:100%;border:0;border-radius:12px;padding:15px;background:var(--g);color:#fff;font-size:17px;font-weight:800}
+.err{color:#B3261E;font-size:14px;min-height:18px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20}
+.modal.show{display:flex}
+.box{background:#fff;border-radius:18px;padding:20px;width:min(560px,92vw);max-height:86vh;overflow:auto}
+.box h3{margin:0 0 12px;color:var(--g)}
+.mi{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.sw{border:0;border-radius:10px;padding:8px 14px;font-weight:800}
+.sw.on{background:#F1E4D8;color:var(--g)} .sw.off{background:#F6E1DC;color:#9A3B2A}
+.qrs{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.qr{border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+.qr img{width:100%;max-width:220px}
+.qr b{display:block;font-size:22px;color:var(--g)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:11px 18px;border-radius:20px;display:none;z-index:30}
+@media print{.top,.tabs,.grid,.noprint{display:none!important}.modal{position:static;display:block;background:none}.box{width:100%;max-height:none}}
+</style></head>
+<body>
+<div id="login" class="pin"><div style="font-size:12px;letter-spacing:2px;color:var(--m)">SONO PET · Thinking Dog</div><h2 style="color:var(--g);margin:6px 0 0">돔 주문 접수</h2>
+<input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="비밀번호" onkeydown="if(event.key==='Enter')login()"><div class="err" id="perr"></div><button onclick="login()">시작</button>
+<div style="font-size:12px;color:var(--mut);margin-top:12px">시작을 누르면 알림음이 켜져요. 새 주문은 [준비 시작]을 누를 때까지 6초마다 울려요.</div></div>
+<div id="main" style="display:none">
+<div class="top"><div><div class="brand">SONO PET · Thinking Dog</div><h1>윈터돔 주문 접수</h1></div>
+<div class="cnt"><span>새 주문<b id="c0">0</b></span><span>준비 중<b id="c1">0</b></span><span>픽업 대기<b id="c2">0</b></span></div>
+<div class="sp"></div><label style="font-size:13px;color:var(--m2);display:flex;gap:4px;align-items:center"><input type="checkbox" id="mute">알림음 끄기</label><span class="clock" id="clock"></span><button onclick="openMenu()">품절 관리</button><button onclick="openQr()">돔 QR 인쇄</button></div>
+<div class="tabs"><button id="t0" class="on" onclick="setTab(0)">진행 중</button><button id="t1" onclick="setTab(1)">완료·취소</button><span style="flex:1"></span><span id="sms" style="font-size:13px;color:var(--mut);align-self:center"></span></div>
+<div class="grid" id="grid"></div></div>
+<div class="modal" id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="box"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ▼ 구글 스크립트 웹 앱 주소(…/exec) */
+var API = 'https://script.google.com/macros/s/AKfycbyyUqQ71oaUqdOKIEmjDuSkFfyZcG2Imois04hKPX2q-QxrWBlcs2g8uMhVyc4M1Gy4/exec';
+var CFG = { sms: true, domes: ['5','6','7','8','9'], url: 'https://bear2505-coder.github.io/sonopet-consent/dome/' };
+var PIN='',TAB=0,ORD=[],SEEN=null,NOW='',SMSOK=false,actx=null;
+var SC={'접수':0,'준비중':1,'준비완료':2,'픽업완료':3,'취소':4};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function won(n){return Number(n).toLocaleString('ko-KR')+'원'}
+function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';setTimeout(function(){e.style.display='none'},2500)}
+function run(fn,args,ok){fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:args||[]})}).then(function(r){return r.json()}).then(ok).catch(function(){toast('연결 오류, 잠시 뒤 다시')})}
+function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[0,0.25,0.5].forEach(function(t){var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=t===0.5?1175:880;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.25,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+t+.22);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.23)})}catch(e){}}
+var ALARM=null,WL=null;
+function keepAwake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){WL=l}).catch(function(){})}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepAwake()});
+function alarmTick(){var n=ORD.filter(function(o){return o.status==='접수'}).length;document.title=n?(document.title.indexOf('●')===0?'○ 새 주문 '+n+'건':'● 새 주문 '+n+'건'):'돔 주문 접수(띵킹독)';if(n&&$('mute').checked===false)beep()}
+function login(){PIN=$('pin').value;try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  run('staffList',[PIN],function(r){if(!r.ok){$('perr').textContent=r.error;return}$('login').style.display='none';$('main').style.display='block';got(r);setInterval(load,8000);setInterval(alarmTick,6000);keepAwake()})}
+function load(){run('staffList',[PIN],function(r){if(r.ok)got(r)})}
+function got(r){
+  NOW=r.now;SMSOK=r.smsReady;var fresh=[];
+  r.orders.forEach(function(o){if(o.status==='접수'&&SEEN&&!SEEN[o.id])fresh.push(o.id)});
+  SEEN=SEEN||{};r.orders.forEach(function(o){SEEN[o.id]=1});
+  ORD=r.orders;if(fresh.length){beep();toast('새 주문 '+fresh.length+'건')}
+  draw(fresh);
+}
+function mins(at){if(!at||!NOW)return 0;var a=at.split(':'),b=NOW.split(':');return Math.max(0,(+b[0]*60+ +b[1])-(+a[0]*60+ +a[1]))}
+function setTab(t){TAB=t;$('t0').className=t?'':'on';$('t1').className=t?'on':'';draw([])}
+function draw(fresh){
+  $('clock').textContent=NOW;
+  var c=[0,0,0];ORD.forEach(function(o){var s=SC[o.status];if(s<3)c[s]++});$('c0').textContent=c[0];$('c1').textContent=c[1];$('c2').textContent=c[2];
+  $('sms').textContent=CFG.sms?(SMSOK?'문자 연결됨':'문자 설정 전 (준비 완료 눌러도 문자 안 감)'):'문자 끔';
+  var list=ORD.filter(function(o){return TAB?SC[o.status]>=3:SC[o.status]<3});
+  list.sort(function(a,b){return TAB?b.ts-a.ts:(SC[a.status]===2)-(SC[b.status]===2)||a.ts-b.ts});
+  if(!list.length){$('grid').innerHTML='<div class="empty">'+(TAB?'완료된 주문이 없어요':'들어온 주문이 없어요')+'</div>';return}
+  $('grid').innerHTML=list.map(function(o){
+    var s=SC[o.status],h='<div class="card'+(fresh&&fresh.indexOf(o.id)>=0?' new':'')+'"><div class="hd s'+s+'"><div><span class="dm">'+esc(o.dome)+'번 돔</span> <span class="no">#'+o.no+'</span></div><span class="st">'+(s===0?'새 주문':s===1?'준비 중':s===2?'픽업 대기 '+mins(o.readyAt)+'분':esc(o.status))+'</span></div><div class="bd">';
+    o.lines.forEach(function(l){h+='<div class="ln"><span>'+esc(l.name)+(l.opt?' <small>'+esc(l.opt)+'</small>':'')+'</span><b>×'+l.qty+'</b></div>'});
+    if(o.memo)h+='<div class="memo">요청: '+esc(o.memo)+'</div>';
+    if(o.alc)h+='<span class="alc">주류 · 신분증 확인</span>';
+    h+='<div class="meta"><span>'+esc(o.at)+' 접수 · '+mins(o.at)+'분 전'+(o.sms?' · 문자 '+esc(o.sms):'')+'</span><span class="tot">'+won(o.total)+'</span></div></div><div class="ft">';
+    if(s===0)h+='<button class="b0" onclick="setSt(\''+o.id+'\',\'취소\')">취소</button><button class="b2" onclick="setSt(\''+o.id+'\',\'준비중\')">준비 시작</button>';
+    if(s===1)h+='<button class="b1" onclick="setSt(\''+o.id+'\',\'준비완료\')">준비 완료'+(CFG.sms&&o.hasPhone?' (문자)':'')+'</button>';
+    if(s===2&&o.tel)h+='<a class="b2" style="text-decoration:none;text-align:center;line-height:2.4" href="sms:'+o.tel+'?&body='+encodeURIComponent(o.smsText)+'">문자 보내기</a><button class="b0" onclick="cp(\''+o.id+'\')">복사</button><span style="flex-basis:100%;height:0"></span>';
+    if(s===2)h+='<button class="b0" onclick="setSt(\''+o.id+'\',\'준비중\')">되돌리기</button><button class="b1" onclick="setSt(\''+o.id+'\',\'픽업완료\')">픽업·결제 완료</button>';
+    if(s>=3)h+='<button class="b0" style="flex:1!important" onclick="setSt(\''+o.id+'\',\'준비완료\')">픽업 대기로 되돌리기</button>';
+    return h+'</div></div>';
+  }).join('');
+}
+function cp(id){var o=ORD.filter(function(x){return x.id===id})[0];if(!o)return;var tx=o.tel+'\n'+o.smsText;
+  if(navigator.clipboard)navigator.clipboard.writeText(tx).then(function(){toast('복사했어요. 문자 앱에 붙여 넣으세요')},function(){prompt('복사해서 쓰세요',tx)});else prompt('복사해서 쓰세요',tx)}
+function setSt(id,st){
+  if(st==='취소'&&!confirm('이 주문을 취소할까요?'))return;
+  run('staffSet',[PIN,id,st],function(r){if(!r.ok){toast(r.error);return}
+    if(r.sms)toast(r.sms.ok?'준비 완료 문자 보냈어요':'문자 실패: '+r.sms.error);load()})}
+function closeM(){$('modal').classList.remove('show')}
+function openMenu(){run('staffMenu',[PIN],function(r){if(!r.ok){toast(r.error);return}
+  var h='<h3>품절 관리</h3><div style="font-size:13px;color:var(--mut);margin-bottom:8px">누르면 바로 고객 화면에 반영. 메뉴·가격 수정은 구글 시트 [메뉴] 탭.</div>';
+  r.items.forEach(function(m){h+='<div class="mi"><span>'+esc(m.cat)+' · <b>'+esc(m.name)+'</b> '+won(m.price)+'</span><button class="sw '+(m.on?'on':'off')+'" onclick="sold('+m.id+','+(!m.on)+')">'+(m.on?'판매 중':'품절')+'</button></div>'});
+  $('box').innerHTML=h+'<div style="height:12px"></div><button class="sw on noprint" style="width:100%;padding:12px" onclick="closeM()">닫기</button>';$('modal').classList.add('show')})}
+function sold(id,on){run('staffSoldOut',[PIN,id,on],function(){openMenu()})}
+function openQr(){
+  var u=CFG.url||'(배포 주소)';var h='<h3 class="noprint">돔 QR 인쇄</h3><div class="noprint" style="font-size:13px;color:var(--mut);margin-bottom:10px">돔마다 해당 번호 QR을 붙여 주세요. Ctrl+P로 인쇄.</div><div class="qrs">';
+  CFG.domes.forEach(function(d){var link=u+'?dome='+encodeURIComponent(d);h+='<div class="qr"><b>'+esc(d)+'번 돔</b><img src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=8&data='+encodeURIComponent(link)+'"><div style="font-size:15px;font-weight:700;color:var(--g)">찍고 미리 주문 → 띵킹독에서 픽업·결제</div></div>'});
+  $('box').innerHTML=h+'</div><div style="height:12px"></div><button class="sw on noprint" style="width:100%;padding:12px" onclick="window.print()">인쇄</button>';$('modal').classList.add('show')}
+</script></body></html>
