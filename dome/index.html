@@ -170,7 +170,7 @@ function showMenu(){
   if(!S.open){$('app').innerHTML='<div class="closed"><b>지금은 주문 가능 시간이 아닙니다.</b><br>주문 가능 '+esc(CFG.open)+' ~ '+esc(CFG.last)+'</div>';return}
   var cs=cats();
   if(!S.cat){S.cat=cs[0];for(var ci=0;ci<cs.length;ci++){if(S.menu.some(function(m){return m.cat===cs[ci]&&!m.closed&&!m.early})){S.cat=cs[ci];break}}}
-  var h='<div class="info">음식 수령 시 결제 ('+esc(CFG.place)+')<br>조리 완료 시 등록된 번호로 연락드립니다.</div>';
+  var h='<div class="info">음식 수령 시 결제 ('+esc(CFG.place)+')<br>조리 완료 시 알림 또는 전화로 안내드립니다.</div>';
   h+='<div class="cats">'+cs.map(function(c,i){return '<button class="'+(c===S.cat?'on':'')+'" onclick="goCat('+i+')">'+esc(c)+'</button>'}).join('')+'</div>';
   var lastSlot='';
   cs.forEach(function(c,ci){
@@ -207,7 +207,7 @@ function confirmSheet(){
   ls.forEach(function(l){t+=unitP(l.m,l.opt)*l.qty;if(l.m.alc)alc=true;h+='<div class="ln"><span>'+esc(l.m.name)+(l.m.opts.length?' <span class="lbl">('+esc(optStr(l.m,l.opt))+')</span>':'')+' × '+l.qty+'</span><b>'+won(unitP(l.m,l.opt)*l.qty)+'</b></div>'});
   h+='<div class="tot"><span>합계 (음식 받을 때 결제)</span><span>'+won(t)+'</span></div>';
   if(alc)h+='<div class="lbl" style="margin:6px 0">주류는 픽업 시 신분증 확인. 미성년자 판매 불가.</div>';
-  h+='<label class="f">휴대폰 번호'+(CFG.phoneReq?'':' (선택)')+' (조리 완료 시 연락드립니다)</label><input type="tel" id="ph" inputmode="numeric" placeholder="010-0000-0000" maxlength="13" oninput="fmt(this)">';
+  h+='<label class="f">휴대폰 번호'+(CFG.phoneReq?'':' (선택)')+' (조리 완료 안내용)</label><input type="tel" id="ph" inputmode="numeric" placeholder="010-0000-0000" maxlength="13" oninput="fmt(this)">';
   h+='<label class="chk"><input type="checkbox" id="ag"><span>[필수] 조리 완료 안내 용도로만 사용하며, 다음 날 삭제됩니다.</span></label>';
   if(CFG.vapid&&!pushOk()&&/iPhone|iPad|iPod/.test(navigator.userAgent)&&!window.navigator.standalone)h+='<div class="info" style="font-size:12.5px">아이폰 잠금화면 알림은 사파리 공유 버튼 → "홈 화면에 추가" 후, 홈 화면 앱으로 접속해 주문하시면 받을 수 있습니다.</div>';
   h+='<label class="f">요청사항 (선택)</label><textarea id="memo" maxlength="100" placeholder="예) 포크 2개"></textarea>';
@@ -256,7 +256,7 @@ function showStatus(){
     h+='<div class="card"><div class="row" style="margin:0"><div><div class="lbl">주문번호</div><div class="big">'+o.no+'</div></div><div style="text-align:right"><div class="lbl">'+esc(o.at)+' 접수</div><div class="pr" style="font-size:18px;margin-top:6px">'+won(o.total)+'</div></div></div>';
     h+='<div class="prog">'+STEPS.map(function(s,i){return '<div class="'+(i<=idx?'on':'')+'"><i></i>'+(s==='준비완료'?'픽업 가능':s==='준비중'?'준비 중':'접수')+'</div>'}).join('')+'</div>';
     h+='<div class="msg'+(o.status==='준비완료'?' ready':'')+'">'+msg+'</div>';
-    h+='<div class="lbl" style="margin-bottom:10px;line-height:1.6">'+(o.status==='준비완료'?esc(CFG.place)+'에서 주문번호를 말씀해 주세요. 음식 수령 시 결제됩니다.':(o.phone?'조리 완료 시 등록된 번호로 연락드립니다. 이 화면을 켜 두면 소리로도 알려드립니다.':'이 화면을 켜 두면 조리 완료 시 소리로 알려드립니다.'))+'</div>';
+    h+='<div class="lbl" style="margin-bottom:10px;line-height:1.6">'+(o.status==='준비완료'?esc(CFG.place)+'에서 주문번호를 말씀해 주세요. 음식 수령 시 결제됩니다.':(o.phone?'조리 완료 시 안내드립니다. 이 화면을 켜 두면 소리로도 알려드립니다.':'이 화면을 켜 두면 조리 완료 시 소리로 알려드립니다.'))+'</div>';
     o.lines.forEach(function(l){h+='<div class="ln"><span>'+esc(l.name)+(l.opt?' <span class="lbl">('+esc(l.opt)+')</span>':'')+' × '+l.qty+'</span><b style="font-weight:400">'+won(l.price*l.qty)+'</b></div>'});
     if(o.status==='접수')h+='<div style="height:12px"></div><button class="btn sub" onclick="cancelOrder(\''+esc(o.token)+'\')">주문 취소</button>';
     h+='</div>';
