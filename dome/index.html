@@ -122,7 +122,7 @@ function run(fn,args,ok,fail){
   req.then(function(r){return r.json()}).then(function(r){
     if(fn==='getMenu'&&r.cfg){var d=CFG.dome;for(var k in r.cfg)CFG[k]=r.cfg[k];CFG.dome=d}
     ok(r)}).catch(fail)}
-function photoSrc(m){return m.photoName?'photos/'+m.photoName:(m.photo||'')}
+function photoSrc(m){return m.photoName?'photos/'+m.photoName+'?v=2':(m.photo||'')}
 function tokens(){try{var a=JSON.parse(localStorage.getItem(KEY)||'[]');var day=new Date().toDateString();return a.filter(function(x){return x.day===day}).map(function(x){return x.t})}catch(e){return[]}}
 function addToken(t){var day=new Date().toDateString();var a=[];try{a=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}a=a.filter(function(x){return x.day===day});a.push({t:t,day:day});localStorage.setItem(KEY,JSON.stringify(a))}
 function pill(text,w){w=w||260;var h=46,c=10;return '<svg class="pill" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><path d="M'+(c+1)+' 1H'+(w-c-1)+'L'+(w-1)+' '+(c+1)+'V'+(h-c-1)+'L'+(w-c-1)+' '+(h-1)+'H'+(c+1)+'L1 '+(h-c-1)+'V'+(c+1)+'Z" fill="none" stroke="#D9A588" stroke-width="1.5"/><circle cx="22" cy="'+h/2+'" r="5" fill="none" stroke="#D9A588" stroke-width="1.3"/><circle cx="'+(w-22)+'" cy="'+h/2+'" r="5" fill="none" stroke="#D9A588" stroke-width="1.3"/><text x="'+w/2+'" y="'+(h/2+6)+'" text-anchor="middle" font-size="17" letter-spacing="4" fill="#86452C">'+esc(text)+'</text></svg>'}
