@@ -2,7 +2,7 @@
 <html lang="ko"><head><base target="_top"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>소노펫 윈터돔 사전주문</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#FCF1E4;--paper:#FDF6EC;--line:#D9A588;--ink:#86452C;--ink2:#9C6A54;--mut:#B08B78;--soft:#F6E2D2;--dark:#7A3E28}
@@ -122,7 +122,7 @@ function run(fn,args,ok,fail){
   req.then(function(r){return r.json()}).then(function(r){
     if(fn==='getMenu'&&r.cfg){var d=CFG.dome;for(var k in r.cfg)CFG[k]=r.cfg[k];CFG.dome=d}
     ok(r)}).catch(fail)}
-function photoSrc(m){return m.photoName?'photos/'+m.photoName+'?v=2':(m.photo||'')}
+function photoSrc(m){return m.photoName?'photos/'+m.photoName+'?v=3':(m.photo||'')}
 function tokens(){try{var a=JSON.parse(localStorage.getItem(KEY)||'[]');var day=new Date().toDateString();return a.filter(function(x){return x.day===day}).map(function(x){return x.t})}catch(e){return[]}}
 function addToken(t){var day=new Date().toDateString();var a=[];try{a=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}a=a.filter(function(x){return x.day===day});a.push({t:t,day:day});localStorage.setItem(KEY,JSON.stringify(a))}
 function pill(text,w){w=w||260;var h=46,c=10;return '<svg class="pill" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><path d="M'+(c+1)+' 1H'+(w-c-1)+'L'+(w-1)+' '+(c+1)+'V'+(h-c-1)+'L'+(w-c-1)+' '+(h-1)+'H'+(c+1)+'L1 '+(h-c-1)+'V'+(c+1)+'Z" fill="none" stroke="#D9A588" stroke-width="1.5"/><circle cx="22" cy="'+h/2+'" r="5" fill="none" stroke="#D9A588" stroke-width="1.3"/><circle cx="'+(w-22)+'" cy="'+h/2+'" r="5" fill="none" stroke="#D9A588" stroke-width="1.3"/><text x="'+w/2+'" y="'+(h/2+6)+'" text-anchor="middle" font-size="17" letter-spacing="4" fill="#86452C">'+esc(text)+'</text></svg>'}
@@ -132,12 +132,27 @@ function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioConte
 function head(){$('head').innerHTML=pill('WINTER DOME',250)+'<div class="sub">사 전 주 문</div>'+(S.dome?'<div class="dome"><b>'+esc(S.dome)+'번</b> 돔</div>':'')}
 function start(){
   head();
-  run('getMenu',[],function(r){
+  var t=tokens(),menuR=null,statR=null,drawn=false,LK='dome_menu_v1';
+  var c=null;try{c=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){}
+  if(c&&c.r&&c.r.ok&&Date.now()-c.t<21600000){
+    for(var k in (c.r.cfg||{}))if(k!=='dome')CFG[k]=c.r.cfg[k];
+    if(S.dome&&CFG.domes.indexOf(S.dome)>=0&&!t.length){S.menu=c.r.items;S.open=c.r.open;S.menuSig=JSON.stringify(c.r.items)+c.r.open;showMenu();drawn=true}
+  }
+  function finish(){
+    if(!menuR||(t.length&&!statR))return;
+    var r=menuR;
     if(!S.dome||CFG.domes.indexOf(S.dome)<0){pickDome();return}
-    if(!r.ok){$('app').innerHTML='<div class="closed">'+esc(r.error)+'</div>';return}
-    S.menu=r.items;S.open=r.open;
-    var t=tokens(); if(t.length){run('guestStatus',[t],function(s){setOrders(s.orders);if(S.orders.length)showStatus();else showMenu()})} else showMenu();
-  });
+    if(!r.ok){if(!drawn)$('app').innerHTML='<div class="closed">'+esc(r.error)+'</div>';return}
+    var sig=JSON.stringify(r.items)+r.open,same=drawn&&sig===S.menuSig;
+    S.menu=r.items;S.open=r.open;S.menuSig=sig;
+    if(t.length){setOrders(statR.orders);if(S.orders.length){showStatus();return}}
+    if(!same)showMenu();
+  }
+  run('getMenu',[],function(r){
+    if(r&&r.ok){try{localStorage.setItem(LK,JSON.stringify({t:Date.now(),r:r}))}catch(e){}}
+    menuR=r;finish();
+  },function(){if(!drawn)$('app').innerHTML='<div class="closed">연결이 불안정해요.<br>잠시 뒤 새로고침해 주세요.</div>'});
+  if(t.length)run('guestStatus',[t],function(s){statR=s;finish()},function(){statR={orders:[]};finish()});
 }
 function pickDome(){
   var h='<div class="info">이용 중인 돔 번호를 골라 주세요.</div><div class="domes">';
@@ -152,7 +167,7 @@ function showMenu(){
   if(!S.open){$('app').innerHTML='<div class="closed"><b>지금은 사전주문 시간이 아니에요.</b><br>주문 가능 '+esc(CFG.open)+' ~ '+esc(CFG.last)+'</div>';return}
   var cs=cats();
   if(!S.cat){S.cat=cs[0];for(var ci=0;ci<cs.length;ci++){if(S.menu.some(function(m){return m.cat===cs[ci]&&!m.closed&&!m.early})){S.cat=cs[ci];break}}}
-  var h='<div class="info">메뉴를 담아 주문하면 준비 완료 문자를 드려요.<br>결제는 '+esc(CFG.place)+'에서 픽업할 때.</div>';
+  var h='<div class="info">주문하시면 준비될 때 입력하신 번호로 전화드려요.<br>결제는 '+esc(CFG.place)+'에서 픽업할 때.</div>';
   h+='<div class="cats">'+cs.map(function(c,i){return '<button class="'+(c===S.cat?'on':'')+'" onclick="goCat('+i+')">'+esc(c)+'</button>'}).join('')+'</div>';
   var lastSlot='';
   cs.forEach(function(c,ci){
@@ -163,25 +178,25 @@ function showMenu(){
     items.forEach(function(m){
       var ps=photoSrc(m),showPh=ps&&ps!==prevPh;prevPh=ps;
       var k=S.cart[m.id]||{qty:0,opt:defOpt(m)},off=m.closed||m.early;
-      h+='<div class="item'+(off?' off':'')+'">'+(showPh?'<img class="ph" loading="lazy" src="'+esc(ps)+'" onerror="this.remove()" alt="">':'');
+      h+='<div class="item'+(off?' off':'')+'" id="it_'+m.id+'">'+(showPh?'<img class="ph" loading="lazy" src="'+esc(ps)+'" onerror="this.remove()" alt="">':'');
       h+='<div class="row"><div class="nm">'+esc(m.name)+'</div><div class="pr">'+won(m.price)+'</div></div>';
       if(m.desc)h+='<div class="ds">'+esc(m.desc)+'</div>';
       if(m.origin)h+='<div class="og">원산지: '+esc(m.origin)+'</div>';
       if(m.early){h+='<div class="state">'+esc(m.start)+'부터 주문 가능</div></div>';return}
       if(m.closed){h+='<div class="state">'+esc(m.last)+' 주문 마감</div></div>';return}
       m.opts.forEach(function(g,gi){h+=(g.label?'<div class="ogl">'+esc(g.label)+'</div>':'')+'<div class="opts">'+g.items.map(function(o,oi){return '<button class="'+(o===k.opt[gi]?'on':'')+'" onclick="setOpt('+m.id+','+gi+','+oi+')">'+esc(o)+'</button>'}).join('')+'</div>'});
-      h+='<div class="step"><button onclick="chg('+m.id+',-1)">−</button><span>'+k.qty+'</span><button onclick="chg('+m.id+',1)">+</button></div></div>';
+      h+='<div class="step"><button onclick="chg('+m.id+',-1)">−</button><span id="q_'+m.id+'">'+k.qty+'</span><button onclick="chg('+m.id+',1)">+</button></div></div>';
     });
     h+='</div>';
   });
   h+='<div class="note">* 음식 알레르기가 있으시다면, 요청사항에 적어 주세요 *</div>';
-  var n=0,t=0;Object.keys(S.cart).forEach(function(id){var m=find(id);if(m){n+=S.cart[id].qty;t+=S.cart[id].qty*m.price}});
-  h+='<div class="bar"><button class="btn" '+(n?'':'disabled')+' onclick="confirmSheet()">'+(n?n+'개 담음 · '+won(t)+' · 주문 확인':'메뉴를 담아 주세요')+'</button></div>';
-  var y=window.scrollY;$('app').innerHTML=h;window.scrollTo(0,y);
+  h+='<div class="bar" id="mbar"></div>';
+  var y=window.scrollY;$('app').innerHTML=h;updBar();window.scrollTo(0,y);
 }
-function goCat(i){S.cat=cats()[i];showMenu();var e=$('cat_'+i);if(e)window.scrollTo(0,e.getBoundingClientRect().top+window.scrollY-60)}
-function setOpt(id,gi,oi){var m=find(id);var k=S.cart[id]||{qty:0,opt:defOpt(m)};k.opt[gi]=m.opts[gi].items[oi];S.cart[id]=k;showMenu()}
-function chg(id,d){var m=find(id);var k=S.cart[id]||{qty:0,opt:defOpt(m)};k.qty=Math.max(0,Math.min(20,k.qty+d));S.cart[id]=k;if(!k.qty&&!m.opts.length)delete S.cart[id];showMenu()}
+function updBar(){var b=$('mbar');if(!b)return;var n=0,t=0;Object.keys(S.cart).forEach(function(id){var m=find(id);if(m){n+=S.cart[id].qty;t+=S.cart[id].qty*m.price}});b.innerHTML='<button class="btn" '+(n?'':'disabled')+' onclick="confirmSheet()">'+(n?n+'개 담음 · '+won(t)+' · 주문 확인':'메뉴를 담아 주세요')+'</button>'}
+function goCat(i){S.cat=cats()[i];var bs=document.querySelectorAll('.cats button');for(var j=0;j<bs.length;j++)bs[j].className=j===i?'on':'';var e=$('cat_'+i);if(e)window.scrollTo(0,e.getBoundingClientRect().top+window.scrollY-60)}
+function setOpt(id,gi,oi){var m=find(id);var k=S.cart[id]||{qty:0,opt:defOpt(m)};k.opt[gi]=m.opts[gi].items[oi];S.cart[id]=k;var g=document.querySelectorAll('#it_'+id+' .opts')[gi];if(g){for(var j=0;j<g.children.length;j++)g.children[j].className=j===oi?'on':''}}
+function chg(id,d){var m=find(id);var k=S.cart[id]||{qty:0,opt:defOpt(m)};k.qty=Math.max(0,Math.min(20,k.qty+d));S.cart[id]=k;if(!k.qty&&!m.opts.length)delete S.cart[id];var q=$('q_'+id);if(q)q.textContent=k.qty;updBar()}
 function cartLines(){return Object.keys(S.cart).map(function(id){var m=find(id);return {id:id,m:m,qty:S.cart[id].qty,opt:S.cart[id].opt}}).filter(function(l){return l.m&&l.qty})}
 function confirmSheet(){
   var ls=cartLines(),t=0,alc=false;
@@ -189,8 +204,8 @@ function confirmSheet(){
   ls.forEach(function(l){t+=l.m.price*l.qty;if(l.m.alc)alc=true;h+='<div class="ln"><span>'+esc(l.m.name)+(l.m.opts.length?' <span class="lbl">('+esc(optStr(l.m,l.opt))+')</span>':'')+' × '+l.qty+'</span><b>'+won(l.m.price*l.qty)+'</b></div>'});
   h+='<div class="tot"><span>합계 (픽업 시 결제)</span><span>'+won(t)+'</span></div>';
   if(alc)h+='<div class="lbl" style="margin:6px 0">주류는 픽업 시 신분증 확인. 미성년자 판매 불가.</div>';
-  h+='<label class="f">휴대폰 번호'+(CFG.phoneReq?'':' (선택)')+' · 준비되면 문자로 알려 드려요</label><input type="tel" id="ph" inputmode="numeric" placeholder="010-0000-0000" maxlength="13" oninput="fmt(this)">';
-  h+='<label class="chk"><input type="checkbox" id="ag"><span>[필수] 준비 완료 안내를 위한 휴대폰 번호 수집·이용에 동의합니다. 번호는 다음 날 자동 삭제돼요.</span></label>';
+  h+='<label class="f">휴대폰 번호'+(CFG.phoneReq?'':' (선택)')+' · 준비되면 전화로 알려 드려요</label><input type="tel" id="ph" inputmode="numeric" placeholder="010-0000-0000" maxlength="13" oninput="fmt(this)">';
+  h+='<label class="chk"><input type="checkbox" id="ag"><span>[필수] 준비 완료 전화 안내를 위한 휴대폰 번호 수집·이용에 동의합니다. 번호는 다음 날 자동 삭제돼요.</span></label>';
   h+='<label class="f">요청사항 (선택)</label><textarea id="memo" maxlength="100" placeholder="예) 포크 2개, 알레르기"></textarea>';
   h+='<div class="err" id="err"></div><button class="btn" id="go" onclick="submitOrder()">주문 넣기</button><div style="height:8px"></div><button class="btn sub" onclick="closeSheet()">메뉴 더 담기</button>';
   $('panel').innerHTML=h;$('sheet').classList.add('show');
@@ -224,7 +239,7 @@ function showStatus(){
     h+='<div class="card"><div class="row" style="margin:0"><div><div class="lbl">주문번호</div><div class="big">'+o.no+'</div></div><div style="text-align:right"><div class="lbl">'+esc(o.at)+' 접수</div><div class="pr" style="font-size:18px;margin-top:6px">'+won(o.total)+'</div></div></div>';
     h+='<div class="prog">'+STEPS.map(function(s,i){return '<div class="'+(i<=idx?'on':'')+'"><i></i>'+(s==='준비완료'?'픽업 가능':s==='준비중'?'준비 중':'접수')+'</div>'}).join('')+'</div>';
     h+='<div class="msg'+(o.status==='준비완료'?' ready':'')+'">'+msg+'</div>';
-    h+='<div class="lbl" style="margin-bottom:10px;line-height:1.6">'+(o.status==='준비완료'?esc(CFG.place)+'에서 주문번호를 말씀하고 결제해 주세요.':(CFG.sms&&o.phone?'준비되면 문자 드려요. 이 화면을 켜 두면 소리로도 알려 드려요.':'이 화면을 켜 두면 준비됐을 때 소리로 알려 드려요.'))+'</div>';
+    h+='<div class="lbl" style="margin-bottom:10px;line-height:1.6">'+(o.status==='준비완료'?esc(CFG.place)+'에서 주문번호를 말씀하고 결제해 주세요.':(o.phone?'준비되면 입력하신 번호로 전화드려요. 이 화면을 켜 두면 소리로도 알려 드려요.':'이 화면을 켜 두면 준비됐을 때 소리로 알려 드려요.'))+'</div>';
     o.lines.forEach(function(l){h+='<div class="ln"><span>'+esc(l.name)+(l.opt?' <span class="lbl">('+esc(l.opt)+')</span>':'')+' × '+l.qty+'</span><b style="font-weight:400">'+won(l.price*l.qty)+'</b></div>'});
     if(o.status==='접수')h+='<div style="height:12px"></div><button class="btn sub" onclick="cancelOrder(\''+esc(o.token)+'\')">주문 취소</button>';
     h+='</div>';

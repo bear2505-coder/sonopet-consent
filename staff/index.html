@@ -73,7 +73,7 @@ body{margin:0;background:#FCF1E4;color:var(--ink);font-family:'Pretendard','Appl
 <script>
 /* ▼ 구글 스크립트 웹 앱 주소(…/exec) */
 var API = 'https://script.google.com/macros/s/AKfycbyyUqQ71oaUqdOKIEmjDuSkFfyZcG2Imois04hKPX2q-QxrWBlcs2g8uMhVyc4M1Gy4/exec';
-var CFG = { sms: true, domes: ['5','6','7','8','9'], url: 'https://bear2505-coder.github.io/sonopet-consent/dome/' };
+var CFG = { sms: false, domes: ['5','6','7','8','9'], url: 'https://bear2505-coder.github.io/sonopet-consent/dome/' };
 var PIN='',TAB=0,ORD=[],SEEN=null,NOW='',SMSOK=false,actx=null;
 var SC={'접수':0,'준비중':1,'준비완료':2,'픽업완료':3,'취소':4};
 function $(i){return document.getElementById(i)}
@@ -101,7 +101,7 @@ function setTab(t){TAB=t;$('t0').className=t?'':'on';$('t1').className=t?'on':''
 function draw(fresh){
   $('clock').textContent=NOW;
   var c=[0,0,0];ORD.forEach(function(o){var s=SC[o.status];if(s<3)c[s]++});$('c0').textContent=c[0];$('c1').textContent=c[1];$('c2').textContent=c[2];
-  $('sms').textContent=CFG.sms?(SMSOK?'문자 연결됨':'문자 설정 전 (준비 완료 눌러도 문자 안 감)'):'문자 끔';
+  $('sms').textContent='준비 완료 후 고객에게 전화';
   var list=ORD.filter(function(o){return TAB?SC[o.status]>=3:SC[o.status]<3});
   list.sort(function(a,b){return TAB?b.ts-a.ts:(SC[a.status]===2)-(SC[b.status]===2)||a.ts-b.ts});
   if(!list.length){$('grid').innerHTML='<div class="empty">'+(TAB?'완료된 주문이 없어요':'들어온 주문이 없어요')+'</div>';return}
@@ -109,18 +109,17 @@ function draw(fresh){
     var s=SC[o.status],h='<div class="card'+(fresh&&fresh.indexOf(o.id)>=0?' new':'')+'"><div class="hd s'+s+'"><div><span class="dm">'+esc(o.dome)+'번 돔</span> <span class="no">#'+o.no+'</span></div><span class="st">'+(s===0?'새 주문':s===1?'준비 중':s===2?'픽업 대기 '+mins(o.readyAt)+'분':esc(o.status))+'</span></div><div class="bd">';
     o.lines.forEach(function(l){h+='<div class="ln"><span>'+esc(l.name)+(l.opt?' <small>'+esc(l.opt)+'</small>':'')+'</span><b>×'+l.qty+'</b></div>'});
     if(o.memo)h+='<div class="memo">요청: '+esc(o.memo)+'</div>';
+    if(s===2&&o.tel)h+='<div class="memo" style="background:#E6F0DC;font-size:20px;font-weight:800;letter-spacing:1px">전화 '+esc(o.tel.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'))+'</div>';
     if(o.alc)h+='<span class="alc">주류 · 신분증 확인</span>';
     h+='<div class="meta"><span>'+esc(o.at)+' 접수 · '+mins(o.at)+'분 전'+(o.sms?' · 문자 '+esc(o.sms):'')+'</span><span class="tot">'+won(o.total)+'</span></div></div><div class="ft">';
     if(s===0)h+='<button class="b0" onclick="setSt(\''+o.id+'\',\'취소\')">취소</button><button class="b2" onclick="setSt(\''+o.id+'\',\'준비중\')">준비 시작</button>';
-    if(s===1)h+='<button class="b1" onclick="setSt(\''+o.id+'\',\'준비완료\')">준비 완료'+(CFG.sms&&o.hasPhone?' (문자)':'')+'</button>';
-    if(s===2&&o.tel)h+='<a class="b2" style="text-decoration:none;text-align:center;line-height:2.4" href="sms:'+o.tel+'?&body='+encodeURIComponent(o.smsText)+'">문자 보내기</a><button class="b0" onclick="cp(\''+o.id+'\')">복사</button><span style="flex-basis:100%;height:0"></span>';
+    if(s===1)h+='<button class="b1" onclick="setSt(\''+o.id+'\',\'준비완료\')">준비 완료</button>';
+    if(s===2&&o.tel)h+='<a class="b2" style="text-decoration:none;text-align:center;line-height:2.4" href="tel:'+o.tel+'">전화 걸기</a><span style="flex-basis:100%;height:0"></span>';
     if(s===2)h+='<button class="b0" onclick="setSt(\''+o.id+'\',\'준비중\')">되돌리기</button><button class="b1" onclick="setSt(\''+o.id+'\',\'픽업완료\')">픽업·결제 완료</button>';
     if(s>=3)h+='<button class="b0" style="flex:1!important" onclick="setSt(\''+o.id+'\',\'준비완료\')">픽업 대기로 되돌리기</button>';
     return h+'</div></div>';
   }).join('');
 }
-function cp(id){var o=ORD.filter(function(x){return x.id===id})[0];if(!o)return;var tx=o.tel+'\n'+o.smsText;
-  if(navigator.clipboard)navigator.clipboard.writeText(tx).then(function(){toast('복사했어요. 문자 앱에 붙여 넣으세요')},function(){prompt('복사해서 쓰세요',tx)});else prompt('복사해서 쓰세요',tx)}
 function setSt(id,st){
   if(st==='취소'&&!confirm('이 주문을 취소할까요?'))return;
   run('staffSet',[PIN,id,st],function(r){if(!r.ok){toast(r.error);return}
