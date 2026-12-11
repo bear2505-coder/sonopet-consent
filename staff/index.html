@@ -85,7 +85,7 @@ function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioConte
 var ALARM=null,WL=null;
 function keepAwake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){WL=l}).catch(function(){})}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepAwake()});
-function alarmTick(){var n=ORD.filter(function(o){return o.status==='접수'}).length;document.title=n?(document.title.indexOf('●')===0?'○ 새 주문 '+n+'건':'● 새 주문 '+n+'건'):'돔 주문 접수(띵킹독)';if(n&&$('mute').checked===false)beep()}
+function alarmTick(q){var n=ORD.filter(function(o){return o.status==='접수'}).length;document.title=n?(document.title.indexOf('●')===0?'○ 새 주문 '+n+'건':'● 새 주문 '+n+'건'):'돔 주문 접수(띵킹독)';if(n&&!q&&$('mute').checked===false)beep()}
 function login(){PIN=$('pin').value;try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   run('staffList',[PIN],function(r){if(!r.ok){$('perr').textContent=r.error;return}$('login').style.display='none';$('main').style.display='block';got(r);setInterval(load,8000);setInterval(alarmTick,6000);keepAwake()})}
 function load(){run('staffList',[PIN],function(r){if(r.ok)got(r)})}
@@ -124,7 +124,8 @@ function draw(fresh){
 function called(id){run('staffCalled',[PIN,id],function(r){if(!r.ok){toast(r.error);return}toast('기록했어요');load()})}
 function setSt(id,st){
   if(st==='취소'&&!confirm('이 주문을 취소할까요?'))return;
-  run('staffSet',[PIN,id,st],function(r){if(!r.ok){toast(r.error);return}
+  var prev=null;ORD.forEach(function(o){if(String(o.id)===String(id)){prev=o.status;o.status=st}});alarmTick(true);
+  run('staffSet',[PIN,id,st],function(r){if(!r.ok){ORD.forEach(function(o){if(String(o.id)===String(id)&&prev)o.status=prev});toast(r.error);return}
     if(r.sms)toast(r.sms.ok?'준비 완료 문자 보냈어요':'문자 실패: '+r.sms.error);load()})}
 function closeM(){$('modal').classList.remove('show')}
 function openMenu(){run('staffMenu',[PIN],function(r){if(!r.ok){toast(r.error);return}
