@@ -159,7 +159,9 @@ function pickDome(){
   CFG.domes.forEach(function(d,i){h+='<button onclick="S.dome=CFG.domes['+i+'];start()"><small>DOME</small>'+esc(d)+'</button>'});
   $('app').innerHTML=h+'</div>';
 }
-function cats(){var c=[];S.menu.forEach(function(m){if(c.indexOf(m.cat)<0)c.push(m.cat)});return c}
+function cats(){var c=[];S.menu.forEach(function(m){if(c.indexOf(m.cat)<0)c.push(m.cat)});
+  var on=function(x){return S.menu.some(function(m){return m.cat===x&&!m.closed&&!m.early})};
+  return c.filter(on).concat(c.filter(function(x){return !on(x)}))}
 function find(id){for(var i=0;i<S.menu.length;i++)if(String(S.menu[i].id)===String(id))return S.menu[i]}
 function unitP(m,opt){var e=0;(opt||[]).forEach(function(v){var x=/\(\+(\d+)\)\s*$/.exec(v||'');if(x)e+=parseInt(x[1],10)});return m.price+e}
 function defOpt(m){return m.opts.map(function(g){return g.items[0]})}
