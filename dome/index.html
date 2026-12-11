@@ -168,7 +168,7 @@ function showMenu(){
   if(!S.open){$('app').innerHTML='<div class="closed"><b>지금은 사전주문 시간이 아니에요.</b><br>주문 가능 '+esc(CFG.open)+' ~ '+esc(CFG.last)+'</div>';return}
   var cs=cats();
   if(!S.cat){S.cat=cs[0];for(var ci=0;ci<cs.length;ci++){if(S.menu.some(function(m){return m.cat===cs[ci]&&!m.closed&&!m.early})){S.cat=cs[ci];break}}}
-  var h='<div class="info">미리 주문하시면 준비되는 대로 전화드려요.<br>결제는 음식을 받을 때 '+esc(CFG.place)+'에서 해 주세요.</div>';
+  var h='<div class="info">미리 주문하시면 준비되는 대로 '+(CFG.sms?'문자로 알려 드려요.':'전화드려요.')+'<br>결제는 음식을 받을 때 '+esc(CFG.place)+'에서 해 주세요.</div>';
   h+='<div class="cats">'+cs.map(function(c,i){return '<button class="'+(c===S.cat?'on':'')+'" onclick="goCat('+i+')">'+esc(c)+'</button>'}).join('')+'</div>';
   var lastSlot='';
   cs.forEach(function(c,ci){
@@ -205,14 +205,26 @@ function confirmSheet(){
   ls.forEach(function(l){t+=unitP(l.m,l.opt)*l.qty;if(l.m.alc)alc=true;h+='<div class="ln"><span>'+esc(l.m.name)+(l.m.opts.length?' <span class="lbl">('+esc(optStr(l.m,l.opt))+')</span>':'')+' × '+l.qty+'</span><b>'+won(unitP(l.m,l.opt)*l.qty)+'</b></div>'});
   h+='<div class="tot"><span>합계 (음식 받을 때 결제)</span><span>'+won(t)+'</span></div>';
   if(alc)h+='<div class="lbl" style="margin:6px 0">주류는 픽업 시 신분증 확인. 미성년자 판매 불가.</div>';
-  h+='<label class="f">휴대폰 번호'+(CFG.phoneReq?'':' (선택)')+' (준비되면 전화드려요)</label><input type="tel" id="ph" inputmode="numeric" placeholder="010-0000-0000" maxlength="13" oninput="fmt(this)">';
-  h+='<label class="chk"><input type="checkbox" id="ag"><span>[필수] 준비되면 전화드리려고 휴대폰 번호를 받습니다. 번호는 다음 날 지웁니다.</span></label>';
+  h+='<label class="f">휴대폰 번호'+(CFG.phoneReq?'':' (선택)')+' (준비되면 '+(CFG.sms?'문자로 알려 드려요':'전화드려요')+')</label><input type="tel" id="ph" inputmode="numeric" placeholder="010-0000-0000" maxlength="13" oninput="fmt(this)">';
+  h+='<label class="chk"><input type="checkbox" id="ag"><span>[필수] 준비되면 '+(CFG.sms?'문자로 알려 드리려고':'전화드리려고')+' 휴대폰 번호를 받습니다. 번호는 다음 날 지웁니다.</span></label>';
+  if(pushOk())h+='<label class="chk"><input type="checkbox" id="pu" checked><span>준비 상태를 잠금화면 알림으로도 받을게요 (브라우저에서 알림 허용을 눌러 주세요)</span></label>';
   h+='<label class="f">요청사항 (선택)</label><textarea id="memo" maxlength="100" placeholder="예) 포크 2개, 알레르기"></textarea>';
   h+='<div class="err" id="err"></div><button class="btn" id="go" onclick="submitOrder()">주문 넣기</button><div style="height:8px"></div><button class="btn sub" onclick="closeSheet()">메뉴 더 담기</button>';
   $('panel').innerHTML=h;$('sheet').classList.add('show');
 }
 function fmt(e){var v=e.value.replace(/\D/g,'').slice(0,11);e.value=v.length>7?v.slice(0,3)+'-'+v.slice(3,v.length-4)+'-'+v.slice(-4):v.length>3?v.slice(0,3)+'-'+v.slice(3):v}
 function closeSheet(){$('sheet').classList.remove('show')}
+function pushOk(){return !!(CFG.vapid&&'serviceWorker' in navigator&&'PushManager' in window&&window.Notification)}
+function b64u(v){var p='='.repeat((4-v.length%4)%4),b=(v+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(b),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+function getPush(cb){
+  if(!pushOk()||!$('pu')||!$('pu').checked){cb(null);return}
+  Notification.requestPermission().then(function(p){
+    if(p!=='granted'){cb(null);return}
+    return navigator.serviceWorker.register('push-sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(reg){
+      return reg.pushManager.getSubscription().then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(CFG.vapid)})})
+    }).then(function(sub){cb(sub?sub.toJSON():null)})
+  }).catch(function(){cb(null)})
+}
 function submitOrder(){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   var o={dome:S.dome,items:cartLines().map(function(l){return{id:l.id,qty:l.qty,opt:l.opt}}),memo:$('memo').value,phone:$('ph').value.replace(/\D/g,''),agree:$('ag').checked};
@@ -220,10 +232,12 @@ function submitOrder(){
   if(o.phone&&!/^01\d{8,9}$/.test(o.phone)){$('err').textContent='휴대폰 번호를 확인해 주세요';return}
   if(o.phone&&!o.agree){$('err').textContent='연락처 이용 동의에 체크해 주세요';return}
   $('go').disabled=true;$('go').textContent='주문 넣는 중…';
+  getPush(function(sub){if(sub)o.push=sub;
   run('placeOrder',[o],function(r){
     if(!r.ok){$('err').textContent=r.error;$('go').disabled=false;$('go').textContent='주문 넣기';return}
     addToken(r.token);S.cart={};closeSheet();toast('주문이 들어갔어요');refresh();
   },function(){$('err').textContent='연결 오류, 다시 눌러 주세요';$('go').disabled=false;$('go').textContent='주문 넣기'});
+  });
 }
 function setOrders(list){
   var ready=false;
