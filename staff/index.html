@@ -61,7 +61,7 @@ body{margin:0;background:#FCF1E4;color:var(--ink);font-family:'Pretendard','Appl
 <body>
 <div id="login" class="pin"><div style="font-size:12px;letter-spacing:2px;color:var(--m)">SONO PET · Thinking Dog</div><h2 style="color:var(--g);margin:6px 0 0">돔 주문 접수</h2>
 <input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="비밀번호" onkeydown="if(event.key==='Enter')login()"><div class="err" id="perr"></div><button onclick="login()">시작</button>
-<div style="font-size:12px;color:var(--mut);margin-top:12px">시작을 누르면 알림음이 켜져요. 새 주문은 [준비 시작]을 누를 때까지 6초마다 울려요.</div></div>
+<div style="font-size:12px;color:var(--mut);margin-top:12px">시작을 누르면 알림음이 켜집니다. 새 주문은 [준비 시작]을 누를 때까지 6초마다 울립니다.</div></div>
 <div id="main" style="display:none">
 <div class="top"><div><div class="brand">SONO PET · Thinking Dog</div><h1>윈터돔 주문 접수</h1></div>
 <div class="cnt"><span>새 주문<b id="c0">0</b></span><span>준비 중<b id="c1">0</b></span><span>픽업 대기<b id="c2">0</b></span></div>
@@ -80,7 +80,7 @@ function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function won(n){return Number(n).toLocaleString('ko-KR')+'원'}
 function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';setTimeout(function(){e.style.display='none'},2500)}
-function run(fn,args,ok){fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:args||[]})}).then(function(r){return r.json()}).then(ok).catch(function(){toast('연결 오류, 잠시 뒤 다시')})}
+function run(fn,args,ok){fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:args||[]})}).then(function(r){return r.json()}).then(ok).catch(function(){toast('연결에 실패했습니다. 잠시 후 다시 시도해 주세요')})}
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[0,0.25,0.5].forEach(function(t){var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=t===0.5?1175:880;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.25,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+t+.22);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.23)})}catch(e){}}
 var ALARM=null,WL=null;
 function keepAwake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){WL=l}).catch(function(){})}catch(e){}}
@@ -101,10 +101,10 @@ function setTab(t){TAB=t;$('t0').className=t?'':'on';$('t1').className=t?'on':''
 function draw(fresh){
   $('clock').textContent=NOW;
   var c=[0,0,0];ORD.forEach(function(o){var s=SC[o.status];if(s<3)c[s]++});$('c0').textContent=c[0];$('c1').textContent=c[1];$('c2').textContent=c[2];
-  $('sms').textContent='준비되면 고객에게 전화';
+  $('sms').textContent='준비 완료 시 고객에게 전화';
   var list=ORD.filter(function(o){return TAB?SC[o.status]>=3:SC[o.status]<3});
   list.sort(function(a,b){return TAB?b.ts-a.ts:(SC[a.status]===2)-(SC[b.status]===2)||a.ts-b.ts});
-  if(!list.length){$('grid').innerHTML='<div class="empty">'+(TAB?'완료된 주문이 없어요':'들어온 주문이 없어요')+'</div>';return}
+  if(!list.length){$('grid').innerHTML='<div class="empty">'+(TAB?'완료된 주문이 없습니다':'들어온 주문이 없습니다')+'</div>';return}
   $('grid').innerHTML=list.map(function(o){
     var s=SC[o.status],h='<div class="card'+(fresh&&fresh.indexOf(o.id)>=0?' new':'')+'"><div class="hd s'+s+'"><div><span class="dm">'+esc(o.dome)+'번 돔</span> <span class="no">#'+o.no+'</span></div><span class="st">'+(s===0?'새 주문':s===1?'준비 중':s===2?'픽업 대기 '+mins(o.readyAt)+'분':esc(o.status))+'</span></div><div class="bd">'+(s<3?'<div style="font-size:12.5px;margin:-4px 0 8px;font-weight:700;color:'+(o.push?'#3E7A32':'#8A5A44')+'">'+(o.push?'🔔 알림 연결됨':'📞 전화로 안내')+'</div>':'')+'';
     o.lines.forEach(function(l){h+='<div class="ln"><span>'+esc(l.name)+(l.opt?' <small>'+esc(l.opt)+'</small>':'')+'</span><b>×'+l.qty+'</b></div>'});
@@ -124,15 +124,15 @@ function draw(fresh){
   }).join('');
 }
 function copyTxt(id,k){var o=ORD.filter(function(x){return String(x.id)===String(id)})[0];if(!o||!o[k])return;var t=o[k];
-  function ok(){toast('문구를 복사했어요. 사내 문자 프로그램에 붙여넣기 하세요')}
+  function ok(){toast('문구가 복사되었습니다. 사내 문자 프로그램에 붙여넣기 하세요')}
   try{navigator.clipboard.writeText(t).then(ok,function(){fb()})}catch(e){fb()}
   function fb(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){toast('복사 실패')}document.body.removeChild(a)}}
-function called(id){run('staffCalled',[PIN,id],function(r){if(!r.ok){toast(r.error);return}toast('기록했어요');load()})}
+function called(id){run('staffCalled',[PIN,id],function(r){if(!r.ok){toast(r.error);return}toast('기록되었습니다');load()})}
 function setSt(id,st){
-  if(st==='취소'&&!confirm('이 주문을 취소할까요?'))return;
+  if(st==='취소'&&!confirm('이 주문을 취소하시겠습니까?'))return;
   var prev=null;ORD.forEach(function(o){if(String(o.id)===String(id)){prev=o.status;o.status=st}});alarmTick(true);
   run('staffSet',[PIN,id,st],function(r){if(!r.ok){ORD.forEach(function(o){if(String(o.id)===String(id)&&prev)o.status=prev});toast(r.error);return}
-    if(r.sms)toast(r.sms.ok?'준비 완료 문자 보냈어요':'문자 실패: '+r.sms.error);load()})}
+    if(r.sms)toast(r.sms.ok?'준비 완료 문자를 발송했습니다':'문자 실패: '+r.sms.error);load()})}
 function closeM(){$('modal').classList.remove('show')}
 function openMenu(){run('staffMenu',[PIN],function(r){if(!r.ok){toast(r.error);return}
   var h='<h3>품절 관리</h3><div style="font-size:13px;color:var(--mut);margin-bottom:8px">누르면 바로 고객 화면에 반영. 메뉴·가격 수정은 구글 시트 [메뉴] 탭.</div>';
