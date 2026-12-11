@@ -168,7 +168,7 @@ function showMenu(){
   if(!S.open){$('app').innerHTML='<div class="closed"><b>지금은 사전주문 시간이 아니에요.</b><br>주문 가능 '+esc(CFG.open)+' ~ '+esc(CFG.last)+'</div>';return}
   var cs=cats();
   if(!S.cat){S.cat=cs[0];for(var ci=0;ci<cs.length;ci++){if(S.menu.some(function(m){return m.cat===cs[ci]&&!m.closed&&!m.early})){S.cat=cs[ci];break}}}
-  var h='<div class="info">미리 주문하시면 준비되는 대로 전화드려요.<br>결제는 '+esc(CFG.place)+'에서 받아 가실 때 해 주세요.</div>';
+  var h='<div class="info">미리 주문하시면 준비되는 대로 전화드려요.<br>결제는 음식을 받을 때 '+esc(CFG.place)+'에서 해 주세요.</div>';
   h+='<div class="cats">'+cs.map(function(c,i){return '<button class="'+(c===S.cat?'on':'')+'" onclick="goCat('+i+')">'+esc(c)+'</button>'}).join('')+'</div>';
   var lastSlot='';
   cs.forEach(function(c,ci){
@@ -203,7 +203,7 @@ function confirmSheet(){
   var ls=cartLines(),t=0,alc=false;
   var h='<h3>'+esc(S.dome)+'번 돔 주문 확인</h3>';
   ls.forEach(function(l){t+=unitP(l.m,l.opt)*l.qty;if(l.m.alc)alc=true;h+='<div class="ln"><span>'+esc(l.m.name)+(l.m.opts.length?' <span class="lbl">('+esc(optStr(l.m,l.opt))+')</span>':'')+' × '+l.qty+'</span><b>'+won(unitP(l.m,l.opt)*l.qty)+'</b></div>'});
-  h+='<div class="tot"><span>합계 (픽업 시 결제)</span><span>'+won(t)+'</span></div>';
+  h+='<div class="tot"><span>합계 (음식 받을 때 결제)</span><span>'+won(t)+'</span></div>';
   if(alc)h+='<div class="lbl" style="margin:6px 0">주류는 픽업 시 신분증 확인. 미성년자 판매 불가.</div>';
   h+='<label class="f">휴대폰 번호'+(CFG.phoneReq?'':' (선택)')+' (준비되면 전화드려요)</label><input type="tel" id="ph" inputmode="numeric" placeholder="010-0000-0000" maxlength="13" oninput="fmt(this)">';
   h+='<label class="chk"><input type="checkbox" id="ag"><span>[필수] 준비되면 전화드리려고 휴대폰 번호를 받습니다. 번호는 다음 날 지웁니다.</span></label>';
