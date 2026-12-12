@@ -116,9 +116,9 @@ var KEY = 'sonopet_room_orders', actx = null;
 function $(id){return document.getElementById(id)}
 function won(n){return '₩ '+Number(n).toLocaleString('ko-KR')}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';setTimeout(function(){e.style.display='none'},2200)}
+function toast(m){var e=$('toast');e.textContent=m;e.style.display='block';setTimeout(function(){e.style.display='none'},2200)}
 function run(fn,args,ok,fail){
-  fail=fail||function(){toast('연결에 실패했습니다. 다시 시도해 주세요')};
+  fail=fail||function(){toast(tx('연결에 실패했습니다. 다시 시도해 주세요'))};
   var req;
   if(fn==='getMenu')req=fetch(API+'?api=menu');
   else if(fn==='guestStatus')req=fetch(API+'?api=status&t='+encodeURIComponent((args[0]||[]).join(',')));
@@ -133,10 +133,96 @@ function pill(text,w){w=w||260;var h=46,c=10;return '<svg class="pill" width="'+
 function slotName(m){if(CFG.drinkCats&&CFG.drinkCats.indexOf(m.cat)>=0)return 'HUMAN BEVERAGE';var k=m.start+'-'+m.last;if(m.start===CFG.open&&m.last<='18:00')return 'DAY MENU';if(m.start===CFG.open)return 'ALL DAY MENU';if(m.start>CFG.open)return 'NIGHT MENU';return 'MENU'}
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[0,.22].forEach(function(t){var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=t?1320:988;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.3,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+t+.2);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.21)})}catch(e){}}
 
-var LOC='<div class="loc"><b>띵킹독 THINKING DOG</b><br>소노펫클럽앤리조트 비발디파크 1층<br>운영 09:00 – 22:00 · 문의 033-439-7297</div>';
-function head(){$('head').innerHTML=pill('THINKING DOG',270)+'<div class="sub">모 바 일 주 문</div>'}
+/* ── 언어 (KO/EN) ── */
+var LANG=(function(){try{var s=localStorage.getItem('room_lang');if(s==='ko'||s==='en')return s}catch(e){}return /^ko/i.test(navigator.language||'ko')?'ko':'en'})();
+var EN={
+'소노캄':'Sono Calm','소노펫':'Sono Pet','소노벨D동':'Sono Belle (Bldg D)',
+'세트 & 페어링':'Set Menu & Pairing','식사 & 스프':'Meal & Soup','샌드위치':'Sandwich','사이드 메뉴':'Side Menu','샐러드':'Salad','안주류':'Snacks','커피':'Coffee','논커피':'Non-Coffee','아이스크림':'Ice Cream','티·주스':'Tea / Juice','위스키':'Whisky','디카페인 커피':'Decaf Coffee','시즌 메뉴':'Season Menu','에이드':'Ade','스파클링':'Sparkling','하이볼':'Highball','언더락':'On the Rocks',
+'루스틱브레드 오픈 타르틴 세트':'Rustic Bread Open Tartine Set','루스틱브레드 오픈 타르틴 펫 페어링':'Rustic Bread Open Tartine Pet Pairing','베이글 오픈 타르틴 세트':'Bagel Open Tartine Set','베이글 오픈 타르틴 펫 페어링':'Bagel Open Tartine Pet Pairing','브리오슈 샌드위치 세트':'Brioche Sandwich Set','브리오슈 샌드위치 펫 페어링':'Brioche Sandwich Pet Pairing','베이컨 김치 날치알 필라프 세트':'Bacon Kimchi Flying Fish Roe Pilaf Set',
+'베이컨 날치알 김치 필라프':'Bacon, Flying Fish Roe & Kimchi Pilaf','트러플 포르치니 크림스프':'Truffle Porcini Cream Soup',
+'루스틱브레드 오픈 타르틴':'Rustic Bread Open Tartine','베이글 오픈 타르틴':'Bagel Open Tartine','브리오슈 샌드위치':'Brioche Sandwich',
+'트러플 감자튀김':'Truffle Fries','아이스 감튀 콤보':'Ice Cream & Fries Combo','오징어다리 튀김':'Fried Squid Legs','통새우 가라아게':'Whole Shrimp Karaage',
+'그릭요거트 그래놀라 샐러드':'Greek Yogurt Granola Salad','브라타치즈 그린샐러드':'Burrata Cheese Green Salad','보코치니 샐러드':'Bocconcini Salad',
+'페퍼로니피자':'Pepperoni Pizza','고르곤졸라피자':'Gorgonzola Pizza','양파치킨가라게':'Onion Chicken Karaage','모둠소세지':'Assorted Sausages','대왕주먹밥':'Jumbo Rice Ball','치즈 & 콜드컷 플레이트':'Cheese & Cold Cut Plate','모듬 플레터':'Mixed Platter','멜론과 프로슈토':'Melon & Prosciutto','디핑오일과 루스틱브레드':'Dipping Oil & Rustic Bread',
+'에스프레소':'Espresso','아메리카노':'Americano','헤이즐넛 아메리카노':'Hazelnut Americano','헤이즐넛 라떼':'Hazelnut Latte','카페라떼':'Caffè Latte','카푸치노':'Cappuccino','바닐라라떼':'Vanilla Latte','카페모카':'Caffè Mocha','카라멜 마끼야또':'Caramel Macchiato','아포카토(밀크/초코)':'Affogato (Milk/Choco)','아샷추(Only Ice)':'Iced Tea with Espresso Shot (Iced only)','댕펀치라떼(밀크/초코)':'Dang Punch Latte (Milk/Choco)',
+'초코라떼':'Chocolate Latte','오렌지라떼(Only Ice)':'Orange Latte (Iced only)','이천 쌀라떼':'Icheon Rice Latte','청도 홍시스무디(Only Ice)':'Cheongdo Persimmon Smoothie (Iced only)','청도 홍시식혜(Only Ice)':'Cheongdo Persimmon Sikhye (Iced only)','청도 홍시찹쌀떡(2ea)':'Cheongdo Persimmon Rice Cake (2 pcs)','유자 에이드':'Yuja Ade','자몽 에이드':'Grapefruit Ade','블루레몬 에이드':'Blue Lemon Ade','오렌지 에이드':'Orange Ade','콜라':'Coke','제로콜라':'Coke Zero','사이다':'Lemon-Lime Soda','제로사이다':'Zero Lemon-Lime Soda',
+'밀크 아이스크림(콘/컵)':'Milk Ice Cream (Cone/Cup)','초코 아이스크림(콘/컵)':'Choco Ice Cream (Cone/Cup)','아이스초코&초코아이스크림':'Iced Choco & Choco Ice Cream',
+'후레쉬주스(오렌지)':'Fresh Orange Juice','복숭아아이스티':'Peach Iced Tea','수정과(Only Ice)':'Sujeonggwa (Iced only)','유자차':'Yuja Tea','루이보스':'Rooibos','자스민':'Jasmine','얼그레이':'Earl Grey','퍼플티(Only hot)':'Purple Tea (Hot only)',
+'발베니 12Y':'Balvenie 12Y','글렌피딕 12Y':'Glenfiddich 12Y','맥캘란 12Y':'Macallan 12Y','와일드 터키 81':'Wild Turkey 81',
+'트러플 포르치니 스프, 보코치니 샐러드 포함':'Includes truffle porcini soup and bocconcini salad',
+'루꼴라와 반숙 계란이 더해진 깊고 균형 잡힌 김치 필라프':'Kimchi pilaf with arugula and a soft-cooked egg',
+'트러플의 은은한 향과 포르치니의 깊은 풍미가 어우러진 부드러운 크림 스프':'Smooth cream soup with subtle truffle aroma and deep porcini flavor',
+'루꼴라와 토마토의 산뜻함, 크림치즈와 수란의 부드러운 조화':'Fresh arugula and tomato with cream cheese and a poached egg',
+'당근라페와 채소, 수란의 산뜻한 균형':'Carrot râpée, vegetables and a poached egg',
+'버터와 고다치즈, 루꼴라가 어우러진 깊은 풍미':'Butter, Gouda cheese and arugula with rich flavor',
+'바삭한 감자튀김에 트러플 향을 더한 깊고 고소한 풍미':'Crispy fries with a rich, nutty truffle aroma',
+'고소 짭짤한 감자튀김과 달콤한 밀크 아이스크림의 만남':'Salty-savory fries with sweet milk ice cream',
+'쫄깃한 식감과 바삭함이 어우러진 튀김':'Chewy and crispy fried squid legs',
+'바삭하게 튀긴 새우에 감칠맛 소스를 곁들인 균형 잡힌 풍미':'Crispy fried shrimp with a savory sauce',
+'신선한 과일과 그래놀라, 그릭요거트가 어우러진 산뜻한 조화':'Fresh fruit, granola and Greek yogurt',
+'부라타치즈의 부드러움과 신선한 채소가 어우러진 균형 잡힌 풍미':'Soft burrata cheese with fresh greens',
+'담백한 보코치니 치즈와 루꼴라, 과일을 곁들인 밸런스 좋은 샐러드':'Mild bocconcini cheese with arugula and fruit',
+'짭조름한 페퍼로니에 루꼴라와 발사믹의 산뜻한 풍미를 더한 피자':'Salty pepperoni pizza topped with arugula and balsamic',
+'깊은 치즈의 풍미와 달콤한 꿀을 곁들여 즐기는 피자':'Rich cheese pizza served with sweet honey',
+'겉은 바삭하고 속은 촉촉하게 즐기는 치킨가라게':'Chicken karaage, crispy outside and juicy inside',
+'다양한 풍미의 소세지와 고소한 트러플 감자튀김을 함께 즐기는 플래터':'Assorted sausages with truffle fries',
+'감칠맛 나는 갈릭라이스와 김, 참치마요의 조화':'Savory garlic rice with seaweed and tuna mayo',
+'다양한 치즈와 콜드컷, 과일이 어우러진 와인 페어링 메뉴':'Assorted cheeses, cold cuts and fruit, great with wine',
+'다양한 메뉴를 한 번에 즐길 수 있는 균형 잡힌 구성':'A balanced platter of several dishes in one',
+'달콤한 멜론과 짭짤한 프로슈토가 어우러진 클래식한 조화':'Classic pairing of sweet melon and salty prosciutto',
+'올리브오일과 발사믹을 곁들인 담백한 브레드':'Plain bread served with olive oil and balsamic',
+'생레몬 슬라이스로 상큼하게! 위스키와 탄산의 완벽한 밸런스(하이볼)':'Fresh with a lemon slice! Whisky and soda in perfect balance (highball)',
+'음료는 HOT / ICE를 선택해 주세요':'Please choose HOT or ICE for drinks',
+'모 바 일 주 문':'M O B I L E   O R D E R',
+'메뉴 불러오는 중…':'Loading menu…',
+'투숙 중인 건물을 선택해 주세요.':'Please select the building you are staying in.',
+'주문 후 띵킹독에서 직접 수령 · 음식 수령 시 결제':'Pick up at Thinking Dog after ordering · Pay when you pick up',
+'주문 후 이 화면에서 진행 상황을 확인해 주세요.':'Please check your order status on this screen.',
+'아이폰 알림 (선택)':'iPhone notifications (optional)',
+'사파리 공유 버튼 → "홈 화면에 추가" 후 그 아이콘으로 열어 주문하시면 조리 완료 알림도 받을 수 있습니다.':'Tap Share in Safari → "Add to Home Screen", then order from that icon to also receive a notification when your order is ready.',
+'알레르기가 있으면 요청사항에 입력해 주세요.':'If you have allergies, please note them in your request.',
+'지금은 주문 가능 시간이 아닙니다.':'Ordering is not available right now.',
+'주문 가능':'Order hours',
+'연결이 불안정합니다.':'Connection unstable.','잠시 후 새로고침해 주세요.':'Please refresh in a moment.',
+'연결에 실패했습니다. 다시 시도해 주세요':'Connection failed. Please try again.',
+'원산지: ':'Origin: ',
+'주문 확인':'Review Order','합계 (수령 시 결제)':'Total (pay at pickup)',
+'주류는 픽업 시 신분증 확인. 미성년자 판매 불가.':'ID is checked at pickup for alcohol. No sales to minors.',
+'알림을 허용하시면 조리 완료 시 휴대폰으로도 알려드립니다. (선택)':'If you allow notifications, we will also alert your phone when your order is ready. (optional)',
+'요청사항 (선택)':'Special requests (optional)','예) 포크 2개':'e.g. 2 forks',
+'주문 넣기':'Place Order','주문 넣는 중…':'Placing order…','메뉴 더 담기':'Add More Items','메뉴를 선택해 주세요':'Select items',
+'주문이 접수되었습니다':'Your order has been received','조리 중입니다':'Your order is being prepared','조리가 완료되었습니다':'Your order is ready','조리가 완료되었습니다. 수령해 주세요':'Your order is ready. Please pick it up.',
+'수령이 완료된 주문입니다':'This order has been picked up','취소된 주문입니다':'This order was cancelled','취소되었습니다':'Cancelled',
+'접수':'Received','준비중':'Preparing','준비완료':'Ready','준비 중':'Preparing','픽업 가능':'Ready',
+'주문번호':'Order No.','주문번호 조회':'Look up order number','주문번호 입력':'Enter order number','조회':'Look up','주문번호를 입력해 주세요':'Please enter an order number',
+'주문 취소':'Cancel Order','주문을 취소하시겠습니까?':'Cancel this order?','+ 추가 주문하기':'+ Order More',
+'이 화면에서 진행 상황을 확인해 주세요.':'Please check your order status on this screen.',
+'이 화면에서 진행 상황을 확인해 주세요. 화면을 켜 두면 조리 완료 시 소리로 알려드립니다.':'Please check your order status on this screen. Keep the screen on to hear a sound when your order is ready.',
+'운영 09:00 – 22:00 · 문의 033-439-7297':'Open 09:00 – 22:00 · Tel +82-33-439-7297',
+'소노펫클럽앤리조트 비발디파크 1층':'Sono Pet Club & Resort Vivaldi Park, 1F',
+'띵킹독 카운터':'the Thinking Dog counter'
+};
+var TOK=[['펫 레이어드','Pet Layered'],['닭가슴살','Chicken breast'],['소고기','Beef'],['연어','Salmon'],['베이컨','Bacon'],['잠봉','Jambon'],['디카페인','Decaf'],['일반','Regular'],['샷','Shot'],['언더락','On the rocks'],['하이볼','Highball'],['토닉워터','Tonic Water'],['진저에일','Ginger Ale'],['방식','Style'],['밀크','Milk'],['초코','Choco'],['콘','Cone'],['컵','Cup'],['시그니처','Signature'],['민트','Mint'],['오트펌킨','Oat Pumpkin'],['유자','Yuja'],['베리','Berry']];
+var OTK=[['고운앙금S35M','fine bean paste'],['적물앙금','red bean paste'],['정제소금','refined salt'],['찹쌀가루','glutinous rice flour'],['밀가루','wheat flour'],['떡류','rice cake'],['배추김치','napa cabbage kimchi'],['고춧가루','chili powder'],['배추','napa cabbage'],['돼지고기','pork'],['대두','soybean'],['오징어다리튀김','fried squid legs'],['오징어다리','squid legs'],['초리조 이베리코','Chorizo Iberico'],['쿡살라미','cooked salami'],['본레스햄','boneless ham'],['프로슈토','prosciutto'],['베이컨','bacon'],['잠봉','jambon'],['두부','tofu'],['소고기','beef'],['쌀','rice'],['팥','red bean'],['홍시','persimmon'],['외국산','imported'],['중국산','China'],['스페인산','Spain'],['호주산','Australia'],['미국산','USA'],['국내산','domestic'],['국산','domestic']];
+function tx(s){return LANG==='en'&&EN[s]!==undefined?EN[s]:s}
+function rep(s,L){if(LANG!=='en'||!s)return s;L.forEach(function(p){s=s.split(p[0]).join(p[1])});return s}
+function tOpt(s){return rep(s,TOK)}
+function tOrg(s){return rep(s,OTK)}
+function tCat(c){if(LANG==='en')return EN[c]||c;return (CFG.cats&&CFG.cats[c])||c}
+function tErr(s){if(LANG!=='en')return s;var m;
+  if(m=/^(.+)은\(는\) (.+)부터 주문할 수 있습니다$/.exec(s))return tx(m[1])+' is available from '+m[2];
+  if(m=/^(.+)은\(는\) 주문이 마감되었습니다$/.exec(s))return tx(m[1])+' is no longer available to order';
+  if(/사전주문 시간이 아니에요/.test(s))return 'Ordering is not available right now (09:00 – 21:30).';
+  return s}
+function setLang(l){LANG=l;try{localStorage.setItem('room_lang',l)}catch(e){}document.documentElement.lang=l;head();
+  if(!S.dome||CFG.domes.indexOf(S.dome)<0)pickDome();
+  else if(S.orders.length&&document.querySelector('.card'))showStatus();
+  else if(S.menu.length)showMenu();}
+
+function LOCf(){return '<div class="loc"><b>띵킹독 THINKING DOG</b><br>'+tx('소노펫클럽앤리조트 비발디파크 1층')+'<br>'+tx('운영 09:00 – 22:00 · 문의 033-439-7297')+'</div>'}
+function head(){$('head').innerHTML='<div style="text-align:right;font-size:12.5px;margin:10px 0 -6px"><a href="#" onclick="setLang(\'ko\');return false" style="color:var(--ink'+(LANG==='ko'?'':'2')+');font-weight:'+(LANG==='ko'?700:400)+'">한국어</a> | <a href="#" onclick="setLang(\'en\');return false" style="color:var(--ink'+(LANG==='en'?'':'2')+');font-weight:'+(LANG==='en'?700:400)+'">English</a></div>'+pill('THINKING DOG',270)+'<div class="sub">'+(LANG==='en'?'MOBILE ORDER':'모 바 일 주 문')+'</div>'}
 function start(){
-  head();
+  head();document.documentElement.lang=LANG;var ld=document.querySelector('.ld');if(ld)ld.textContent=tx('메뉴 불러오는 중…');
   var t=tokens(),menuR=null,statR=null,drawn=false,LK='room_menu_v1';
   var c=null;try{c=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){}
   if(c&&c.r&&c.r.ok&&Date.now()-c.t<21600000){
@@ -147,7 +233,7 @@ function start(){
     if(!menuR||(t.length&&!statR))return;
     var r=menuR;
     if(!S.dome||CFG.domes.indexOf(S.dome)<0){pickDome();return}
-    if(!r.ok){if(!drawn)$('app').innerHTML='<div class="closed">'+esc(r.error)+'</div>';return}
+    if(!r.ok){if(!drawn)$('app').innerHTML='<div class="closed">'+esc(tErr(r.error))+'</div>';return}
     var sig=JSON.stringify(r.items)+r.open,same=drawn&&sig===S.menuSig;
     S.menu=r.items;S.open=r.open;S.menuSig=sig;
     if(t.length){setOrders(statR.orders);if(S.orders.length){showStatus();return}}
@@ -156,12 +242,12 @@ function start(){
   run('getMenu',[],function(r){
     if(r&&r.ok){try{localStorage.setItem(LK,JSON.stringify({t:Date.now(),r:r}))}catch(e){}}
     menuR=r;finish();
-  },function(){if(!drawn)$('app').innerHTML='<div class="closed">연결이 불안정합니다.<br>잠시 후 새로고침해 주세요.</div>'});
+  },function(){if(!drawn)$('app').innerHTML='<div class="closed">'+tx('연결이 불안정합니다.')+'<br>'+tx('잠시 후 새로고침해 주세요.')+'</div>'});
   if(t.length)run('guestStatus',[t],function(s){statR=s;finish()},function(){statR={orders:[]};finish()});
 }
 function pickDome(){
-  var h='<div class="info">투숙 중인 건물을 선택해 주세요.</div><div class="domes">';
-  CFG.domes.forEach(function(d,i){h+='<button style="font-size:17px" onclick="S.dome=CFG.domes['+i+'];start()"><small>HOTEL</small>'+esc(d)+'</button>'});
+  var h='<div class="info">'+tx('투숙 중인 건물을 선택해 주세요.')+'</div><div class="domes">';
+  CFG.domes.forEach(function(d,i){h+='<button style="font-size:17px" onclick="S.dome=CFG.domes['+i+'];start()"><small>HOTEL</small>'+esc(tx(d))+'</button>'});
   $('app').innerHTML=h+'</div>';
 }
 function cats(){var c=[];S.menu.forEach(function(m){if(c.indexOf(m.cat)<0)c.push(m.cat)});
@@ -171,50 +257,51 @@ function find(id){for(var i=0;i<S.menu.length;i++)if(String(S.menu[i].id)===Stri
 function unitP(m,opt){var e=0;(opt||[]).forEach(function(v){var x=/\(\+(\d+)\)\s*$/.exec(v||'');if(x)e+=parseInt(x[1],10)});return m.price+e}
 function defOpt(m){return m.opts.map(function(g){return g.items[0]})}
 function optStr(m,opt){return m.opts.map(function(g,gi){return (g.label?g.label+' ':'')+opt[gi]}).join(' / ')}
+function optStrT(m,opt){return tOpt(optStr(m,opt))}
 function showMenu(){
-  if(!S.open){$('app').innerHTML='<div class="closed"><b>지금은 주문 가능 시간이 아닙니다.</b><br>주문 가능 '+esc(CFG.open)+' ~ '+esc(CFG.last)+'</div>';return}
+  if(!S.open){$('app').innerHTML='<div class="closed"><b>'+tx('지금은 주문 가능 시간이 아닙니다.')+'</b><br>'+tx('주문 가능')+' '+esc(CFG.open)+' ~ '+esc(CFG.last)+'</div>';return}
   var cs=cats();
   if(!S.cat){S.cat=cs[0];for(var ci=0;ci<cs.length;ci++){if(S.menu.some(function(m){return m.cat===cs[ci]&&!m.closed&&!m.early})){S.cat=cs[ci];break}}}
-  var h=LOC+'<div class="info">주문 후 띵킹독에서 직접 수령 · 음식 수령 시 결제<br>주문 후 이 화면에서 진행 상황을 확인해 주세요.</div>'+iosNote();
-  h+='<div class="cats">'+cs.map(function(c,i){return '<button class="'+(c===S.cat?'on':'')+'" onclick="goCat('+i+')">'+esc(c)+'</button>'}).join('')+'</div>';
+  var h=LOCf()+'<div class="info">'+tx('주문 후 띵킹독에서 직접 수령 · 음식 수령 시 결제')+'<br>'+tx('주문 후 이 화면에서 진행 상황을 확인해 주세요.')+'</div>'+iosNote();
+  h+='<div class="cats">'+cs.map(function(c,i){return '<button class="'+(c===S.cat?'on':'')+'" onclick="goCat('+i+')">'+esc(tx(c))+'</button>'}).join('')+'</div>';
   var lastSlot='';
   cs.forEach(function(c,ci){
     var items=S.menu.filter(function(m){return m.cat===c}),f=items[0],sn=slotName(f);
-    if(sn!==lastSlot){h+='<div class="slot">'+pill(sn,sn==='HUMAN BEVERAGE'?310:230)+'<div class="sub">'+esc(f.start)+' – '+esc(f.last)+'</div></div>';if(sn==='HUMAN BEVERAGE'&&CFG.drinkNote)h+='<div class="info">'+esc(CFG.drinkNote)+'</div>';lastSlot=sn}
-    h+='<div id="cat_'+ci+'"><div class="ctitle">'+esc((CFG.cats&&CFG.cats[c])||c)+'</div>';
+    if(sn!==lastSlot){h+='<div class="slot">'+pill(sn,sn==='HUMAN BEVERAGE'?310:230)+'<div class="sub">'+esc(f.start)+' – '+esc(f.last)+'</div></div>';if(sn==='HUMAN BEVERAGE'&&CFG.drinkNote)h+='<div class="info">'+esc(tx(CFG.drinkNote))+'</div>';lastSlot=sn}
+    h+='<div id="cat_'+ci+'"><div class="ctitle">'+esc(tCat(c))+'</div>';
     var prevPh='';
     items.forEach(function(m){
       var ps=photoSrc(m),showPh=ps&&ps!==prevPh;prevPh=ps;
       var k=S.cart[m.id]||{qty:0,opt:defOpt(m)},off=m.closed||m.early;
       h+='<div class="item'+(off?' off':'')+'" id="it_'+m.id+'">'+(showPh?'<img class="ph" loading="lazy" src="'+esc(ps)+'" onerror="this.remove()" alt="">':'');
-      h+='<div class="row"><div class="nm">'+esc(m.name)+'</div><div class="pr">'+won(m.price)+'</div></div>';
-      if(m.desc)h+='<div class="ds">'+esc(m.desc)+'</div>';
-      if(m.origin)h+='<div class="og">원산지: '+esc(m.origin)+'</div>';
-      if(m.early){h+='<div class="state">'+esc(m.start)+'부터 주문 가능</div></div>';return}
-      if(m.closed){h+='<div class="state">'+esc(m.last)+' 주문 마감</div></div>';return}
-      m.opts.forEach(function(g,gi){h+=(g.label?'<div class="ogl">'+esc(g.label)+'</div>':'')+'<div class="opts">'+g.items.map(function(o,oi){return '<button class="'+(o===k.opt[gi]?'on':'')+'" onclick="setOpt('+m.id+','+gi+','+oi+')">'+esc(o)+'</button>'}).join('')+'</div>'});
+      h+='<div class="row"><div class="nm">'+esc(tx(m.name))+'</div><div class="pr">'+won(m.price)+'</div></div>';
+      if(m.desc)h+='<div class="ds">'+esc(tx(m.desc))+'</div>';
+      if(m.origin)h+='<div class="og">'+tx('원산지: ')+esc(tOrg(m.origin))+'</div>';
+      if(m.early){h+='<div class="state">'+(LANG==='en'?'Available from '+esc(m.start):esc(m.start)+'부터 주문 가능')+'</div></div>';return}
+      if(m.closed){h+='<div class="state">'+(LANG==='en'?'Order closed ('+esc(m.last)+')':esc(m.last)+' 주문 마감')+'</div></div>';return}
+      m.opts.forEach(function(g,gi){h+=(g.label?'<div class="ogl">'+esc(tOpt(g.label))+'</div>':'')+'<div class="opts">'+g.items.map(function(o,oi){return '<button class="'+(o===k.opt[gi]?'on':'')+'" onclick="setOpt('+m.id+','+gi+','+oi+')">'+esc(tOpt(o))+'</button>'}).join('')+'</div>'});
       h+='<div class="step"><button onclick="chg('+m.id+',-1)">−</button><span id="q_'+m.id+'">'+k.qty+'</span><button onclick="chg('+m.id+',1)">+</button></div></div>';
     });
     h+='</div>';
   });
-  h+='<div class="note">알레르기가 있으면 요청사항에 입력해 주세요.</div>'+lookBox();
+  h+='<div class="note">'+tx('알레르기가 있으면 요청사항에 입력해 주세요.')+'</div>'+lookBox();
   h+='<div class="bar" id="mbar"></div>';
   var y=window.scrollY;$('app').innerHTML=h;updBar();window.scrollTo(0,y);
 }
-function updBar(){var b=$('mbar');if(!b)return;var n=0,t=0;Object.keys(S.cart).forEach(function(id){var m=find(id);if(m){n+=S.cart[id].qty;t+=S.cart[id].qty*unitP(m,S.cart[id].opt)}});b.innerHTML='<button class="btn" '+(n?'':'disabled')+' onclick="confirmSheet()">'+(n?n+'개 담음 · '+won(t)+' · 주문 확인':'메뉴를 선택해 주세요')+'</button>'}
+function updBar(){var b=$('mbar');if(!b)return;var n=0,t=0;Object.keys(S.cart).forEach(function(id){var m=find(id);if(m){n+=S.cart[id].qty;t+=S.cart[id].qty*unitP(m,S.cart[id].opt)}});b.innerHTML='<button class="btn" '+(n?'':'disabled')+' onclick="confirmSheet()">'+(n?(LANG==='en'?n+(n>1?' items':' item')+' · '+won(t)+' · Review Order':n+'개 담음 · '+won(t)+' · 주문 확인'):tx('메뉴를 선택해 주세요'))+'</button>'}
 function goCat(i){S.cat=cats()[i];var bs=document.querySelectorAll('.cats button');for(var j=0;j<bs.length;j++)bs[j].className=j===i?'on':'';var e=$('cat_'+i);if(e)window.scrollTo(0,e.getBoundingClientRect().top+window.scrollY-60)}
 function setOpt(id,gi,oi){var m=find(id);var k=S.cart[id]||{qty:0,opt:defOpt(m)};k.opt[gi]=m.opts[gi].items[oi];S.cart[id]=k;var g=document.querySelectorAll('#it_'+id+' .opts')[gi];if(g){for(var j=0;j<g.children.length;j++)g.children[j].className=j===oi?'on':''}}
 function chg(id,d){var m=find(id);var k=S.cart[id]||{qty:0,opt:defOpt(m)};k.qty=Math.max(0,Math.min(20,k.qty+d));S.cart[id]=k;if(!k.qty&&!m.opts.length)delete S.cart[id];var q=$('q_'+id);if(q)q.textContent=k.qty;updBar()}
 function cartLines(){return Object.keys(S.cart).map(function(id){var m=find(id);return {id:id,m:m,qty:S.cart[id].qty,opt:S.cart[id].opt}}).filter(function(l){return l.m&&l.qty})}
 function confirmSheet(){
   var ls=cartLines(),t=0,alc=false;
-  var h='<h3>주문 확인</h3>';
-  ls.forEach(function(l){t+=unitP(l.m,l.opt)*l.qty;if(l.m.alc)alc=true;h+='<div class="ln"><span>'+esc(l.m.name)+(l.m.opts.length?' <span class="lbl">('+esc(optStr(l.m,l.opt))+')</span>':'')+' × '+l.qty+'</span><b>'+won(unitP(l.m,l.opt)*l.qty)+'</b></div>'});
-  h+='<div class="tot"><span>합계 (수령 시 결제)</span><span>'+won(t)+'</span></div>';
-  if(alc)h+='<div class="lbl" style="margin:6px 0">주류는 픽업 시 신분증 확인. 미성년자 판매 불가.</div>';
-  if(pushOk())h+='<div class="lbl" style="margin:10px 0 0;line-height:1.6">알림을 허용하시면 조리 완료 시 휴대폰으로도 알려드립니다. (선택)</div>';
-  h+='<label class="f">요청사항 (선택)</label><textarea id="memo" maxlength="100" placeholder="예) 포크 2개"></textarea>';
-  h+='<div class="err" id="err"></div><button class="btn" id="go" onclick="submitOrder()">주문 넣기</button><div style="height:8px"></div><button class="btn sub" onclick="closeSheet()">메뉴 더 담기</button>';
+  var h='<h3>'+tx('주문 확인')+'</h3>';
+  ls.forEach(function(l){t+=unitP(l.m,l.opt)*l.qty;if(l.m.alc)alc=true;h+='<div class="ln"><span>'+esc(tx(l.m.name))+(l.m.opts.length?' <span class="lbl">('+esc(optStrT(l.m,l.opt))+')</span>':'')+' × '+l.qty+'</span><b>'+won(unitP(l.m,l.opt)*l.qty)+'</b></div>'});
+  h+='<div class="tot"><span>'+tx('합계 (수령 시 결제)')+'</span><span>'+won(t)+'</span></div>';
+  if(alc)h+='<div class="lbl" style="margin:6px 0">'+tx('주류는 픽업 시 신분증 확인. 미성년자 판매 불가.')+'</div>';
+  if(pushOk())h+='<div class="lbl" style="margin:10px 0 0;line-height:1.6">'+tx('알림을 허용하시면 조리 완료 시 휴대폰으로도 알려드립니다. (선택)')+'</div>';
+  h+='<label class="f">'+tx('요청사항 (선택)')+'</label><textarea id="memo" maxlength="100" placeholder="'+tx('예) 포크 2개')+'"></textarea>';
+  h+='<div class="err" id="err"></div><button class="btn" id="go" onclick="submitOrder()">'+tx('주문 넣기')+'</button><div style="height:8px"></div><button class="btn sub" onclick="closeSheet()">'+tx('메뉴 더 담기')+'</button>';
   $('panel').innerHTML=h;$('sheet').classList.add('show');
 }
 function fmt(e){var v=e.value.replace(/\D/g,'').slice(0,11);e.value=v.length>7?v.slice(0,3)+'-'+v.slice(3,v.length-4)+'-'+v.slice(-4):v.length>3?v.slice(0,3)+'-'+v.slice(3):v}
@@ -233,12 +320,12 @@ function getPush(cb){
 function submitOrder(){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   var o={dome:S.dome,items:cartLines().map(function(l){return{id:l.id,qty:l.qty,opt:l.opt}}),memo:$('memo').value,phone:'',agree:false};
-  $('go').disabled=true;$('go').textContent='주문 넣는 중…';
+  $('go').disabled=true;$('go').textContent=tx('주문 넣는 중…');
   getPush(function(sub){if(sub){o.push=sub;S.pushed=true;try{localStorage.setItem('room_pushed','1')}catch(e){}}
   run('placeOrder',[o],function(r){
-    if(!r.ok){$('err').textContent=r.error;$('go').disabled=false;$('go').textContent='주문 넣기';return}
-    addToken(r.token);S.cart={};closeSheet();toast('주문이 접수되었습니다');refresh();
-  },function(){$('err').textContent='연결에 실패했습니다. 다시 시도해 주세요';$('go').disabled=false;$('go').textContent='주문 넣기'});
+    if(!r.ok){$('err').textContent=tErr(r.error);$('go').disabled=false;$('go').textContent=tx('주문 넣기');return}
+    addToken(r.token);S.cart={};closeSheet();toast(tx('주문이 접수되었습니다'));refresh();
+  },function(){$('err').textContent=tx('연결에 실패했습니다. 다시 시도해 주세요');$('go').disabled=false;$('go').textContent=tx('주문 넣기')});
   });
 }
 function setOrders(list){
@@ -246,39 +333,39 @@ function setOrders(list){
   (list||[]).forEach(function(o){if(o.status==='준비완료'&&S.last[o.token]&&S.last[o.token]!=='준비완료')ready=true;S.last[o.token]=o.status});
   S.orders=(list||[]).filter(function(o){return o.status!=='픽업완료'&&o.status!=='취소'});
   S.acked=S.acked||{};if(document.visibilityState==='visible')(list||[]).forEach(function(o){if(o.status==='준비완료'&&!S.acked[o.token]){S.acked[o.token]=1;run('guestAck',[o.token],function(){},function(){S.acked[o.token]=0})}});
-  if(ready){beep();setTimeout(beep,700);try{navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}catch(e){}toast('조리가 완료되었습니다')}
+  if(ready){beep();setTimeout(beep,700);try{navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}catch(e){}toast(tx('조리가 완료되었습니다'))}
 }
 var STEPS=['접수','준비중','준비완료'];
 function showStatus(){
   var h='';
   S.orders.slice().reverse().forEach(function(o){
     var idx=STEPS.indexOf(o.status);
-    var msg=o.status==='접수'?'주문이 접수되었습니다':o.status==='준비중'?'조리 중입니다':'조리가 완료되었습니다. 수령해 주세요';
-    h+='<div class="card"><div class="row" style="margin:0"><div><div class="lbl">주문번호</div><div class="big">'+o.no+'</div></div><div style="text-align:right"><div class="lbl">'+esc(o.at)+' 접수</div><div class="pr" style="font-size:18px;margin-top:6px">'+won(o.total)+'</div></div></div>';
-    h+='<div class="prog">'+STEPS.map(function(s,i){return '<div class="'+(i<=idx?'on':'')+'"><i></i>'+(s==='준비완료'?'픽업 가능':s==='준비중'?'준비 중':'접수')+'</div>'}).join('')+'</div>';
+    var msg=tx(o.status==='접수'?'주문이 접수되었습니다':o.status==='준비중'?'조리 중입니다':'조리가 완료되었습니다. 수령해 주세요');
+    h+='<div class="card"><div class="row" style="margin:0"><div><div class="lbl">'+tx('주문번호')+'</div><div class="big">'+o.no+'</div></div><div style="text-align:right"><div class="lbl">'+(LANG==='en'?'Received '+esc(o.at):esc(o.at)+' 접수')+'</div><div class="pr" style="font-size:18px;margin-top:6px">'+won(o.total)+'</div></div></div>';
+    h+='<div class="prog">'+STEPS.map(function(s,i){return '<div class="'+(i<=idx?'on':'')+'"><i></i>'+tx(s==='준비완료'?'픽업 가능':s==='준비중'?'준비 중':'접수')+'</div>'}).join('')+'</div>';
     h+='<div class="msg'+(o.status==='준비완료'?' ready':'')+'">'+msg+'</div>';
-    h+='<div class="lbl" style="margin-bottom:10px;line-height:1.6">'+(o.status==='준비완료'?esc(CFG.place)+'에서 주문번호를 말씀해 주세요. 음식 수령 시 결제됩니다.':(S.pushed?'이 화면에서 진행 상황을 확인해 주세요.':'이 화면에서 진행 상황을 확인해 주세요. 화면을 켜 두면 조리 완료 시 소리로 알려드립니다.'))+'</div>';
-    o.lines.forEach(function(l){h+='<div class="ln"><span>'+esc(l.name)+(l.opt?' <span class="lbl">('+esc(l.opt)+')</span>':'')+' × '+l.qty+'</span><b style="font-weight:400">'+won(l.price*l.qty)+'</b></div>'});
-    if(o.status==='접수')h+='<div style="height:12px"></div><button class="btn sub" onclick="cancelOrder(\''+esc(o.token)+'\')">주문 취소</button>';
+    h+='<div class="lbl" style="margin-bottom:10px;line-height:1.6">'+(o.status==='준비완료'?(LANG==='en'?'Please tell the staff your order number at '+tx(CFG.place)+'. Payment is made when you pick up.':esc(CFG.place)+'에서 주문번호를 말씀해 주세요. 음식 수령 시 결제됩니다.'):tx(S.pushed?'이 화면에서 진행 상황을 확인해 주세요.':'이 화면에서 진행 상황을 확인해 주세요. 화면을 켜 두면 조리 완료 시 소리로 알려드립니다.'))+'</div>';
+    o.lines.forEach(function(l){h+='<div class="ln"><span>'+esc(tx(l.name))+(l.opt?' <span class="lbl">('+esc(tOpt(l.opt))+')</span>':'')+' × '+l.qty+'</span><b style="font-weight:400">'+won(l.price*l.qty)+'</b></div>'});
+    if(o.status==='접수')h+='<div style="height:12px"></div><button class="btn sub" onclick="cancelOrder(\''+esc(o.token)+'\')">'+tx('주문 취소')+'</button>';
     h+='</div>';
   });
-  h+=LOC+lookBox()+'<div style="height:96px"></div>';
-  h+='<div class="bar"><button class="btn" onclick="showMenu()">+ 추가 주문하기</button></div>';
+  h+=LOCf()+lookBox()+'<div style="height:96px"></div>';
+  h+='<div class="bar"><button class="btn" onclick="showMenu()">'+tx('+ 추가 주문하기')+'</button></div>';
   $('app').innerHTML=h;
 }
-function cancelOrder(t){if(!confirm('주문을 취소하시겠습니까?'))return;run('guestCancel',[t],function(r){if(!r.ok){toast(r.error);return}toast('취소되었습니다');refresh()})}
+function cancelOrder(t){if(!confirm(tx('주문을 취소하시겠습니까?')))return;run('guestCancel',[t],function(r){if(!r.ok){toast(tErr(r.error));return}toast(tx('취소되었습니다'));refresh()})}
 function refresh(){var t=tokens();if(!t.length){showMenu();return}run('guestStatus',[t],function(s){setOrders(s.orders);if(S.orders.length){var sig=JSON.stringify(S.orders.map(function(o){return[o.token,o.status]}));if(sig===S.sig&&document.querySelector('.card'))return;S.sig=sig;var y=window.scrollY;showStatus();window.scrollTo(0,y)}else{S.sig='';showMenu()}})}
 setInterval(function(){if(S.orders.length&&!$('sheet').classList.contains('show')&&document.querySelector('.card'))refresh()},15000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&S.orders.length)refresh()});
 S.pushed=(function(){try{return localStorage.getItem('room_pushed')==='1'}catch(e){return false}})();
 function isIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)}
-function iosNote(){if(!isIOS()||window.navigator.standalone)return '';return '<div class="ios"><b>아이폰 알림 (선택)</b><br>사파리 공유 버튼 → "홈 화면에 추가" 후 그 아이콘으로 열어 주문하시면 조리 완료 알림도 받을 수 있습니다.</div>'}
-function lookBox(){return '<div class="lbl" style="margin-top:22px">주문번호 조회</div><div class="look"><input id="lk" type="number" inputmode="numeric" placeholder="주문번호 입력"><button onclick="lookUp()">조회</button></div><div id="lkr"></div>'}
+function iosNote(){if(!isIOS()||window.navigator.standalone)return '';return '<div class="ios"><b>'+tx('아이폰 알림 (선택)')+'</b><br>'+tx('사파리 공유 버튼 → "홈 화면에 추가" 후 그 아이콘으로 열어 주문하시면 조리 완료 알림도 받을 수 있습니다.')+'</div>'}
+function lookBox(){return '<div class="lbl" style="margin-top:22px">'+tx('주문번호 조회')+'</div><div class="look"><input id="lk" type="number" inputmode="numeric" placeholder="'+tx('주문번호 입력')+'"><button onclick="lookUp()">'+tx('조회')+'</button></div><div id="lkr"></div>'}
 var STN={'접수':'주문이 접수되었습니다','준비중':'조리 중입니다','준비완료':'조리가 완료되었습니다. 수령해 주세요','픽업완료':'수령이 완료된 주문입니다','취소':'취소된 주문입니다'};
-function lookUp(){var n=($('lk').value||'').replace(/\D/g,'');if(!n){toast('주문번호를 입력해 주세요');return}
+function lookUp(){var n=($('lk').value||'').replace(/\D/g,'');if(!n){toast(tx('주문번호를 입력해 주세요'));return}
   fetch(API+'?api=lookup&no='+n).then(function(r){return r.json()}).then(function(r){
-    if(!r.ok){$('lkr').innerHTML='<div class="lbl" style="color:#B5532F">'+esc(r.error)+'</div>';return}
-    var o=r.order;$('lkr').innerHTML='<div class="card" style="margin-top:6px"><div class="lbl">주문번호 '+o.no+' · '+esc(o.at)+' 접수</div><div class="msg'+(o.status==='준비완료'?' ready':'')+'">'+esc(STN[o.status]||o.status)+'</div>'+o.lines.map(function(l){return '<div class="ln"><span>'+esc(l.name)+' × '+l.qty+'</span></div>'}).join('')+'</div>';
-  }).catch(function(){toast('연결에 실패했습니다. 다시 시도해 주세요')})}
+    if(!r.ok){$('lkr').innerHTML='<div class="lbl" style="color:#B5532F">'+esc(tErr(r.error))+'</div>';return}
+    var o=r.order;$('lkr').innerHTML='<div class="card" style="margin-top:6px"><div class="lbl">'+tx('주문번호')+' '+o.no+' · '+(LANG==='en'?'Received '+esc(o.at):esc(o.at)+' 접수')+'</div><div class="msg'+(o.status==='준비완료'?' ready':'')+'">'+esc(tx(STN[o.status]||o.status))+'</div>'+o.lines.map(function(l){return '<div class="ln"><span>'+esc(tx(l.name))+' × '+l.qty+'</span></div>'}).join('')+'</div>';
+  }).catch(function(){toast(tx('연결에 실패했습니다. 다시 시도해 주세요'))})}
 start();
 </script></body></html>
