@@ -120,7 +120,7 @@ function run(fn,args,ok,fail){
   else if(fn==='guestStatus')req=fetch(API+'?api=status&t='+encodeURIComponent((args[0]||[]).join(',')));
   else req=fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:args||[]})});
   req.then(function(r){return r.json()}).then(function(r){
-    if(fn==='getMenu'&&r.cfg){var d=CFG.dome;for(var k in r.cfg)CFG[k]=r.cfg[k];CFG.dome=d}
+    if(fn==='getMenu'&&r.cfg){var d=CFG.dome;for(var k in r.cfg)CFG[k]=r.cfg[k];CFG.dome=d;CFG.phoneReq=true;CFG.domes=CFG.domes.filter(function(x){return /^\d+$/.test(x)})}
     ok(r)}).catch(fail)}
 function photoSrc(m){return m.photoName?'photos/'+m.photoName+'?v=3':(m.photo||'')}
 function tokens(){try{var a=JSON.parse(localStorage.getItem(KEY)||'[]');var day=new Date().toDateString();return a.filter(function(x){return x.day===day}).map(function(x){return x.t})}catch(e){return[]}}
