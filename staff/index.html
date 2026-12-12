@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><link rel="manifest" href="manifest.json"><link rel="icon" href="icon192.png"><meta name="theme-color" content="#B5532F"><base target="_top"><meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>돔 주문 접수(띵킹독)</title>
+<title>띵킹독 모바일 주문 접수</title>
 <style>
 :root{--g:#86452C;--g2:#9C5A3E;--m:#E0A86F;--m2:#F8E1CC;--iv:#FCF1E4;--ink:#4A2A1C;--mut:#9C7A68;--line:#EBD5C3}
 *{box-sizing:border-box}
@@ -106,7 +106,7 @@ function draw(fresh){
   list.sort(function(a,b){return TAB?b.ts-a.ts:(SC[a.status]===2)-(SC[b.status]===2)||a.ts-b.ts});
   if(!list.length){$('grid').innerHTML='<div class="empty">'+(TAB?'완료된 주문이 없습니다':'들어온 주문이 없습니다')+'</div>';return}
   $('grid').innerHTML=list.map(function(o){
-    var s=SC[o.status],h='<div class="card'+(fresh&&fresh.indexOf(o.id)>=0?' new':'')+'"><div class="hd s'+s+'"><div><span class="dm">'+esc(o.dome)+'번 돔</span> <span class="no">#'+o.no+'</span></div><span class="st">'+(s===0?'새 주문':s===1?'준비 중':s===2?'픽업 대기 '+mins(o.readyAt)+'분':esc(o.status))+'</span></div><div class="bd">'+(s<3?'<div style="font-size:12.5px;margin:-4px 0 8px;font-weight:700;color:'+(o.push?'#3E7A32':'#8A5A44')+'">'+(o.push?'🔔 알림 연결됨':'📞 전화로 안내')+'</div>':'')+'';
+    var s=SC[o.status],h='<div class="card'+(fresh&&fresh.indexOf(o.id)>=0?' new':'')+'"><div class="hd s'+s+'"><div><span class="dm">'+esc(/^\d+$/.test(o.dome)?o.dome+'번 돔':o.dome)+'</span> <span class="no">#'+o.no+'</span></div><span class="st">'+(s===0?'새 주문':s===1?'준비 중':s===2?'픽업 대기 '+mins(o.readyAt)+'분':esc(o.status))+'</span></div><div class="bd">'+(s<3?'<div style="font-size:12.5px;margin:-4px 0 8px;font-weight:700;color:'+(o.push?'#3E7A32':'#8A5A44')+'">'+(o.push?'🔔 알림 연결됨':(o.tel?'📞 전화로 안내':'알림 없음 · 화면으로 확인'))+'</div>':'')+'';
     o.lines.forEach(function(l){h+='<div class="ln"><span>'+esc(l.name)+(l.opt?' <small>'+esc(l.opt)+'</small>':'')+'</span><b>×'+l.qty+'</b></div>'});
     if(o.memo)h+='<div class="memo">요청: '+esc(o.memo)+'</div>';
     var called_=/^전화/.test(o.sms||'');
@@ -115,8 +115,6 @@ function draw(fresh){
     h+='<div class="meta"><span>'+esc(o.at)+' 접수 · '+mins(o.at)+'분 전'+''+'</span><span class="tot">'+won(o.total)+'</span></div></div><div class="ft">';
     if(s===0)h+='<button class="b0" onclick="setSt(\''+o.id+'\',\'취소\')">취소</button><button class="b2" onclick="setSt(\''+o.id+'\',\'준비중\')">준비 시작</button>';
     if(s===1)h+='<button class="b1" onclick="setSt(\''+o.id+'\',\'준비완료\')">준비 완료</button>';
-    if(s===1&&o.startText)h+='<button class="b2" style="flex:1 1 100%!important" onclick="copyTxt(\''+o.id+'\',\'startText\')">시작 안내 문구 복사</button>';
-    if(s===2&&o.smsText)h+='<button class="b1" style="flex:1 1 100%!important" onclick="copyTxt(\''+o.id+'\',\'smsText\')">문구 복사 (사내 문자 프로그램에 붙여넣기)</button>';
     if(s===2&&o.tel)h+='<button class="b2" style="flex:1 1 100%!important" onclick="called(\''+o.id+'\')">'+(called_?'다시 전화함':'전화함')+'</button>';
     if(s===2)h+='<button class="b0" onclick="setSt(\''+o.id+'\',\'준비중\')">되돌리기</button><button class="b1" onclick="setSt(\''+o.id+'\',\'픽업완료\')">픽업·결제 완료</button>';
     if(s>=3)h+='<button class="b0" style="flex:1!important" onclick="setSt(\''+o.id+'\',\'준비완료\')">픽업 대기로 되돌리기</button>';
@@ -140,7 +138,7 @@ function openMenu(){run('staffMenu',[PIN],function(r){if(!r.ok){toast(r.error);r
   $('box').innerHTML=h+'<div style="height:12px"></div><button class="sw on noprint" style="width:100%;padding:12px" onclick="closeM()">닫기</button>';$('modal').classList.add('show')})}
 function sold(id,on){run('staffSoldOut',[PIN,id,on],function(){openMenu()})}
 function openQr(){
-  var u=CFG.url||'(배포 주소)';var h='<h3 class="noprint">돔 QR 인쇄</h3><div class="noprint" style="font-size:13px;color:var(--mut);margin-bottom:10px">돔마다 해당 번호 QR을 붙여 주세요. Ctrl+P로 인쇄.</div><div class="qrs">';
-  CFG.domes.forEach(function(d){var link=u+'?dome='+encodeURIComponent(d);h+='<div class="qr"><b>'+esc(d)+'번 돔</b><img src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=8&data='+encodeURIComponent(link)+'"><div style="font-size:15px;font-weight:700;color:var(--g)">찍고 미리 주문 → 띵킹독에서 픽업·결제</div></div>'});
+  var u=CFG.url||'(배포 주소)';var h='<h3 class="noprint">QR 인쇄</h3><div class="noprint" style="font-size:13px;color:var(--mut);margin-bottom:10px">객실·돔마다 해당 QR을 붙여 주세요. Ctrl+P로 인쇄.</div><div class="qrs">';
+  var BK={'소노캄':'cam','소노펫':'pet','소노벨D동':'bell'};CFG.domes.forEach(function(d){var link=BK[d]?'https://bear2505-coder.github.io/sonopet-consent/order/?b='+BK[d]:u+'?dome='+encodeURIComponent(d);h+='<div class="qr"><b>'+esc(BK[d]?d+' 객실':d+'번 돔')+'</b><img src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=8&data='+encodeURIComponent(link)+'"><div style="font-size:15px;font-weight:700;color:var(--g)">찍고 미리 주문 → 띵킹독에서 픽업·결제</div></div>'});
   $('box').innerHTML=h+'</div><div style="height:12px"></div><button class="sw on noprint" style="width:100%;padding:12px" onclick="window.print()">인쇄</button>';$('modal').classList.add('show')}
 </script></body></html>
