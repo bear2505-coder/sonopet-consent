@@ -220,7 +220,7 @@ function setLang(l){LANG=l;try{localStorage.setItem('room_lang',l)}catch(e){}doc
   else if(S.menu.length)showMenu();}
 
 function LOCf(){return '<div class="loc"><b>띵킹독 THINKING DOG</b><br>'+tx('소노펫클럽앤리조트 비발디파크 1층')+'<br>'+tx('운영 09:00 – 22:00 · 문의 033-439-7297')+'</div>'}
-function head(){$('head').innerHTML='<div style="text-align:right;font-size:12.5px;margin:10px 0 -6px"><a href="#" onclick="setLang(\'ko\');return false" style="color:var(--ink'+(LANG==='ko'?'':'2')+');font-weight:'+(LANG==='ko'?700:400)+'">한국어</a> | <a href="#" onclick="setLang(\'en\');return false" style="color:var(--ink'+(LANG==='en'?'':'2')+');font-weight:'+(LANG==='en'?700:400)+'">English</a></div>'+pill('THINKING DOG',270)+'<div class="sub">'+(LANG==='en'?'MOBILE ORDER':'모 바 일 주 문')+'</div>'}
+function head(){var en=LANG==='en';$('head').innerHTML='<div style="text-align:right;margin:10px 0 2px"><button onclick="setLang(\''+(en?'ko':'en')+'\')" style="border:1px solid var(--ink2);background:var(--paper);color:var(--ink);border-radius:20px;padding:7px 16px;font-size:14px;font-weight:700;font-family:inherit;letter-spacing:.5px">'+(en?'한국어':'English')+'</button></div>'+pill('THINKING DOG',270)+'<div class="sub">'+(en?'MOBILE ORDER':'모 바 일 주 문')+'</div>'}
 function start(){
   head();document.documentElement.lang=LANG;var ld=document.querySelector('.ld');if(ld)ld.textContent=tx('메뉴 불러오는 중…');
   var t=tokens(),menuR=null,statR=null,drawn=false,LK='room_menu_v1';
