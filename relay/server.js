@@ -42,6 +42,9 @@ function solapiSend(to, text) {
   });
 }
 
+const repeats = new Map(); // tag -> timer (조리 완료 알림 반복)
+function stopRepeat(tag) { const t = repeats.get(tag); if (t) { clearInterval(t); repeats.delete(tag); } }
+
 http.createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/health') return send(res, 200, { ok: true });
   if (req.method !== 'POST') return send(res, 404, { ok: false, error: 'not found' });
@@ -55,12 +58,25 @@ http.createServer((req, res) => {
       if (!b.to || !b.text) return send(res, 400, { ok: false, error: 'to/text required' });
       return send(res, 200, await solapiSend(b.to, b.text));
     }
+    if (req.url === '/ack') { stopRepeat(String(b.tag || '')); return send(res, 200, { ok: true }); }
     if (req.url === '/push') {
       if (!b.subscription || !b.subscription.endpoint) return send(res, 400, { ok: false, error: 'subscription required' });
       try {
-        await webpush.sendNotification(b.subscription, JSON.stringify({
+        const payload = JSON.stringify({
           title: b.title || '', body: b.body || '', tag: b.tag || 'order', ready: !!b.ready, url: b.url || ''
-        }), { TTL: 3600 });
+        });
+        await webpush.sendNotification(b.subscription, payload, { TTL: 3600 });
+        const tag = b.tag || 'order';
+        stopRepeat(tag);
+        if (b.repeat && b.repeat.count > 0) {
+          let n = 0; const every = Math.max(10, Math.min(120, Number(b.repeat.everySec) || 20)) * 1000, max = Math.min(30, Number(b.repeat.count));
+          const t = setInterval(async () => {
+            n++;
+            try { await webpush.sendNotification(b.subscription, payload, { TTL: 600 }); } catch (e) { stopRepeat(tag); return; }
+            if (n >= max) stopRepeat(tag);
+          }, every);
+          repeats.set(tag, t);
+        }
         return send(res, 200, { ok: true });
       } catch (e) {
         return send(res, 200, { ok: false, error: e.statusCode ? 'push ' + e.statusCode : e.message });

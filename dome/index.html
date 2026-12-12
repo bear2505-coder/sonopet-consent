@@ -245,6 +245,7 @@ function setOrders(list){
   var ready=false;
   (list||[]).forEach(function(o){if(o.status==='준비완료'&&S.last[o.token]&&S.last[o.token]!=='준비완료')ready=true;S.last[o.token]=o.status});
   S.orders=(list||[]).filter(function(o){return o.status!=='픽업완료'&&o.status!=='취소'});
+  S.acked=S.acked||{};if(document.visibilityState==='visible')(list||[]).forEach(function(o){if(o.status==='준비완료'&&!S.acked[o.token]){S.acked[o.token]=1;run('guestAck',[o.token],function(){},function(){S.acked[o.token]=0})}});
   if(ready){beep();setTimeout(beep,700);try{navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}catch(e){}toast('조리가 완료되었습니다')}
 }
 var STEPS=['접수','준비중','준비완료'];
@@ -267,6 +268,7 @@ function showStatus(){
 }
 function cancelOrder(t){if(!confirm('주문을 취소하시겠습니까?'))return;run('guestCancel',[t],function(r){if(!r.ok){toast(r.error);return}toast('취소되었습니다');refresh()})}
 function refresh(){var t=tokens();if(!t.length){showMenu();return}run('guestStatus',[t],function(s){setOrders(s.orders);if(S.orders.length){var sig=JSON.stringify(S.orders.map(function(o){return[o.token,o.status]}));if(sig===S.sig&&document.querySelector('.card'))return;S.sig=sig;var y=window.scrollY;showStatus();window.scrollTo(0,y)}else{S.sig='';showMenu()}})}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&S.orders.length)refresh()});
 setInterval(function(){if(S.orders.length&&!$('sheet').classList.contains('show')&&document.querySelector('.card'))refresh()},15000);
 start();
 </script></body></html>
