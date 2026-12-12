@@ -175,7 +175,7 @@ function showMenu(){
   if(!S.open){$('app').innerHTML='<div class="closed"><b>지금은 주문 가능 시간이 아닙니다.</b><br>주문 가능 '+esc(CFG.open)+' ~ '+esc(CFG.last)+'</div>';return}
   var cs=cats();
   if(!S.cat){S.cat=cs[0];for(var ci=0;ci<cs.length;ci++){if(S.menu.some(function(m){return m.cat===cs[ci]&&!m.closed&&!m.early})){S.cat=cs[ci];break}}}
-  var h=LOC+'<div class="info">주문 후 띵킹독에서 직접 수령 · 음식 수령 시 결제<br>진행 상황은 이 화면과 알림으로 안내드립니다.</div>'+iosNote();
+  var h=LOC+'<div class="info">주문 후 띵킹독에서 직접 수령 · 음식 수령 시 결제<br>주문 후 이 화면에서 진행 상황을 확인해 주세요.</div>'+iosNote();
   h+='<div class="cats">'+cs.map(function(c,i){return '<button class="'+(c===S.cat?'on':'')+'" onclick="goCat('+i+')">'+esc(c)+'</button>'}).join('')+'</div>';
   var lastSlot='';
   cs.forEach(function(c,ci){
@@ -212,7 +212,7 @@ function confirmSheet(){
   ls.forEach(function(l){t+=unitP(l.m,l.opt)*l.qty;if(l.m.alc)alc=true;h+='<div class="ln"><span>'+esc(l.m.name)+(l.m.opts.length?' <span class="lbl">('+esc(optStr(l.m,l.opt))+')</span>':'')+' × '+l.qty+'</span><b>'+won(unitP(l.m,l.opt)*l.qty)+'</b></div>'});
   h+='<div class="tot"><span>합계 (수령 시 결제)</span><span>'+won(t)+'</span></div>';
   if(alc)h+='<div class="lbl" style="margin:6px 0">주류는 픽업 시 신분증 확인. 미성년자 판매 불가.</div>';
-  if(pushOk())h+='<div class="lbl" style="margin:10px 0 0;line-height:1.6">주문 버튼을 누르면 알림 허용 창이 뜹니다. 허용하시면 조리 시작·완료를 알림으로 받을 수 있습니다.</div>';
+  if(pushOk())h+='<div class="lbl" style="margin:10px 0 0;line-height:1.6">알림을 허용하시면 조리 완료 시 휴대폰으로도 알려드립니다. (선택)</div>';
   h+='<label class="f">요청사항 (선택)</label><textarea id="memo" maxlength="100" placeholder="예) 포크 2개"></textarea>';
   h+='<div class="err" id="err"></div><button class="btn" id="go" onclick="submitOrder()">주문 넣기</button><div style="height:8px"></div><button class="btn sub" onclick="closeSheet()">메뉴 더 담기</button>';
   $('panel').innerHTML=h;$('sheet').classList.add('show');
@@ -256,7 +256,7 @@ function showStatus(){
     h+='<div class="card"><div class="row" style="margin:0"><div><div class="lbl">주문번호</div><div class="big">'+o.no+'</div></div><div style="text-align:right"><div class="lbl">'+esc(o.at)+' 접수</div><div class="pr" style="font-size:18px;margin-top:6px">'+won(o.total)+'</div></div></div>';
     h+='<div class="prog">'+STEPS.map(function(s,i){return '<div class="'+(i<=idx?'on':'')+'"><i></i>'+(s==='준비완료'?'픽업 가능':s==='준비중'?'준비 중':'접수')+'</div>'}).join('')+'</div>';
     h+='<div class="msg'+(o.status==='준비완료'?' ready':'')+'">'+msg+'</div>';
-    h+='<div class="lbl" style="margin-bottom:10px;line-height:1.6">'+(o.status==='준비완료'?esc(CFG.place)+'에서 주문번호를 말씀해 주세요. 음식 수령 시 결제됩니다.':(S.pushed?'조리 시작·완료 시 알림으로 안내드립니다. 이 화면에서도 확인할 수 있습니다.':'이 화면에서 진행 상황을 확인해 주세요. 화면을 켜 두면 조리 완료 시 소리로 알려드립니다.'))+'</div>';
+    h+='<div class="lbl" style="margin-bottom:10px;line-height:1.6">'+(o.status==='준비완료'?esc(CFG.place)+'에서 주문번호를 말씀해 주세요. 음식 수령 시 결제됩니다.':(S.pushed?'이 화면에서 진행 상황을 확인해 주세요.':'이 화면에서 진행 상황을 확인해 주세요. 화면을 켜 두면 조리 완료 시 소리로 알려드립니다.'))+'</div>';
     o.lines.forEach(function(l){h+='<div class="ln"><span>'+esc(l.name)+(l.opt?' <span class="lbl">('+esc(l.opt)+')</span>':'')+' × '+l.qty+'</span><b style="font-weight:400">'+won(l.price*l.qty)+'</b></div>'});
     if(o.status==='접수')h+='<div style="height:12px"></div><button class="btn sub" onclick="cancelOrder(\''+esc(o.token)+'\')">주문 취소</button>';
     h+='</div>';
@@ -270,7 +270,7 @@ function refresh(){var t=tokens();if(!t.length){showMenu();return}run('guestStat
 setInterval(function(){if(S.orders.length&&!$('sheet').classList.contains('show')&&document.querySelector('.card'))refresh()},15000);
 S.pushed=(function(){try{return localStorage.getItem('room_pushed')==='1'}catch(e){return false}})();
 function isIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)}
-function iosNote(){if(!isIOS()||window.navigator.standalone)return '';return '<div class="ios"><b>아이폰 알림 받기</b><br>사파리 아래 공유 버튼 → "홈 화면에 추가" → 홈 화면에 생긴 띵킹독 아이콘으로 열어 주문해 주세요. 그냥 주문하셔도 이 화면에서 진행 상황을 볼 수 있습니다.</div>'}
+function iosNote(){if(!isIOS()||window.navigator.standalone)return '';return '<div class="ios"><b>아이폰 알림 (선택)</b><br>사파리 공유 버튼 → "홈 화면에 추가" 후 그 아이콘으로 열어 주문하시면 조리 완료 알림도 받을 수 있습니다.</div>'}
 function lookBox(){return '<div class="lbl" style="margin-top:22px">주문번호 조회</div><div class="look"><input id="lk" type="number" inputmode="numeric" placeholder="주문번호 입력"><button onclick="lookUp()">조회</button></div><div id="lkr"></div>'}
 var STN={'접수':'주문이 접수되었습니다','준비중':'조리 중입니다','준비완료':'조리가 완료되었습니다. 수령해 주세요','픽업완료':'수령이 완료된 주문입니다','취소':'취소된 주문입니다'};
 function lookUp(){var n=($('lk').value||'').replace(/\D/g,'');if(!n){toast('주문번호를 입력해 주세요');return}
