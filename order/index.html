@@ -266,7 +266,7 @@ function showStatus(){
   $('app').innerHTML=h;
 }
 function cancelOrder(t){if(!confirm('주문을 취소하시겠습니까?'))return;run('guestCancel',[t],function(r){if(!r.ok){toast(r.error);return}toast('취소되었습니다');refresh()})}
-function refresh(){var t=tokens();if(!t.length){showMenu();return}run('guestStatus',[t],function(s){setOrders(s.orders);if(S.orders.length)showStatus();else showMenu()})}
+function refresh(){var t=tokens();if(!t.length){showMenu();return}run('guestStatus',[t],function(s){setOrders(s.orders);if(S.orders.length){var sig=JSON.stringify(S.orders.map(function(o){return[o.token,o.status]}));if(sig===S.sig&&document.querySelector('.card'))return;S.sig=sig;var y=window.scrollY;showStatus();window.scrollTo(0,y)}else{S.sig='';showMenu()}})}
 setInterval(function(){if(S.orders.length&&!$('sheet').classList.contains('show')&&document.querySelector('.card'))refresh()},15000);
 S.pushed=(function(){try{return localStorage.getItem('room_pushed')==='1'}catch(e){return false}})();
 function isIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)}

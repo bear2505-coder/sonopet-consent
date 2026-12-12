@@ -94,7 +94,9 @@ function got(r){
   r.orders.forEach(function(o){if(o.status==='접수'&&SEEN&&!SEEN[o.id])fresh.push(o.id)});
   SEEN=SEEN||{};r.orders.forEach(function(o){SEEN[o.id]=1});
   ORD=r.orders;if(fresh.length){beep();toast('새 주문 '+fresh.length+'건')}
-  draw(fresh);
+  var sig=JSON.stringify(ORD.map(function(o){return[o.id,o.status,o.sms,o.push]}))+'|'+NOW+'|'+TAB;
+  if(sig===window.SIG&&!fresh.length)return;window.SIG=sig;
+  var y=window.scrollY;draw(fresh);window.scrollTo(0,y);
 }
 function mins(at){if(!at||!NOW)return 0;var a=at.split(':'),b=NOW.split(':');return Math.max(0,(+b[0]*60+ +b[1])-(+a[0]*60+ +a[1]))}
 function setTab(t){TAB=t;$('t0').className=t?'':'on';$('t1').className=t?'on':'';draw([])}
