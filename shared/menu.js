@@ -3,7 +3,7 @@ var GROUPS=[
   {k:'meal',ko:'식사',en:'Meals',cats:['세트 & 페어링','식사 & 스프','샌드위치']},
   {k:'plate',ko:'단품',en:'Bites',cats:['사이드 메뉴','샐러드','안주류']},
   {k:'drink',ko:'음료',en:'Drinks',cats:['커피','논커피','티·주스','아이스크림']},
-  {k:'bar',ko:'주류',en:'Bar',cats:['위스키','맥주']}];
+  {k:'bar',ko:'주류',en:'Bar',cats:['맥주','위스키','와인']}];
 function isEn(){return typeof LANG!=='undefined'&&LANG==='en'}
 function L(ko,en){return isEn()?en:ko}
 function T(s){return typeof tx==='function'?tx(s):s}
@@ -22,7 +22,7 @@ function liveGroups(){return GROUPS.filter(function(g){return S.menu.some(functi
 /* 가격 높은 순. 같은 가격이면 펫 페어링(강아지 메뉴 포함)을 세트보다 먼저 */
 function isPair(m){return /페어링/.test(m.name)?1:0}
 function catItems(c){return S.menu.filter(function(m){return m.cat===c}).sort(function(a,b){return b.price-a.price||isPair(b)-isPair(a)||a.id-b.id})}
-var CAT_FALLBACK={'맥주':'BEER [맥주]'};
+var CAT_FALLBACK={'맥주':'BEER [맥주]','와인':'WINE [와인]'};
 function catTitle(c){
   if(isEn())return {e:'',k:(typeof tCat==='function'?tCat(c):c)};
   var t=(CFG.cats&&CFG.cats[c])||CAT_FALLBACK[c]||c,x=/^(.*?)\s*\[(.+)\]\s*$/.exec(t);
