@@ -50,7 +50,7 @@ http.createServer((req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
   if (req.method === 'GET' && req.url.indexOf('/api/') === 0) return edgeGet(req, res);
   if (req.method !== 'POST') return send(res, 404, { ok: false, error: 'not found' });
-  if (!E.RELAY_KEY || req.headers['x-relay-key'] !== E.RELAY_KEY) return send(res, 401, { ok: false, error: 'unauthorized' });
+  if (!E.RELAY_KEY || req.headers['x-relay-key'] !== E.RELAY_KEY) { console.log('401 ' + req.url); return send(res, 401, { ok: false, error: 'unauthorized' }); }
   let raw = '';
   req.on('data', (c) => { raw += c; if (raw.length > 20000) req.destroy(); });
   req.on('end', async () => {
@@ -60,7 +60,7 @@ http.createServer((req, res) => {
       if (!b.to || !b.text) return send(res, 400, { ok: false, error: 'to/text required' });
       return send(res, 200, await solapiSend(b.to, b.text));
     }
-    if (req.url === '/board') { if (b.row) upsert(b.row); return send(res, 200, { ok: true }); }
+    if (req.url === '/board') { const r0 = b.row || {}; console.log('board #' + r0.no + ' ' + r0.status + ' ' + r0.date + (upsert(r0) ? '' : ' (skipped)')); return send(res, 200, { ok: true }); }
     if (req.url === '/menu-dirty') { menu.at = 0; refreshMenu(); return send(res, 200, { ok: true }); }
     if (req.url === '/ack') { stopRepeat(String(b.tag || '')); return send(res, 200, { ok: true }); }
     if (req.url === '/push') {
@@ -118,13 +118,14 @@ async function gas(opts, ms) {
 }
 
 function upsert(row) {
-  if (!row || !row.token) return;
+  if (!row || !row.token) return false;
   const today = todayKst();
-  if (row.date && row.date !== today) return;
+  if (row.date && row.date !== today) return false;
   if (board.date !== today) { board.date = today; board.orders = new Map(); }
   const old = board.orders.get(row.token);
   if (row.push === undefined && old) row.push = old.push;
   board.orders.set(row.token, row);
+  return true;
 }
 let boardJob = null, boardTried = 0;
 function refreshBoard() {
