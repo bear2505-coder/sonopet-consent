@@ -264,7 +264,7 @@ function defOpt(m){return m.opts.map(function(g){return g.items[0]})}
 function optStr(m,opt){return m.opts.map(function(g,gi){return (g.label?g.label+' ':'')+opt[gi]}).join(' / ')}
 function optStrT(m,opt){return tOpt(optStr(m,opt))}
 function petRoom(){return S.dome==='소노펫'}
-function dogNote(){return petRoom()?'':'<div class="pnote"><b>'+tx('Thinking Dog은 반려견 동반 식당입니다')+'</b><br>'+tx('매장에서는 반려견과 함께 식사하게 됩니다.')+'<br>'+tx('객실에서 편하게 드실 수 있도록 투고(포장)를 권해 드립니다.')+'</div>'}
+function dogNote(){return petRoom()?'':'<div class="pnote"><b>'+tx('Thinking Dog은 반려견 동반 식당입니다')+'</b></div>'}
 function menuIntro(){return LOCf()+dogNote()+'<div class="info">'+tx('주문 후 띵킹독에서 직접 수령 · 음식 수령 시 결제')+'<br>'+tx('주문 후 이 화면에서 진행 상황을 확인해 주세요.')+'</div>'+iosNote()}
 function menuOutro(){return '<div class="note">'+tx('알레르기가 있으면 요청사항에 입력해 주세요.')+'</div>'+lookBox()}
 function cartLines(){return Object.keys(S.cart).map(function(id){var m=find(id);return {id:id,m:m,qty:S.cart[id].qty,opt:S.cart[id].opt}}).filter(function(l){return l.m&&l.qty})}
@@ -284,7 +284,7 @@ function confirmSheet(){
   h+='<div class="err" id="err"></div><button class="btn" id="go" onclick="submitOrder()">'+tx('주문 넣기')+'</button><div style="height:8px"></div><button class="btn sub" onclick="closeSheet()">'+tx('메뉴 더 담기')+'</button>';
   $('panel').innerHTML=h;$('sheet').classList.add('show');
 }
-function modeNote(hasTogo){if(hasTogo)return tx('투고 전용 메뉴가 있어 투고로만 주문할 수 있습니다.');if(S.mode==='매장'&&!petRoom())return tx('Thinking Dog은 반려견 동반 식당으로, 반려견과 함께 식사하는 공간입니다.');if(S.mode==='매장')return tx('반려견과 함께 매장에서 식사하실 수 있습니다.');return ''}
+function modeNote(hasTogo){if(hasTogo)return tx('투고 전용 메뉴가 있어 투고로만 주문할 수 있습니다.');if(S.mode==='매장'&&!petRoom())return tx('Thinking Dog은 반려견 동반 식당입니다');if(S.mode==='매장')return tx('반려견과 함께 매장에서 식사하실 수 있습니다.');return ''}
 function setMode(v){S.mode=v;$('md_t').className=v==='투고'?'on':'';$('md_s').className=v==='매장'?'on':'';$('mnote').innerHTML=modeNote(false)}
 function fmt(e){var v=e.value.replace(/\D/g,'').slice(0,11);e.value=v.length>7?v.slice(0,3)+'-'+v.slice(3,v.length-4)+'-'+v.slice(-4):v.length>3?v.slice(0,3)+'-'+v.slice(3):v}
 function closeSheet(){$('sheet').classList.remove('show')}
