@@ -36,7 +36,7 @@ button,input,textarea,select{font-family:var(--sans)}
 .it .nm,.nm{font-family:var(--serif);font-size:17px;font-weight:700;color:var(--ink);line-height:1.4}
 .it .pr,.pr{font-family:var(--serif);font-size:17px;color:var(--ink)}
 .it .ds,.ds{font-size:13.5px;color:var(--ink2);line-height:1.65}
-.it .og,.og{font-size:13px;color:var(--ink2)}
+.it .og,.og{font-size:11.5px;color:var(--mut);letter-spacing:-.1px}
 .it .ogl,.ogl{font-size:13px;color:var(--ink2)}
 .it .state,.state{font-size:13px;color:var(--brand)}
 .it .th,.ph,.pc img{background:var(--soft)}
@@ -96,3 +96,22 @@ input[type=tel],input[type=text],input[type=number],textarea,.look input{border:
 .f2{display:flex;gap:8px}.f2>div{flex:1;min-width:0}
 input.tx2{width:100%;border:1px solid var(--bd);padding:12px;font-size:16px;background:#fff;color:var(--ink);min-height:48px}
 .cnote{margin:16px 0 4px;padding:12px 14px;border-left:3px solid var(--brand);background:var(--soft);font-size:14px;line-height:1.65;color:var(--ink)}
+
+/* 상단 정리 (12-13) */
+.tbar{display:flex;align-items:center;gap:6px;margin:6px 0 0}
+.tbar .sp{flex:1}
+.tb{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;justify-content:center;padding:0 12px;border:1px solid var(--bd);background:transparent;color:var(--ink);font-family:var(--sans);font-size:13px;letter-spacing:.3px;border-radius:0;cursor:pointer}
+.tb.ic{padding:0;width:44px;color:var(--brand)}
+.tb svg{flex:none}
+.brand2{text-align:center;font-family:var(--sans);font-size:11px;letter-spacing:3px;color:var(--ink2);margin-top:22px}
+.loc2{text-align:center;font-size:13px;line-height:1.7;color:var(--ink2);margin:14px 0 0}
+.pnote2{text-align:center;font-family:var(--serif);font-size:15px;color:var(--brand);margin:16px auto 2px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);max-width:300px}
+.pick{font-size:13px;color:var(--ink2);margin:-4px 0 12px}
+.pop{position:fixed;inset:0;background:rgba(42,31,26,.38);display:none;z-index:60}
+.pop.show{display:block}
+.popb{position:absolute;top:64px;left:16px;right:16px;max-width:358px;margin:0 auto;background:var(--paper);border:1px solid var(--bd);padding:20px 20px 18px}
+.px{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;background:transparent;font-size:24px;color:var(--ink2);cursor:pointer}
+.pt{font-family:var(--serif);font-size:18px;color:var(--ink);margin:2px 40px 12px 0}
+.pl{margin:0;padding-left:20px;font-size:14px;line-height:1.75;color:var(--ink)}
+.ps{font-size:13px;color:var(--ink2);margin-top:10px;line-height:1.6}
+.popb .look{margin:0}

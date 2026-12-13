@@ -94,7 +94,7 @@ body{background:#F3E3D0}
 .bar{left:50%;right:auto;width:436px;transform:translateX(-50%)}
 .sheet .panel{max-width:480px;margin:0 auto}
 }
-</style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Noto+Sans+KR:wght@400;500;700&display=swap"><link rel="stylesheet" href="../shared/menu.css?v=4"><link rel="stylesheet" href="../shared/theme.css?v=3"></head>
+</style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Noto+Sans+KR:wght@400;500;700&display=swap"><link rel="stylesheet" href="../shared/menu.css?v=4"><link rel="stylesheet" href="../shared/theme.css?v=4"></head>
 <body>
 <div class="fr t"></div><div class="fr t2"></div><div class="fr b"></div><div class="fr b2"></div><div class="fr l"></div><div class="fr l2"></div><div class="fr r"></div><div class="fr r2"></div>
 <svg class="cn tl" viewBox="0 0 30 30"><path d="M.75 22.5V12L12 .75H22.5" fill="none" stroke="#D9A588" stroke-width="1.5"/><path d="M5.5 22.5V14.2L14.2 5.5H22.5" fill="none" stroke="#D9A588" stroke-width="1"/></svg>
@@ -102,12 +102,12 @@ body{background:#F3E3D0}
 <svg class="cn bl" viewBox="0 0 30 30"><path d="M.75 22.5V12L12 .75H22.5" fill="none" stroke="#D9A588" stroke-width="1.5"/><path d="M5.5 22.5V14.2L14.2 5.5H22.5" fill="none" stroke="#D9A588" stroke-width="1"/></svg>
 <svg class="cn br" viewBox="0 0 30 30"><path d="M.75 22.5V12L12 .75H22.5" fill="none" stroke="#D9A588" stroke-width="1.5"/><path d="M5.5 22.5V14.2L14.2 5.5H22.5" fill="none" stroke="#D9A588" stroke-width="1"/></svg>
 <div class="page">
-<div class="brand">SONO PET · THINKING DOG</div>
 <div id="head"></div>
 <div id="app"><div class="ld">메뉴 불러오는 중…</div></div>
 </div>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 <div class="toast" id="toast"></div>
+<div class="pop" id="pop" onclick="if(event.target===this)closePop()"><div class="popb" id="popb"></div></div>
 <script src="../shared/menu.js?v=11"></script>
 <script>
 /* ▼ 구글 스크립트 [배포] 후 받은 웹 앱 주소(…/exec)를 따옴표 안에 붙여 넣으세요 */
@@ -205,10 +205,10 @@ var EN={
 '이 화면에서 진행 상황을 확인해 주세요. 화면을 켜 두면 조리 완료 시 소리로 알려드립니다.':'Please check your order status on this screen. Keep the screen on to hear a sound when your order is ready.',
 '운영 09:00 – 22:00 · 문의 033-439-7297':'Open 09:00 – 22:00 · Tel +82-33-439-7297',
 '소노펫클럽앤리조트 비발디파크 1층':'Sono Pet Club & Resort Vivaldi Park, 1F',
-'띵킹독 카운터':'the Thinking Dog counter'
+'띵킹독 카운터':'the Thinking Dog counter','주문 조회':'Find Order','닫기':'Close','아이폰 알림 받기':'iPhone Alerts','Safari 아래쪽 공유 버튼을 누릅니다.':'Tap the Share button at the bottom of Safari.','"홈 화면에 추가"를 누릅니다.':'Tap "Add to Home Screen".','홈 화면에 생긴 아이콘으로 열어 주문하면 조리 완료 알림을 받을 수 있습니다.':'Open this page from the new Home Screen icon to get an alert when your order is ready.','추가하지 않아도 이 화면에서 진행 상황을 확인할 수 있습니다.':'You can also follow your order on this page without it.','통닭다리와 전복, 해산물, 케네디 소시지, 옥수수를 한 판에 넉넉히 담은 보일링 플래터입니다. 객실에서 함께 나눠 드시기 좋습니다.':'A generous boiling platter of whole chicken legs, abalone, seafood, Kennedy sausage and corn, made for sharing in your room.'
 };
 var TOK=[['맛','Flavor'],['레몬','Lemon'],['자몽','Grapefruit'],['하이볼 오리지널','Highball Original'],['하이볼 진저','Highball Ginger'],['펫 레이어드','Pet Layered'],['닭가슴살','Chicken breast'],['소고기','Beef'],['연어','Salmon'],['베이컨','Bacon'],['잠봉','Jambon'],['디카페인','Decaf'],['일반','Regular'],['샷','Shot'],['언더락','On the rocks'],['하이볼','Highball'],['토닉워터','Tonic Water'],['진저에일','Ginger Ale'],['방식','Style'],['밀크','Milk'],['초코','Choco'],['콘','Cone'],['컵','Cup'],['시그니처','Signature'],['민트','Mint'],['오트펌킨','Oat Pumpkin'],['유자','Yuja'],['베리','Berry']];
-var OTK=[['고운앙금S35M','fine bean paste'],['적물앙금','red bean paste'],['정제소금','refined salt'],['찹쌀가루','glutinous rice flour'],['밀가루','wheat flour'],['떡류','rice cake'],['배추김치','napa cabbage kimchi'],['고춧가루','chili powder'],['배추','napa cabbage'],['돼지고기','pork'],['대두','soybean'],['오징어다리튀김','fried squid legs'],['오징어다리','squid legs'],['초리조 이베리코','Chorizo Iberico'],['쿡살라미','cooked salami'],['본레스햄','boneless ham'],['프로슈토','prosciutto'],['베이컨','bacon'],['잠봉','jambon'],['두부','tofu'],['소고기','beef'],['쌀','rice'],['팥','red bean'],['홍시','persimmon'],['외국산','imported'],['중국산','China'],['스페인산','Spain'],['호주산','Australia'],['미국산','USA'],['국내산','domestic'],['국산','domestic']];
+var OTK=[['케네디소시지','Kennedy sausage'],['닭고기','chicken'],['전복','abalone'],['브라질산','Brazil'],['고운앙금S35M','fine bean paste'],['적물앙금','red bean paste'],['정제소금','refined salt'],['찹쌀가루','glutinous rice flour'],['밀가루','wheat flour'],['떡류','rice cake'],['배추김치','napa cabbage kimchi'],['고춧가루','chili powder'],['배추','napa cabbage'],['돼지고기','pork'],['대두','soybean'],['오징어다리튀김','fried squid legs'],['오징어다리','squid legs'],['초리조 이베리코','Chorizo Iberico'],['쿡살라미','cooked salami'],['본레스햄','boneless ham'],['프로슈토','prosciutto'],['베이컨','bacon'],['잠봉','jambon'],['두부','tofu'],['소고기','beef'],['쌀','rice'],['팥','red bean'],['홍시','persimmon'],['외국산','imported'],['중국산','China'],['스페인산','Spain'],['호주산','Australia'],['미국산','USA'],['국내산','domestic'],['국산','domestic']];
 function tx(s){return LANG==='en'&&EN[s]!==undefined?EN[s]:s}
 function rep(s,L){if(LANG!=='en'||!s)return s;L.forEach(function(p){s=s.split(p[0]).join(p[1])});return s}
 function tOpt(s){return rep(s,TOK)}
@@ -225,7 +225,7 @@ function setLang(l){LANG=l;try{localStorage.setItem('room_lang',l)}catch(e){}doc
   else if(S.menu.length)showMenu();}
 
 function LOCf(){return '<div class="loc"><b>띵킹독 THINKING DOG</b><br>'+tx('소노펫클럽앤리조트 비발디파크 1층')+'<br>'+tx('운영 09:00 – 22:00 · 문의 033-439-7297')+'</div>'}
-function head(){var en=LANG==='en';$('head').innerHTML='<div style="text-align:right;margin:10px 0 2px"><button onclick="setLang(\''+(en?'ko':'en')+'\')" style="border:1px solid var(--ink2);background:var(--paper);color:var(--ink);border-radius:20px;padding:7px 16px;font-size:14px;font-weight:700;font-family:inherit;letter-spacing:.5px">'+(en?'한국어':'English')+'</button></div>'+'<div class="eng">Thinking Dog · In-Room Dining</div><div class="ptitle">'+(en?'Mobile Order':'모바일 주문')+'</div>'}
+function head(){var en=LANG==='en';$('head').innerHTML='<div class="tbar"><button class="tb" onclick="openLook()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span>'+tx('주문 조회')+'</span></button><span class="sp"></span>'+(showBell()?'<button class="tb ic" onclick="openBell()" aria-label="'+tx('아이폰 알림 받기')+'"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></button>':'')+'<button class="tb" onclick="setLang(\''+(en?'ko':'en')+'\')">'+(en?'한국어':'EN')+'</button></div>'+'<div class="brand2">SONO PET · THINKING DOG</div><div class="eng">Thinking Dog · In-Room Dining</div><div class="ptitle">'+(en?'Mobile Order':'모바일 주문')+'</div>'}
 function start(){
   head();document.documentElement.lang=LANG;var ld=document.querySelector('.ld');if(ld)ld.textContent=tx('메뉴 불러오는 중…');
   var t=tokens(),menuR=null,statR=null,drawn=false,LK='room_menu_v1';
@@ -264,13 +264,14 @@ function defOpt(m){return m.opts.map(function(g){return g.items[0]})}
 function optStr(m,opt){return m.opts.map(function(g,gi){return (g.label?g.label+' ':'')+opt[gi]}).join(' / ')}
 function optStrT(m,opt){return tOpt(optStr(m,opt))}
 function petRoom(){return S.dome==='소노펫'}
-function dogNote(){return petRoom()?'':'<div class="pnote"><b>'+tx('Thinking Dog은 반려견 동반 식당입니다')+'</b></div>'}
-function menuIntro(){return LOCf()+dogNote()+'<div class="info">'+tx('주문 후 띵킹독에서 직접 수령 · 음식 수령 시 결제')+'<br>'+tx('주문 후 이 화면에서 진행 상황을 확인해 주세요.')+'</div>'+iosNote()}
-function menuOutro(){return '<div class="note">'+tx('알레르기가 있으면 요청사항에 입력해 주세요.')+'</div>'+lookBox()}
+function dogNote(){return petRoom()?'':'<div class="pnote2">'+tx('Thinking Dog은 반려견 동반 식당입니다')+'</div>'}
+function locLine(){return '<div class="loc2">'+tx('소노펫클럽앤리조트 비발디파크 1층')+'<br>'+tx('운영 09:00 – 22:00 · 문의 033-439-7297')+'</div>'}
+function menuIntro(){return locLine()+dogNote()}
+function menuOutro(){return '<div class="note">'+tx('알레르기가 있으면 요청사항에 입력해 주세요.')+'</div>'}
 function cartLines(){return Object.keys(S.cart).map(function(id){var m=find(id);return {id:id,m:m,qty:S.cart[id].qty,opt:S.cart[id].opt}}).filter(function(l){return l.m&&l.qty})}
 function confirmSheet(){
   var ls=cartLines(),t=0,alc=false;
-  var h='<h3>'+tx('주문 확인')+'</h3>';
+  var h='<h3>'+tx('주문 확인')+'</h3><div class="pick">'+tx('주문 후 띵킹독에서 직접 수령 · 음식 수령 시 결제')+'</div>';
   ls.forEach(function(l){t+=unitP(l.m,l.opt)*l.qty;if(l.m.alc)alc=true;h+='<div class="ln"><span>'+esc(tx(l.m.name))+(l.m.opts.length?' <span class="lbl">('+esc(optStrT(l.m,l.opt))+')</span>':'')+' × '+l.qty+'</span><b>'+won(unitP(l.m,l.opt)*l.qty)+'</b></div>'});
   h+='<div class="tot"><span>'+tx('합계 (수령 시 결제)')+'</span><span>'+won(t)+'</span></div>';
   h+=sugBlock();
@@ -336,7 +337,7 @@ function showStatus(){
     if(o.status==='접수')h+='<div style="height:12px"></div><button class="btn sub" onclick="cancelOrder(\''+esc(o.token)+'\')">'+tx('주문 취소')+'</button>';
     h+='</div>';
   });
-  h+=LOCf()+lookBox()+'<div style="height:96px"></div>';
+  h+=LOCf()+'<div style="height:96px"></div>';
   h+='<div class="bar"><button class="btn" onclick="showMenu()">'+tx('+ 추가 주문하기')+'</button></div>';
   $('app').innerHTML=h;
 }
@@ -346,8 +347,12 @@ setInterval(function(){if(S.orders.length&&!$('sheet').classList.contains('show'
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&S.orders.length)refresh()});
 S.pushed=(function(){try{return localStorage.getItem('room_pushed')==='1'}catch(e){return false}})();
 function isIOS(){return /iPhone|iPad|iPod/.test(navigator.userAgent)}
-function iosNote(){if(!isIOS()||window.navigator.standalone)return '';return '<div class="ios"><b>'+tx('아이폰 알림 (선택)')+'</b><br>'+tx('사파리 공유 버튼 → "홈 화면에 추가" 후 그 아이콘으로 열어 주문하시면 조리 완료 알림도 받을 수 있습니다.')+'</div>'}
-function lookBox(){return '<div class="lbl" style="margin-top:22px">'+tx('주문번호 조회')+'</div><div class="look"><input id="lk" type="number" inputmode="numeric" placeholder="'+tx('주문번호 입력')+'"><button onclick="lookUp()">'+tx('조회')+'</button></div><div id="lkr"></div>'}
+function showBell(){return isIOS()&&!window.navigator.standalone}
+function openPop(h){$('popb').innerHTML='<button class="px" onclick="closePop()" aria-label="'+tx('닫기')+'">&times;</button>'+h;$('pop').classList.add('show')}
+function closePop(){$('pop').classList.remove('show')}
+function openBell(){openPop('<div class="pt">'+tx('아이폰 알림 받기')+'</div><ol class="pl"><li>'+tx('Safari 아래쪽 공유 버튼을 누릅니다.')+'</li><li>'+tx('"홈 화면에 추가"를 누릅니다.')+'</li><li>'+tx('홈 화면에 생긴 아이콘으로 열어 주문하면 조리 완료 알림을 받을 수 있습니다.')+'</li></ol><div class="ps">'+tx('추가하지 않아도 이 화면에서 진행 상황을 확인할 수 있습니다.')+'</div>')}
+function openLook(){openPop('<div class="pt">'+tx('주문 조회')+'</div>'+lookBox());setTimeout(function(){var e=$('lk');if(e)e.focus()},50)}
+function lookBox(){return '<div class="look"><input id="lk" type="number" inputmode="numeric" placeholder="'+tx('주문번호 입력')+'" onkeydown="if(event.key===\'Enter\')lookUp()"><button onclick="lookUp()">'+tx('조회')+'</button></div><div id="lkr"></div>'}
 var STN={'접수':'주문이 접수되었습니다','준비중':'조리 중입니다','준비완료':'조리가 완료되었습니다. 수령해 주세요','픽업완료':'수령이 완료된 주문입니다','취소':'취소된 주문입니다'};
 function lookUp(){var n=($('lk').value||'').replace(/\D/g,'');if(!n){toast(tx('주문번호를 입력해 주세요'));return}
   viaEdge('/api/lookup?no='+n,API+'?api=lookup&no='+n).then(function(r){
