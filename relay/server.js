@@ -153,6 +153,7 @@ function refreshMenu() {
   })();
   return menuJob;
 }
+function curDelay() { return menu.data && menu.data.cfg ? Number(menu.data.cfg.delay) || 0 : 0; }
 function guestView(o) {
   const g = Object.assign({}, o);
   ['tel', 'smsText', 'startText', 'hasPhone', 'push', 'date'].forEach((k) => delete g[k]);
@@ -176,7 +177,7 @@ async function edgeGet(req, res) {
       let miss = t.filter((x) => !board.orders.has(x));
       if (miss.length && Date.now() - boardTried > 3000) { await refreshBoard(); miss = t.filter((x) => !board.orders.has(x)); }
       if (miss.length) return sendJ(res, 200, await gas({ query: '?api=status&t=' + encodeURIComponent(t.join(',')) }));
-      return sendJ(res, 200, { ok: true, orders: t.map((x) => guestView(board.orders.get(x))) });
+      return sendJ(res, 200, { ok: true, orders: t.map((x) => guestView(board.orders.get(x))), delay: curDelay() });
     }
     if (u.pathname === '/api/lookup') {
       const no = parseInt(u.searchParams.get('no'), 10);
@@ -192,7 +193,7 @@ async function edgeGet(req, res) {
       if (!boardFresh()) await refreshBoard();
       if (!board.at) return sendJ(res, 503, { ok: false, error: 'board not ready' });
       const orders = [...board.orders.values()].sort((a, b) => a.ts - b.ts).map((o) => Object.assign({}, o, { hasPhone: !!o.tel, phone: !!o.tel }));
-      return sendJ(res, 200, { ok: true, orders, now: hmKst(), edge: k });
+      return sendJ(res, 200, { ok: true, orders, now: hmKst(), edge: k, delay: curDelay() });
     }
     return sendJ(res, 404, { ok: false, error: 'not found' });
   } catch (e) {

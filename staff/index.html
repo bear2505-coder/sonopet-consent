@@ -75,7 +75,7 @@ body{margin:0;background:#FCF1E4;color:var(--ink);font-family:'Pretendard','Appl
 <div id="main" style="display:none">
 <div class="top"><div><div class="brand">SONO PET · Thinking Dog</div><h1>윈터돔 주문 접수</h1></div>
 <div class="cnt"><span>새 주문<b id="c0">0</b></span><span>준비 중<b id="c1">0</b></span><span>픽업 대기<b id="c2">0</b></span></div>
-<div class="sp"></div><label style="font-size:13px;color:var(--m2);display:flex;gap:4px;align-items:center"><input type="checkbox" id="mute">알림음 끄기</label><span class="clock" id="clock"></span><button onclick="openMenu()">품절 관리</button><button onclick="openQr()">돔 QR 인쇄</button></div>
+<div class="sp"></div><label style="font-size:13px;color:var(--m2);display:flex;gap:4px;align-items:center"><input type="checkbox" id="mute">알림음 끄기</label><span class="clock" id="clock"></span><select id="delay" onchange="setDelay(this.value)" title="고객 화면에 지연 안내 표시" style="font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid #ccc"><option value="0">지연 안내 끔</option><option value="10">약 10분 지연</option><option value="20">약 20분 지연</option><option value="30">약 30분 지연</option></select><button onclick="openMenu()">품절 관리</button><button onclick="openQr()">돔 QR 인쇄</button></div>
 <div class="tabs"><button id="t0" class="on" onclick="setTab(0)">진행 중</button><button id="t1" onclick="setTab(1)">완료·취소</button><button id="t2" onclick="setTab(2)">주문 내역·집계</button><span style="flex:1"></span><span id="sms" style="font-size:13px;color:var(--mut);align-self:center"></span></div>
 <div class="grid" id="grid"></div><div id="hist" style="display:none"></div></div>
 <div class="modal" id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="box"></div></div>
@@ -99,6 +99,8 @@ var ALARM=null,WL=null;
 function keepAwake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){WL=l}).catch(function(){})}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepAwake()});
 function alarmTick(q){var n=ORD.filter(function(o){return o.status==='접수'}).length;document.title=n?(document.title.indexOf('●')===0?'○ 새 주문 '+n+'건':'● 새 주문 '+n+'건'):'돔 주문 접수(띵킹독)';if(n&&!q&&$('mute').checked===false)beep()}
+function showDelay(n){var e=$('delay');if(!e||document.activeElement===e)return;e.value=String(Number(n)||0);e.style.background=Number(n)?'#FFE2C2':'';e.style.fontWeight=Number(n)?'700':''}
+function setDelay(v){var e=$('delay');e.blur();run('staffDelay',[PIN,Number(v)],function(r){if(!r.ok){toast(r.error);return}showDelay(r.delay);toast(r.delay?'고객 화면에 약 '+r.delay+'분 지연 안내를 띄웠습니다':'지연 안내를 껐습니다')})}
 function popup(l){try{if(!window.Notification||Notification.permission!=='granted')return;l.forEach(function(o){var n=new Notification('새 주문 #'+o.no+' ('+(/^\d+$/.test(o.dome)?o.dome+'번 돔':o.dome)+')',{body:(o.lines||[]).map(function(x){return x.name+' ×'+x.qty}).join(', ')||'주문이 들어왔습니다',tag:'ord'+o.id,requireInteraction:true});n.onclick=function(){window.focus();n.close()}})}catch(e){}}
 function login(){PIN=$('pin').value;try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   run('staffList',[PIN],function(r){if(!r.ok){$('perr').textContent=r.error;return}$('login').style.display='none';$('main').style.display='block';got(r);setInterval(load,3000);setInterval(alarmTick,6000);keepAwake()})}
@@ -106,7 +108,7 @@ var LG=0;
 function load(){if(BUSY&&Date.now()-BUSY<15000)return;var gl=function(){if(Date.now()-LG<7500){BUSY=0;return}LG=Date.now();BUSY=Date.now();run('staffList',[PIN],function(r){BUSY=0;if(r.ok)got(r)})};
   if(!EK){gl();return}BUSY=Date.now();edgeJ('/api/staff?k='+EK).then(function(r){BUSY=0;if(r&&r.ok)got(r);else{EK='';gl()}}).catch(function(){EK='';gl()})}
 function got(r){
-  NOW=r.now;if(r.smsReady!==undefined)SMSOK=r.smsReady;if(r.edge)EK=r.edge;var fresh=[];
+  NOW=r.now;if(r.smsReady!==undefined)SMSOK=r.smsReady;if(r.delay!==undefined)showDelay(r.delay);if(r.edge)EK=r.edge;var fresh=[];
   r.orders.forEach(function(o){if(o.status==='접수'&&SEEN&&!SEEN[o.id])fresh.push(o.id)});
   SEEN=SEEN||{};r.orders.forEach(function(o){SEEN[o.id]=1});
   ORD=r.orders;if(fresh.length){beep();toast('새 주문 '+fresh.length+'건');popup(ORD.filter(function(o){return fresh.indexOf(o.id)>=0}))}

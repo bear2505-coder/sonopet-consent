@@ -74,12 +74,13 @@ function listHtml(){
   if(i<gs.length-1)nav+='<button onclick="setGrp(\''+gs[i+1].k+'\')">'+esc(L(gs[i+1].ko,gs[i+1].en))+' ›</button>';
   return h+(nav?'<div class="gnav">'+nav+'</div>':'');
 }
+function delayBanner(){var n=Number(CFG.delay)||0;if(!n)return '';return '<div class="delay">'+L('현재 주문이 많아 조리가 약 '+n+'분 지연될 수 있습니다.','We are busy right now. Your order may take about '+n+' minutes longer.')+'</div>'}
 function showMenu(){
   if(!S.open){$('app').innerHTML='<div class="closed"><b>'+esc(T('지금은 주문 가능 시간이 아닙니다.'))+'</b><br>'+esc(T('주문 가능'))+' '+esc(CFG.open)+' ~ '+esc(CFG.last)+'</div>';return}
   prepMenu();
   var gs=liveGroups();
   if(!S.grp||!gs.some(function(g){return g.k===S.grp})){S.grp=gs.length?gs[0].k:'';for(var i=0;i<gs.length;i++)if(S.menu.some(function(m){return grpOf(m)===gs[i].k&&canOrder(m)})){S.grp=gs[i].k;break}}
-  var h=menuIntro()+'<div class="unit">'+L('가격 단위: 원','Prices in KRW')+'</div>';
+  var h=delayBanner()+menuIntro()+'<div class="unit">'+L('가격 단위: 원','Prices in KRW')+'</div>';
   h+='<div id="gtop"></div><div class="gbar" id="gbar">'+barHtml()+'</div><div class="glist" id="glist">'+listHtml()+'</div>';
   h+=menuOutro()+'<div class="bar" id="mbar"></div>';
   var y=window.scrollY,pl=$('pk')?$('pk').scrollLeft:0;$('app').innerHTML=h;if($('pk'))$('pk').scrollLeft=pl;updBar();swipe();window.scrollTo(0,y);

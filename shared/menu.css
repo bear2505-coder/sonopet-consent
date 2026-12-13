@@ -60,3 +60,5 @@
 .sg .sn{flex:1;min-width:0;font-size:14px;line-height:1.35}
 .sg .sn small{display:block;color:var(--ink2);font-size:12.5px;margin-top:2px}
 @media(max-width:350px){.it .th{width:70px;height:70px}.it{gap:10px}.pc{width:66%}}
+
+.delay{margin:12px 0 4px;padding:11px 14px;border:1.5px solid #C8742E;border-radius:10px;background:#FFF4E6;color:#8A4B12;font-size:14px;line-height:1.5;text-align:center;font-weight:600;word-break:keep-all}

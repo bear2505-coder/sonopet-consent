@@ -94,7 +94,7 @@ body{background:#F3E3D0}
 .bar{left:50%;right:auto;width:436px;transform:translateX(-50%)}
 .sheet .panel{max-width:480px;margin:0 auto}
 }
-</style><link rel="stylesheet" href="../shared/menu.css?v=2"></head>
+</style><link rel="stylesheet" href="../shared/menu.css?v=3"></head>
 <body>
 <div class="fr t"></div><div class="fr t2"></div><div class="fr b"></div><div class="fr b2"></div><div class="fr l"></div><div class="fr l2"></div><div class="fr r"></div><div class="fr r2"></div>
 <svg class="cn tl" viewBox="0 0 30 30"><path d="M.75 22.5V12L12 .75H22.5" fill="none" stroke="#D9A588" stroke-width="1.5"/><path d="M5.5 22.5V14.2L14.2 5.5H22.5" fill="none" stroke="#D9A588" stroke-width="1"/></svg>
@@ -108,7 +108,7 @@ body{background:#F3E3D0}
 </div>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 <div class="toast" id="toast"></div>
-<script src="../shared/menu.js?v=4"></script>
+<script src="../shared/menu.js?v=5"></script>
 <script>
 /* ▼ 구글 스크립트 [배포] 후 받은 웹 앱 주소(…/exec)를 따옴표 안에 붙여 넣으세요 */
 var API = 'https://script.google.com/macros/s/AKfycbyyUqQ71oaUqdOKIEmjDuSkFfyZcG2Imois04hKPX2q-QxrWBlcs2g8uMhVyc4M1Gy4/exec';
@@ -311,7 +311,7 @@ function setOrders(list){
 }
 var STEPS=['접수','준비중','준비완료'];
 function showStatus(){
-  var h='';
+  var h=delayBanner();
   S.orders.slice().reverse().forEach(function(o){
     var idx=STEPS.indexOf(o.status);
     var msg=tx(o.status==='접수'?'주문이 접수되었습니다':o.status==='준비중'?'조리 중입니다':'조리가 완료되었습니다. 수령해 주세요');
@@ -328,7 +328,7 @@ function showStatus(){
   $('app').innerHTML=h;
 }
 function cancelOrder(t){if(!confirm(tx('주문을 취소하시겠습니까?')))return;run('guestCancel',[t],function(r){if(!r.ok){toast(tErr(r.error));return}toast(tx('취소되었습니다'));refresh()})}
-function refresh(){var t=tokens();if(!t.length){showMenu();return}run('guestStatus',[t],function(s){setOrders(s.orders);if(S.orders.length){var sig=JSON.stringify(S.orders.map(function(o){return[o.token,o.status]}));if(sig===S.sig&&document.querySelector('.card'))return;S.sig=sig;var y=window.scrollY;showStatus();window.scrollTo(0,y)}else{S.sig='';showMenu()}})}
+function refresh(){var t=tokens();if(!t.length){showMenu();return}run('guestStatus',[t],function(s){if(s.delay!==undefined)CFG.delay=s.delay;setOrders(s.orders);if(S.orders.length){var sig=JSON.stringify(S.orders.map(function(o){return[o.token,o.status]}))+'|'+(CFG.delay||0);if(sig===S.sig&&document.querySelector('.card'))return;S.sig=sig;var y=window.scrollY;showStatus();window.scrollTo(0,y)}else{S.sig='';showMenu()}})}
 setInterval(function(){if(S.orders.length&&!$('sheet').classList.contains('show')&&document.querySelector('.card'))refresh()},5000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&S.orders.length)refresh()});
 S.pushed=(function(){try{return localStorage.getItem('room_pushed')==='1'}catch(e){return false}})();
