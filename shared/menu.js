@@ -26,7 +26,9 @@ var CAT_FALLBACK={'맥주':'BEER [맥주]','와인':'WINE [와인]'};
 function catTitle(c){
   if(isEn())return {e:'',k:(typeof tCat==='function'?tCat(c):c)};
   var t=(CFG.cats&&CFG.cats[c])||CAT_FALLBACK[c]||c,x=/^(.*?)\s*\[(.+)\]\s*$/.exec(t);
-  return x?{e:x[1],k:x[2]}:{e:'',k:t}}
+  return x?{e:tcase(x[1]),k:x[2]}:{e:'',k:t}}
+function tcase(s){return String(s).toLowerCase().replace(/(^|[\s&\/(-])([a-z])/g,function(m,a,b){return a+b.toUpperCase()}).replace(/'S\b/g,"'s")}
+function isNight(c){var f=S.menu.filter(function(m){return m.cat===c})[0];return !!f&&parseInt(f.start,10)>=17}
 function timeOf(c){var f=S.menu.filter(function(m){return m.cat===c})[0];return f?f.start+' – '+f.last:''}
 function stateTxt(m){if(m.early)return L(m.start+'부터 주문 가능','Available from '+m.start);if(m.closed)return L(m.last+' 주문 마감','Order closed ('+m.last+')');return ''}
 
@@ -60,14 +62,14 @@ function itemHtml(m){
 }
 function barHtml(){
   var gs=liveGroups(),cs=grpCats(S.grp);
-  return '<div class="gt">'+gs.map(function(g){return '<button class="'+(g.k===S.grp?'on':'')+'" onclick="setGrp(\''+g.k+'\')">'+(isEn()?esc(g.en):esc(g.ko)+'<small>'+esc(g.en.toUpperCase())+'</small>')+'</button>'}).join('')+'</div>'+
+  return '<div class="gt">'+gs.map(function(g){return '<button class="'+(g.k===S.grp?'on':'')+'" onclick="setGrp(\''+g.k+'\')">'+(isEn()?esc(g.en):esc(g.ko)+'<small>'+esc(tcase(g.en))+'</small>')+'</button>'}).join('')+'</div>'+
     (cs.length>1?'<div class="ch">'+cs.map(function(c,i){return '<button onclick="goCat('+i+')">'+esc(catTitle(c).k)+'</button>'}).join('')+'</div>':'');
 }
 function listHtml(){
   var cs=grpCats(S.grp),h='';
   if(S.grp==='drink'&&CFG.drinkNote)h+='<div class="info" style="margin-top:16px">'+esc(T(CFG.drinkNote))+'</div>';
   cs.forEach(function(c,i){var t=catTitle(c);
-    h+='<div class="cg" id="cg_'+i+'"><div class="chd">'+(t.e?'<div class="e">'+esc(t.e)+'</div>':'')+'<div class="k">'+esc(t.k)+'</div><div class="tm">'+esc(timeOf(c))+'</div></div>';
+    h+='<div class="cg'+(isNight(c)?' night':'')+'" id="cg_'+i+'"><div class="chd">'+(t.e?'<div class="e">'+esc(t.e)+'</div>':'')+'<div class="k">'+esc(t.k)+'</div><div class="tm">'+esc(timeOf(c))+'</div></div>';
     h+=catItems(c).map(itemHtml).join('')+'</div>'});
   var gs=liveGroups(),i=gs.map(function(g){return g.k}).indexOf(S.grp),nav='';
   if(i>0)nav+='<button onclick="setGrp(\''+gs[i-1].k+'\')">‹ '+esc(L(gs[i-1].ko,gs[i-1].en))+'</button>';

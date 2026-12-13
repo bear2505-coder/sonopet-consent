@@ -94,7 +94,7 @@ body{background:#F3E3D0}
 .bar{left:50%;right:auto;width:436px;transform:translateX(-50%)}
 .sheet .panel{max-width:480px;margin:0 auto}
 }
-</style><link rel="stylesheet" href="../shared/menu.css?v=3"></head>
+</style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Noto+Sans+KR:wght@400;500;700&display=swap"><link rel="stylesheet" href="../shared/menu.css?v=4"><link rel="stylesheet" href="../shared/theme.css?v=1"></head>
 <body>
 <div class="fr t"></div><div class="fr t2"></div><div class="fr b"></div><div class="fr b2"></div><div class="fr l"></div><div class="fr l2"></div><div class="fr r"></div><div class="fr r2"></div>
 <svg class="cn tl" viewBox="0 0 30 30"><path d="M.75 22.5V12L12 .75H22.5" fill="none" stroke="#D9A588" stroke-width="1.5"/><path d="M5.5 22.5V14.2L14.2 5.5H22.5" fill="none" stroke="#D9A588" stroke-width="1"/></svg>
@@ -108,7 +108,7 @@ body{background:#F3E3D0}
 </div>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 <div class="toast" id="toast"></div>
-<script src="../shared/menu.js?v=6"></script>
+<script src="../shared/menu.js?v=7"></script>
 <script>
 /* ▼ 구글 스크립트 [배포] 후 받은 웹 앱 주소(…/exec)를 따옴표 안에 붙여 넣으세요 */
 var API = 'https://script.google.com/macros/s/AKfycbyyUqQ71oaUqdOKIEmjDuSkFfyZcG2Imois04hKPX2q-QxrWBlcs2g8uMhVyc4M1Gy4/exec';
@@ -225,7 +225,7 @@ function setLang(l){LANG=l;try{localStorage.setItem('room_lang',l)}catch(e){}doc
   else if(S.menu.length)showMenu();}
 
 function LOCf(){return '<div class="loc"><b>띵킹독 THINKING DOG</b><br>'+tx('소노펫클럽앤리조트 비발디파크 1층')+'<br>'+tx('운영 09:00 – 22:00 · 문의 033-439-7297')+'</div>'}
-function head(){var en=LANG==='en';$('head').innerHTML='<div style="text-align:right;margin:10px 0 2px"><button onclick="setLang(\''+(en?'ko':'en')+'\')" style="border:1px solid var(--ink2);background:var(--paper);color:var(--ink);border-radius:20px;padding:7px 16px;font-size:14px;font-weight:700;font-family:inherit;letter-spacing:.5px">'+(en?'한국어':'English')+'</button></div>'+pill('THINKING DOG',270)+'<div class="sub">'+(en?'MOBILE ORDER':'모 바 일 주 문')+'</div>'}
+function head(){var en=LANG==='en';$('head').innerHTML='<div style="text-align:right;margin:10px 0 2px"><button onclick="setLang(\''+(en?'ko':'en')+'\')" style="border:1px solid var(--ink2);background:var(--paper);color:var(--ink);border-radius:20px;padding:7px 16px;font-size:14px;font-weight:700;font-family:inherit;letter-spacing:.5px">'+(en?'한국어':'English')+'</button></div>'+'<div class="eng">Thinking Dog · In-Room Dining</div><div class="ptitle">'+(en?'Mobile Order':'모바일 주문')+'</div>'}
 function start(){
   head();document.documentElement.lang=LANG;var ld=document.querySelector('.ld');if(ld)ld.textContent=tx('메뉴 불러오는 중…');
   var t=tokens(),menuR=null,statR=null,drawn=false,LK='room_menu_v1';
