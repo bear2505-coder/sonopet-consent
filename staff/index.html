@@ -157,7 +157,7 @@ function openQr(){
 
 /* ── 주문 내역·집계 (기간·위치·분류·상태 필터) ── */
 var H={from:'',to:'',orders:[],cat:{},loc:'',grp:'',st:'',preset:'today'};
-var HG=[['식사',['세트 & 페어링','식사 & 스프','샌드위치']],['단품',['사이드 메뉴','샐러드','안주류']],['음료',['커피','논커피','티·주스','아이스크림']],['주류',['위스키']]];
+var HG=[['식사',['세트 & 페어링','식사 & 스프','샌드위치']],['단품',['사이드 메뉴','샐러드','안주류']],['음료',['커피','논커피','티·주스','아이스크림']],['주류',['위스키','맥주']]];
 function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function dayAdd(n){var d=new Date();d.setDate(d.getDate()+n);return ymd(d)}
 function grpName(c){for(var i=0;i<HG.length;i++)if(HG[i][1].indexOf(c)>=0)return HG[i][0];return '기타'}

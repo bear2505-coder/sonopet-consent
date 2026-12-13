@@ -3,7 +3,7 @@ var GROUPS=[
   {k:'meal',ko:'식사',en:'Meals',cats:['세트 & 페어링','식사 & 스프','샌드위치']},
   {k:'plate',ko:'단품',en:'Bites',cats:['사이드 메뉴','샐러드','안주류']},
   {k:'drink',ko:'음료',en:'Drinks',cats:['커피','논커피','티·주스','아이스크림']},
-  {k:'bar',ko:'주류',en:'Bar',cats:['위스키']}];
+  {k:'bar',ko:'주류',en:'Bar',cats:['위스키','맥주']}];
 function isEn(){return typeof LANG!=='undefined'&&LANG==='en'}
 function L(ko,en){return isEn()?en:ko}
 function T(s){return typeof tx==='function'?tx(s):s}
@@ -22,9 +22,10 @@ function liveGroups(){return GROUPS.filter(function(g){return S.menu.some(functi
 /* 가격 높은 순. 같은 가격이면 펫 페어링(강아지 메뉴 포함)을 세트보다 먼저 */
 function isPair(m){return /페어링/.test(m.name)?1:0}
 function catItems(c){return S.menu.filter(function(m){return m.cat===c}).sort(function(a,b){return b.price-a.price||isPair(b)-isPair(a)||a.id-b.id})}
+var CAT_FALLBACK={'맥주':'BEER [맥주]'};
 function catTitle(c){
   if(isEn())return {e:'',k:(typeof tCat==='function'?tCat(c):c)};
-  var t=(CFG.cats&&CFG.cats[c])||c,x=/^(.*?)\s*\[(.+)\]\s*$/.exec(t);
+  var t=(CFG.cats&&CFG.cats[c])||CAT_FALLBACK[c]||c,x=/^(.*?)\s*\[(.+)\]\s*$/.exec(t);
   return x?{e:x[1],k:x[2]}:{e:'',k:t}}
 function timeOf(c){var f=S.menu.filter(function(m){return m.cat===c})[0];return f?f.start+' – '+f.last:''}
 function stateTxt(m){if(m.early)return L(m.start+'부터 주문 가능','Available from '+m.start);if(m.closed)return L(m.last+' 주문 마감','Order closed ('+m.last+')');return ''}
@@ -106,7 +107,8 @@ function updBar(){var b=$('mbar');if(!b)return;var n=0,t=0;Object.keys(S.cart).f
 /* 곁들임 추천: 주문 기록(CFG.pairs) 우선, 없으면 기본 규칙. 메인 메뉴를 담으면 바로 아래 한 줄로 보여 줌 */
 var PAIR_RULE={'세트 & 페어링':['트러플 감자튀김','아이스 감튀 콤보'],'식사 & 스프':['트러플 감자튀김','보코치니 샐러드'],'샌드위치':['트러플 포르치니 크림스프','트러플 감자튀김'],
   '안주류':['와일드 터키 81','트러플 감자튀김'],'사이드 메뉴':['유자 에이드','콜라'],'샐러드':['유자 에이드','복숭아아이스티']};
-function pairFor(m){var byName={};S.menu.forEach(function(x){byName[x.name]=x});
+var SUGGEST=false; /* 12-13 정원기: 주문 데이터가 쌓인 뒤 켜기로 함 */
+function pairFor(m){if(!SUGGEST)return null;var byName={};S.menu.forEach(function(x){byName[x.name]=x});
   var c=((CFG.pairs||{})[m.name]||[]).concat(PAIR_RULE[m.cat]||[]);
   for(var i=0;i<c.length;i++){var p=byName[c[i]];if(p&&p.id!==m.id&&canOrder(p)&&!(S.cart[p.id]&&S.cart[p.id].qty))return p}return null}
 /* 장바구니 추천 */
@@ -127,7 +129,7 @@ function sugList(){
   names.forEach(function(n){put(byName[n])});
   return out.length?{t:L('함께 곁들이기 좋은 메뉴','Goes well with your order'),items:out.slice(0,3)}:null;
 }
-function sugBlock(){var s=sugList();if(!s)return '';
+function sugBlock(){if(!SUGGEST)return '';var s=sugList();if(!s)return '';
   return '<div class="sug"><div class="st2">'+esc(s.t)+'</div>'+s.items.map(function(m){var src=photoSrc(m);
     return '<div class="sg">'+(src?'<img src="'+esc(src)+'" onerror="this.remove()" alt="">':'')+'<div class="sn">'+esc(T(m.name))+'<small>'+won(m.price)+(m.opts.length?' · '+esc(L('기본 옵션','default option'))+' '+esc(TO(m.opts.map(function(g){return g.items[0]}).join(', ').replace(/\(\+\d+\)/g,''))):'')+'</small></div><button class="addb" onclick="sugAdd('+m.id+')">'+L('추가','Add')+'</button></div>'}).join('')+'</div>'}
 function sugAdd(id){var keep={};['memo','ph'].forEach(function(k){if($(k))keep[k]=$(k).value});var ag=$('ag')?$('ag').checked:null;

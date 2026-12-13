@@ -108,7 +108,7 @@ body{background:#F3E3D0}
 </div>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 <div class="toast" id="toast"></div>
-<script src="../shared/menu.js?v=3"></script>
+<script src="../shared/menu.js?v=4"></script>
 <script>
 /* ▼ 구글 스크립트 [배포] 후 받은 웹 앱 주소(…/exec)를 따옴표 안에 붙여 넣으세요 */
 var API = 'https://script.google.com/macros/s/AKfycbyyUqQ71oaUqdOKIEmjDuSkFfyZcG2Imois04hKPX2q-QxrWBlcs2g8uMhVyc4M1Gy4/exec';
@@ -139,7 +139,7 @@ function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioConte
 var LANG=(function(){try{var s=localStorage.getItem('room_lang');if(s==='ko'||s==='en')return s}catch(e){}return /^ko/i.test(navigator.language||'ko')?'ko':'en'})();
 var EN={
 '소노캄':'Sono Calm','소노펫':'Sono Pet','소노벨D동':'Sono Belle (Bldg D)',
-'세트 & 페어링':'Set Menu & Pairing','식사 & 스프':'Meal & Soup','샌드위치':'Sandwich','사이드 메뉴':'Side Menu','샐러드':'Salad','안주류':'Snacks','커피':'Coffee','논커피':'Non-Coffee','아이스크림':'Ice Cream','티·주스':'Tea / Juice','위스키':'Whisky','디카페인 커피':'Decaf Coffee','시즌 메뉴':'Season Menu','에이드':'Ade','스파클링':'Sparkling','하이볼':'Highball','언더락':'On the Rocks',
+'세트 & 페어링':'Set Menu & Pairing','식사 & 스프':'Meal & Soup','샌드위치':'Sandwich','사이드 메뉴':'Side Menu','샐러드':'Salad','안주류':'Snacks','커피':'Coffee','논커피':'Non-Coffee','아이스크림':'Ice Cream','티·주스':'Tea / Juice','위스키':'Whisky','맥주':'Beer','디카페인 커피':'Decaf Coffee','시즌 메뉴':'Season Menu','에이드':'Ade','스파클링':'Sparkling','하이볼':'Highball','언더락':'On the Rocks',
 '루스틱브레드 오픈 타르틴 세트':'Rustic Bread Open Tartine Set','루스틱브레드 오픈 타르틴 펫 페어링':'Rustic Bread Open Tartine Pet Pairing','베이글 오픈 타르틴 세트':'Bagel Open Tartine Set','베이글 오픈 타르틴 펫 페어링':'Bagel Open Tartine Pet Pairing','브리오슈 샌드위치 세트':'Brioche Sandwich Set','브리오슈 샌드위치 펫 페어링':'Brioche Sandwich Pet Pairing','베이컨 김치 날치알 필라프 세트':'Bacon Kimchi Flying Fish Roe Pilaf Set',
 '베이컨 날치알 김치 필라프':'Bacon, Flying Fish Roe & Kimchi Pilaf','트러플 포르치니 크림스프':'Truffle Porcini Cream Soup',
 '루스틱브레드 오픈 타르틴':'Rustic Bread Open Tartine','베이글 오픈 타르틴':'Bagel Open Tartine','브리오슈 샌드위치':'Brioche Sandwich',
@@ -150,7 +150,7 @@ var EN={
 '초코라떼':'Chocolate Latte','오렌지라떼(Only Ice)':'Orange Latte (Iced only)','이천 쌀라떼':'Icheon Rice Latte','청도 홍시스무디(Only Ice)':'Cheongdo Persimmon Smoothie (Iced only)','청도 홍시식혜(Only Ice)':'Cheongdo Persimmon Sikhye (Iced only)','청도 홍시찹쌀떡(2ea)':'Cheongdo Persimmon Rice Cake (2 pcs)','유자 에이드':'Yuja Ade','자몽 에이드':'Grapefruit Ade','블루레몬 에이드':'Blue Lemon Ade','오렌지 에이드':'Orange Ade','콜라':'Coke','제로콜라':'Coke Zero','사이다':'Lemon-Lime Soda','제로사이다':'Zero Lemon-Lime Soda',
 '밀크 아이스크림(콘/컵)':'Milk Ice Cream (Cone/Cup)','초코 아이스크림(콘/컵)':'Choco Ice Cream (Cone/Cup)','아이스초코&초코아이스크림':'Iced Choco & Choco Ice Cream',
 '후레쉬주스(오렌지)':'Fresh Orange Juice','복숭아아이스티':'Peach Iced Tea','수정과(Only Ice)':'Sujeonggwa (Iced only)','유자차':'Yuja Tea','루이보스':'Rooibos','자스민':'Jasmine','얼그레이':'Earl Grey','퍼플티(Only hot)':'Purple Tea (Hot only)',
-'발베니 12Y':'Balvenie 12Y','글렌피딕 12Y':'Glenfiddich 12Y','맥캘란 12Y':'Macallan 12Y','와일드 터키 81':'Wild Turkey 81',
+'발베니 12Y':'Balvenie 12Y','글렌피딕 12Y':'Glenfiddich 12Y','맥캘란 12Y':'Macallan 12Y','와일드 터키 81':'Wild Turkey 81','하이네켄 생맥주':'Heineken Draft Beer',
 '트러플 포르치니 스프, 보코치니 샐러드 포함':'Includes truffle porcini soup and bocconcini salad',
 '루꼴라와 반숙 계란이 더해진 깊고 균형 잡힌 김치 필라프':'Kimchi pilaf with arugula and a soft-cooked egg',
 '트러플의 은은한 향과 포르치니의 깊은 풍미가 어우러진 부드러운 크림 스프':'Smooth cream soup with subtle truffle aroma and deep porcini flavor',
