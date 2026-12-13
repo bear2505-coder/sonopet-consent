@@ -137,7 +137,8 @@ function draw(fresh){
   list.sort(function(a,b){return TAB?b.ts-a.ts:(SC[a.status]===2)-(SC[b.status]===2)||a.ts-b.ts});
   if(!list.length){$('grid').innerHTML='<div class="empty">'+(TAB?'완료된 주문이 없습니다':'들어온 주문이 없습니다')+'</div>';return}
   $('grid').innerHTML=list.map(function(o){
-    var s=SC[o.status],h='<div class="card'+(fresh&&fresh.indexOf(o.id)>=0?' new':'')+'"><div class="hd s'+s+'"><div><span class="dm">'+esc(/^\d+$/.test(o.dome)?o.dome+'번 돔':o.dome)+'</span> <span class="no">#'+o.no+'</span></div><span class="st">'+(s===0?'새 주문':s===1?'준비 중':s===2?'픽업 대기 '+mins(o.readyAt)+'분':esc(o.status))+'</span></div><div class="bd">'+(s<3?'<div style="font-size:12.5px;margin:-4px 0 8px;font-weight:700;color:'+(o.push?'#3E7A32':'#8A5A44')+'">'+(o.push?'🔔 알림 연결됨':(o.tel?'📞 전화로 안내':'알림 없음 · 화면으로 확인'))+'</div>':'')+'';
+    var s=SC[o.status],h='<div class="card'+(fresh&&fresh.indexOf(o.id)>=0?' new':'')+'"><div class="hd s'+s+'"><div><span class="dm">'+esc(/^\d+$/.test(o.dome)?o.dome+'번 돔':o.dome)+'</span> <span class="no">#'+o.no+'</span>'+(o.room||o.guest?'<div style="font-size:15px;font-weight:700;margin-top:2px">'+esc(o.room?o.room+'호':'')+(o.guest?' · '+esc(o.guest):'')+'</div>':'')+'</div><span class="st">'+(s===0?'새 주문':s===1?'준비 중':s===2?'픽업 대기 '+mins(o.readyAt)+'분':esc(o.status))+'</span></div><div class="bd">'+(s<3?'<div style="font-size:12.5px;margin:-4px 0 8px;font-weight:700;color:'+(o.push?'#3E7A32':'#8A5A44')+'">'+(o.push?'🔔 알림 연결됨':(o.tel?'📞 전화로 안내':'알림 없음 · 화면으로 확인'))+'</div>':'')+'';
+    if(o.mode)h+='<div style="display:inline-block;margin:0 0 8px;padding:3px 10px;font-weight:800;font-size:14px;'+(o.mode==='투고'?'background:#86452C;color:#fff':'border:2px solid #86452C;color:#86452C')+'">'+(o.mode==='투고'?'투고 (포장)':'매장 식사')+'</div>';
     o.lines.forEach(function(l){h+='<div class="ln"><span>'+esc(l.name)+(l.opt?' <small>'+esc(l.opt)+'</small>':'')+'</span><b>×'+l.qty+'</b></div>'});
     if(o.memo)h+='<div class="memo">요청: '+esc(o.memo)+'</div>';
     var called_=/^전화/.test(o.sms||'');
@@ -222,7 +223,7 @@ function histDraw(){
   h+='<div class="hc"><h4>날짜별</h4>'+tb(['날짜','주문','매출'],Object.keys(days).sort().reverse().map(function(d){return '<tr><td>'+d+'</td><td class="n">'+days[d].o+'</td><td class="n">'+won(days[d].s)+'</td></tr>'}).join(''))+'</div>';
   h+='<div class="hc"><h4>시간대별</h4>'+tb(['시간','주문','매출'],Object.keys(hours).sort().map(function(x){return '<tr><td>'+x+'시</td><td class="n">'+hours[x].o+'</td><td class="n">'+won(hours[x].s)+'</td></tr>'}).join(''))+'</div>';
   var lr=rows.filter(function(o){return !H.grp||o.lines.some(lineOk)});
-  h+='<div class="hc" style="grid-column:1/-1"><h4>주문 목록 ('+lr.length+'건)</h4>'+tb(['날짜·시각 / 위치 / 번호','내용','합계'],lr.map(function(o){return '<tr class="'+(o.status==='취소'?'x':'')+'"><td>'+o.date+' '+esc(o.at)+'<br>'+esc(locName(o.dome))+' #'+o.no+' · '+esc(o.status)+'</td><td>'+o.lines.map(function(l){return esc(l.name)+(l.opt?' <small>'+esc(l.opt)+'</small>':'')+' ×'+l.qty}).join('<br>')+(o.memo?'<br><small>요청: '+esc(o.memo)+'</small>':'')+'</td><td class="n">'+won(o.total)+'</td></tr>'}).join(''))+'</div></div>';
+  h+='<div class="hc" style="grid-column:1/-1"><h4>주문 목록 ('+lr.length+'건)</h4>'+tb(['날짜·시각 / 위치 / 번호','내용','합계'],lr.map(function(o){return '<tr class="'+(o.status==='취소'?'x':'')+'"><td>'+o.date+' '+esc(o.at)+'<br>'+esc(locName(o.dome))+(o.room?' '+esc(o.room)+'호':'')+(o.mode?' · '+esc(o.mode):'')+' #'+o.no+' · '+esc(o.status)+'</td><td>'+o.lines.map(function(l){return esc(l.name)+(l.opt?' <small>'+esc(l.opt)+'</small>':'')+' ×'+l.qty}).join('<br>')+(o.memo?'<br><small>요청: '+esc(o.memo)+'</small>':'')+'</td><td class="n">'+won(o.total)+'</td></tr>'}).join(''))+'</div></div>';
   $('hist').innerHTML=h;
 }
 /* ── 달력 보기 + 판매 분석 ── */
@@ -293,7 +294,7 @@ function calAnalysis(){
       '<div style="color:var(--mut);font-size:12.5px;margin-top:6px">A는 재고·준비를 먼저 챙길 메뉴, C는 메뉴 정리나 홍보를 검토할 후보입니다. 원가 자료가 없어 매출 기준으로만 나눴습니다.</div>'}
   h+='</div></div>';return h}
 function histCsv(){var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'};
-  var out=[['날짜','시각','위치','번호','상태','분류','메뉴','옵션','수량','단가','금액','요청사항'].map(q).join(',')];
-  histRows().forEach(function(o){o.lines.forEach(function(l){if(!lineOk(l))return;var c=H.cat[l.name]||'';out.push([o.date,o.at,locName(o.dome),o.no,o.status,c,l.name,l.opt,l.qty,l.price,l.qty*l.price,o.memo].map(q).join(','))})});
+  var out=[['날짜','시각','위치','객실호수','식사방식','번호','상태','분류','메뉴','옵션','수량','단가','금액','요청사항'].map(q).join(',')];
+  histRows().forEach(function(o){o.lines.forEach(function(l){if(!lineOk(l))return;var c=H.cat[l.name]||'';out.push([o.date,o.at,locName(o.dome),o.room||'',o.mode||'',o.no,o.status,c,l.name,l.opt,l.qty,l.price,l.qty*l.price,o.memo].map(q).join(','))})});
   var b=new Blob(['﻿'+out.join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='띵킹독_주문내역_'+H.from+'_'+H.to+'.csv';document.body.appendChild(a);a.click();a.remove()}
 </script></body></html>

@@ -81,3 +81,17 @@ input[type=tel],input[type=text],input[type=number],textarea,.look input{border:
 .closed,.ld{color:var(--ink2)}
 .delay{border:1px solid var(--brand);background:var(--soft);color:var(--brand);font-size:14px;font-weight:500}
 .sug .st2{font-family:var(--serif);font-size:16px}
+
+/* 객실 주문서 (2026-12-13) */
+.tg{display:inline-block;font-size:13px;color:var(--brand);border:1px solid var(--brand);padding:1px 8px;margin-bottom:6px;letter-spacing:.5px}
+.cg.night .tg{color:var(--n-pt);border-color:var(--n-pt)}
+.pnote{border:1px solid var(--brand);background:var(--soft);padding:13px 14px;margin:12px 0 4px;font-size:14px;line-height:1.65;color:var(--ink);text-align:center}
+.pnote b{font-family:var(--serif);font-size:16px;color:var(--brand)}
+.modes{display:flex;gap:8px;margin-top:6px}
+.modes button{flex:1;min-height:52px;border:1px solid var(--bd);background:#fff;color:var(--ink);font-size:15px;line-height:1.3}
+.modes button small{display:block;font-size:13px;color:var(--ink2)}
+.modes button.on{border:2px solid var(--brand);background:var(--soft);color:var(--brand);font-weight:700}
+.modes button:disabled{opacity:.4}
+.mnote{font-size:13px;color:var(--brand);line-height:1.6;margin-top:8px}
+.f2{display:flex;gap:8px}.f2>div{flex:1;min-width:0}
+input.tx2{width:100%;border:1px solid var(--bd);padding:12px;font-size:16px;background:#fff;color:var(--ink);min-height:48px}
