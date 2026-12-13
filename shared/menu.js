@@ -1,6 +1,6 @@
 /* 호텔 메뉴판형 메뉴 화면 (dome·order 공용). 페이지는 menuIntro()·menuOutro()와 S·CFG·esc·photoSrc·find·defOpt·unitP·cartLines를 둔다 */
 var GROUPS=[
-  {k:'togo',ko:'포장',en:'To-Go',cats:['투고 전용']},
+  {k:'togo',ko:'To-Go',sub:'포장',en:'To-Go',cats:['투고 전용']},
   {k:'meal',ko:'식사',en:'Meals',cats:['세트 & 페어링','식사 & 스프','샌드위치']},
   {k:'pet',ko:'펫 메뉴',en:'Pet',cats:['펫 메뉴']},
   {k:'plate',ko:'단품',en:'Bites',cats:['사이드 메뉴','샐러드','안주류']},
@@ -25,7 +25,7 @@ function liveGroups(){return GROUPS.filter(function(g){return S.menu.some(functi
 /* 가격 높은 순. 같은 가격이면 펫 페어링(강아지 메뉴 포함)을 세트보다 먼저 */
 function isPair(m){return /페어링/.test(m.name)?1:0}
 function catItems(c){return S.menu.filter(function(m){return m.cat===c}).sort(function(a,b){return b.price-a.price||isPair(b)-isPair(a)||a.id-b.id})}
-var CAT_FALLBACK={'맥주':'BEER [맥주]','와인':'WINE [와인]','투고 전용':'To-Go [포장 전용]','펫 메뉴':'Pet Menu [펫 메뉴]'};
+var CAT_FALLBACK={'맥주':'BEER [맥주]','와인':'WINE [와인]','투고 전용':'To-Go Menu [To-Go 메뉴]','펫 메뉴':'Pet Menu [펫 메뉴]'};
 function catTitle(c){
   if(isEn())return {e:'',k:(typeof tCat==='function'?tCat(c):c)};
   var t=(CFG.cats&&CFG.cats[c])||CAT_FALLBACK[c]||c,x=/^(.*?)\s*\[(.+)\]\s*$/.exec(t);
@@ -65,7 +65,7 @@ function itemHtml(m){
 }
 function barHtml(){
   var gs=liveGroups(),cs=grpCats(S.grp);
-  return '<div class="gt">'+gs.map(function(g){return '<button class="'+(g.k===S.grp?'on':'')+'" onclick="setGrp(\''+g.k+'\')">'+(isEn()?esc(g.en):esc(g.ko)+'<small>'+esc(tcase(g.en))+'</small>')+'</button>'}).join('')+'</div>'+
+  return '<div class="gt">'+gs.map(function(g){return '<button class="'+(g.k===S.grp?'on':'')+'" onclick="setGrp(\''+g.k+'\')">'+(isEn()?esc(g.en):esc(g.ko)+'<small>'+esc(g.sub||tcase(g.en))+'</small>')+'</button>'}).join('')+'</div>'+
     (cs.length>1?'<div class="ch">'+cs.map(function(c,i){return '<button onclick="goCat('+i+')">'+esc(catTitle(c).k)+'</button>'}).join('')+'</div>':'');
 }
 function listHtml(){
