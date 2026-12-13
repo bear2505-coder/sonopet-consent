@@ -55,6 +55,16 @@ body{margin:0;background:#FCF1E4;color:var(--ink);font-family:'Pretendard','Appl
 .qr{border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
 .qr img{width:100%;max-width:220px}
 .qr b{display:block;font-size:22px;color:var(--g)}
+.hbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 20px 0}
+.hbar button,.hbar select,.hbar input{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-size:14px;font-family:inherit;color:var(--ink)}
+.hbar button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:14px 20px 0}
+.kp div{background:#fff;border-radius:14px;padding:12px 14px}.kp small{color:var(--mut);font-size:12.5px}.kp b{display:block;font-size:22px;color:var(--g);margin-top:2px}
+.hw{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;padding:14px 20px 40px}
+.hc{background:#fff;border-radius:16px;padding:14px 16px;overflow:auto}.hc h4{margin:0 0 8px;color:var(--g);font-size:15px}
+.ht{width:100%;border-collapse:collapse;font-size:14px}.ht th{white-space:nowrap;text-align:left;color:var(--mut);font-weight:600;font-size:12.5px;border-bottom:1px solid var(--line);padding:6px 4px}
+.ht td{padding:6px 4px;border-bottom:1px dashed var(--line);vertical-align:top}.ht td.n{text-align:right;white-space:nowrap}.ht tr.x td{color:var(--mut);text-decoration:line-through}
+.bar2{height:6px;background:var(--m2);border-radius:3px;margin-top:3px}.bar2 i{display:block;height:6px;background:var(--m);border-radius:3px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:11px 18px;border-radius:20px;display:none;z-index:30}
 @media print{.top,.tabs,.grid,.noprint{display:none!important}.modal{position:static;display:block;background:none}.box{width:100%;max-height:none}}
 </style></head>
@@ -66,8 +76,8 @@ body{margin:0;background:#FCF1E4;color:var(--ink);font-family:'Pretendard','Appl
 <div class="top"><div><div class="brand">SONO PET · Thinking Dog</div><h1>윈터돔 주문 접수</h1></div>
 <div class="cnt"><span>새 주문<b id="c0">0</b></span><span>준비 중<b id="c1">0</b></span><span>픽업 대기<b id="c2">0</b></span></div>
 <div class="sp"></div><label style="font-size:13px;color:var(--m2);display:flex;gap:4px;align-items:center"><input type="checkbox" id="mute">알림음 끄기</label><span class="clock" id="clock"></span><button onclick="openMenu()">품절 관리</button><button onclick="openQr()">돔 QR 인쇄</button></div>
-<div class="tabs"><button id="t0" class="on" onclick="setTab(0)">진행 중</button><button id="t1" onclick="setTab(1)">완료·취소</button><span style="flex:1"></span><span id="sms" style="font-size:13px;color:var(--mut);align-self:center"></span></div>
-<div class="grid" id="grid"></div></div>
+<div class="tabs"><button id="t0" class="on" onclick="setTab(0)">진행 중</button><button id="t1" onclick="setTab(1)">완료·취소</button><button id="t2" onclick="setTab(2)">주문 내역·집계</button><span style="flex:1"></span><span id="sms" style="font-size:13px;color:var(--mut);align-self:center"></span></div>
+<div class="grid" id="grid"></div><div id="hist" style="display:none"></div></div>
 <div class="modal" id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="box"></div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -99,11 +109,12 @@ function got(r){
   var y=window.scrollY;draw(fresh);window.scrollTo(0,y);
 }
 function mins(at){if(!at||!NOW)return 0;var a=at.split(':'),b=NOW.split(':');return Math.max(0,(+b[0]*60+ +b[1])-(+a[0]*60+ +a[1]))}
-function setTab(t){TAB=t;$('t0').className=t?'':'on';$('t1').className=t?'on':'';draw([])}
+function setTab(t){TAB=t;[0,1,2].forEach(function(i){$('t'+i).className=i===t?'on':''});$('grid').style.display=t===2?'none':'';$('hist').style.display=t===2?'block':'none';if(t===2)histOpen();else draw([])}
 function draw(fresh){
   $('clock').textContent=NOW;
   var c=[0,0,0];ORD.forEach(function(o){var s=SC[o.status];if(s<3)c[s]++});$('c0').textContent=c[0];$('c1').textContent=c[1];$('c2').textContent=c[2];
   $('sms').textContent='준비 완료 시 고객에게 전화';
+  if(TAB===2)return;
   var list=ORD.filter(function(o){return TAB?SC[o.status]>=3:SC[o.status]<3});
   list.sort(function(a,b){return TAB?b.ts-a.ts:(SC[a.status]===2)-(SC[b.status]===2)||a.ts-b.ts});
   if(!list.length){$('grid').innerHTML='<div class="empty">'+(TAB?'완료된 주문이 없습니다':'들어온 주문이 없습니다')+'</div>';return}
@@ -143,4 +154,61 @@ function openQr(){
   var u=CFG.url||'(배포 주소)';var h='<h3 class="noprint">QR 인쇄</h3><div class="noprint" style="font-size:13px;color:var(--mut);margin-bottom:10px">객실·돔마다 해당 QR을 붙여 주세요. Ctrl+P로 인쇄.</div><div class="qrs">';
   var BK={'소노캄':'cam','소노펫':'pet','소노벨D동':'bell'};CFG.domes.forEach(function(d){var link=BK[d]?'https://bear2505-coder.github.io/sonopet-consent/order/?b='+BK[d]:u+'?dome='+encodeURIComponent(d);h+='<div class="qr"><b>'+esc(BK[d]?d+' 객실':d+'번 돔')+'</b><img src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=8&data='+encodeURIComponent(link)+'"><div style="font-size:15px;font-weight:700;color:var(--g)">찍고 미리 주문 → 띵킹독에서 픽업·결제</div></div>'});
   $('box').innerHTML=h+'</div><div style="height:12px"></div><button class="sw on noprint" style="width:100%;padding:12px" onclick="window.print()">인쇄</button>';$('modal').classList.add('show')}
+
+/* ── 주문 내역·집계 (기간·위치·분류·상태 필터) ── */
+var H={from:'',to:'',orders:[],cat:{},loc:'',grp:'',st:'',preset:'today'};
+var HG=[['식사',['세트 & 페어링','식사 & 스프','샌드위치']],['단품',['사이드 메뉴','샐러드','안주류']],['음료',['커피','논커피','티·주스','아이스크림']],['주류',['위스키']]];
+function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function dayAdd(n){var d=new Date();d.setDate(d.getDate()+n);return ymd(d)}
+function grpName(c){for(var i=0;i<HG.length;i++)if(HG[i][1].indexOf(c)>=0)return HG[i][0];return '기타'}
+function histOpen(){if(!H.from){H.from=H.to=dayAdd(0)}
+  if(!Object.keys(H.cat).length)run('staffMenu',[PIN],function(r){if(r.ok)r.items.forEach(function(m){H.cat[m.name]=m.cat});histLoad()});else histLoad()}
+function histPreset(p){H.preset=p;var t=dayAdd(0);
+  if(p==='today'){H.from=H.to=t}else if(p==='yday'){H.from=H.to=dayAdd(-1)}else if(p==='7'){H.from=dayAdd(-6);H.to=t}else if(p==='30'){H.from=dayAdd(-29);H.to=t}
+  else if(p==='month'){var d=new Date();H.from=ymd(new Date(d.getFullYear(),d.getMonth(),1));H.to=t}histLoad()}
+function histLoad(){$('hist').innerHTML='<div class="empty">불러오는 중…</div>';
+  run('staffHistory',[PIN,H.from,H.to],function(r){if(!r.ok){$('hist').innerHTML='<div class="empty">'+esc(r.error==='unknown api'?'구글 서버 새 버전 배포 후 사용할 수 있습니다':r.error)+'</div>';return}H.from=r.from;H.to=r.to;H.orders=r.orders;histDraw()})}
+function histSet(k,v){H[k]=v;histDraw()}
+function histRows(){return H.orders.filter(function(o){
+  if(H.loc&&o.dome!==H.loc&&!(H.loc==='돔'&&/^\d+$/.test(o.dome))&&!(H.loc==='객실'&&!/^\d+$/.test(o.dome)))return false;
+  if(H.st==='done'&&o.status!=='픽업완료')return false;if(H.st==='cancel'&&o.status!=='취소')return false;if(H.st==='open'&&(o.status==='픽업완료'||o.status==='취소'))return false;
+  return true})}
+function lineOk(l){if(!H.grp)return true;var c=H.cat[l.name]||'';return H.grp===c||H.grp===grpName(c)}
+function locName(d){return /^\d+$/.test(d)?d+'번 돔':d}
+function histDraw(){
+  var rows=histRows(),live=rows.filter(function(o){return o.status!=='취소'});
+  var menu={},days={},locs={},hours={},sales=0,qty=0,ords=0;
+  live.forEach(function(o){var hit=false;
+    o.lines.forEach(function(l){if(!lineOk(l))return;hit=true;var c=H.cat[l.name]||'기타',k=l.name;
+      menu[k]=menu[k]||{n:k,c:c,q:0,s:0};menu[k].q+=l.qty;menu[k].s+=l.qty*l.price;qty+=l.qty;sales+=l.qty*l.price;
+      days[o.date]=days[o.date]||{o:0,s:0};days[o.date].s+=l.qty*l.price;
+      locs[o.dome]=locs[o.dome]||{o:0,s:0};locs[o.dome].s+=l.qty*l.price;
+      var h=(o.at||'').slice(0,2);if(h){hours[h]=hours[h]||{o:0,s:0};hours[h].s+=l.qty*l.price}});
+    if(hit){ords++;days[o.date].o++;locs[o.dome].o++;var h=(o.at||'').slice(0,2);if(h)hours[h].o++}});
+  var cancel=rows.length-live.length,avg=ords?Math.round(sales/ords):0;
+  var allLocs=[];H.orders.forEach(function(o){if(allLocs.indexOf(o.dome)<0)allLocs.push(o.dome)});allLocs.sort();
+  var P=[['today','오늘'],['yday','어제'],['7','최근 7일'],['30','최근 30일'],['month','이번 달']];
+  var h='<div class="hbar">'+P.map(function(p){return '<button class="'+(H.preset===p[0]?'on':'')+'" onclick="histPreset(\''+p[0]+'\')">'+p[1]+'</button>'}).join('')+
+    '<input type="date" value="'+H.from+'" onchange="H.preset=\'\';H.from=this.value;histLoad()"> ~ <input type="date" value="'+H.to+'" onchange="H.preset=\'\';H.to=this.value;histLoad()"></div>';
+  h+='<div class="hbar"><select onchange="histSet(\'loc\',this.value)"><option value="">위치 전체</option><option value="돔"'+(H.loc==='돔'?' selected':'')+'>돔 전체</option><option value="객실"'+(H.loc==='객실'?' selected':'')+'>객실 전체</option>'+allLocs.map(function(d){return '<option value="'+esc(d)+'"'+(H.loc===d?' selected':'')+'>'+esc(locName(d))+'</option>'}).join('')+'</select>'+
+    '<select onchange="histSet(\'grp\',this.value)"><option value="">분류 전체</option>'+HG.map(function(g){return '<option value="'+g[0]+'"'+(H.grp===g[0]?' selected':'')+'>'+g[0]+' 전체</option>'+g[1].map(function(c){return '<option value="'+esc(c)+'"'+(H.grp===c?' selected':'')+'>　'+esc(c)+'</option>'}).join('')}).join('')+'</select>'+
+    '<select onchange="histSet(\'st\',this.value)"><option value="">상태 전체</option><option value="done"'+(H.st==='done'?' selected':'')+'>픽업 완료</option><option value="open"'+(H.st==='open'?' selected':'')+'>진행 중</option><option value="cancel"'+(H.st==='cancel'?' selected':'')+'>취소</option></select>'+
+    '<span style="flex:1"></span><button onclick="histCsv()">엑셀(CSV) 받기</button></div>';
+  h+='<div class="kp"><div><small>주문 수</small><b>'+ords+'건</b></div><div><small>판매 수량</small><b>'+qty+'개</b></div><div><small>매출 (취소 제외)</small><b>'+won(sales)+'</b></div><div><small>주문당 평균</small><b>'+won(avg)+'</b></div><div><small>취소</small><b>'+cancel+'건</b></div></div>';
+  var ms=Object.keys(menu).map(function(k){return menu[k]}).sort(function(a,b){return b.q-a.q||b.s-a.s}),mx=ms.length?ms[0].q:1;
+  var tb=function(head,body){return '<table class="ht"><tr>'+head.map(function(x,i){return '<th'+(i?' style="text-align:right"':'')+'>'+x+'</th>'}).join('')+'</tr>'+body+'</table>'};
+  h+='<div class="hw"><div class="hc" style="grid-row:span 2"><h4>메뉴별 판매</h4>'+(ms.length?tb(['메뉴 (분류)','수량','매출'],ms.map(function(m){return '<tr><td>'+esc(m.n)+' <small style="color:var(--mut)">'+esc(m.c)+'</small><div class="bar2"><i style="width:'+Math.round(m.q/mx*100)+'%"></i></div></td><td class="n">'+m.q+'</td><td class="n">'+won(m.s)+'</td></tr>'}).join('')):'<div style="color:var(--mut)">해당 기간 주문이 없습니다</div>')+'</div>';
+  var gs={};ms.forEach(function(m){var g=grpName(m.c);gs[g]=gs[g]||{q:0,s:0};gs[g].q+=m.q;gs[g].s+=m.s});
+  h+='<div class="hc"><h4>분류별</h4>'+tb(['분류','수량','매출'],Object.keys(gs).map(function(g){return '<tr><td>'+g+'</td><td class="n">'+gs[g].q+'</td><td class="n">'+won(gs[g].s)+'</td></tr>'}).join(''))+'</div>';
+  h+='<div class="hc"><h4>위치별</h4>'+tb(['위치','주문','매출'],Object.keys(locs).sort().map(function(d){return '<tr><td>'+esc(locName(d))+'</td><td class="n">'+locs[d].o+'</td><td class="n">'+won(locs[d].s)+'</td></tr>'}).join(''))+'</div>';
+  h+='<div class="hc"><h4>날짜별</h4>'+tb(['날짜','주문','매출'],Object.keys(days).sort().reverse().map(function(d){return '<tr><td>'+d+'</td><td class="n">'+days[d].o+'</td><td class="n">'+won(days[d].s)+'</td></tr>'}).join(''))+'</div>';
+  h+='<div class="hc"><h4>시간대별</h4>'+tb(['시간','주문','매출'],Object.keys(hours).sort().map(function(x){return '<tr><td>'+x+'시</td><td class="n">'+hours[x].o+'</td><td class="n">'+won(hours[x].s)+'</td></tr>'}).join(''))+'</div>';
+  var lr=rows.filter(function(o){return !H.grp||o.lines.some(lineOk)});
+  h+='<div class="hc" style="grid-column:1/-1"><h4>주문 목록 ('+lr.length+'건)</h4>'+tb(['날짜·시각 / 위치 / 번호','내용','합계'],lr.map(function(o){return '<tr class="'+(o.status==='취소'?'x':'')+'"><td>'+o.date+' '+esc(o.at)+'<br>'+esc(locName(o.dome))+' #'+o.no+' · '+esc(o.status)+'</td><td>'+o.lines.map(function(l){return esc(l.name)+(l.opt?' <small>'+esc(l.opt)+'</small>':'')+' ×'+l.qty}).join('<br>')+(o.memo?'<br><small>요청: '+esc(o.memo)+'</small>':'')+'</td><td class="n">'+won(o.total)+'</td></tr>'}).join(''))+'</div></div>';
+  $('hist').innerHTML=h;
+}
+function histCsv(){var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'};
+  var out=[['날짜','시각','위치','번호','상태','분류','메뉴','옵션','수량','단가','금액','요청사항'].map(q).join(',')];
+  histRows().forEach(function(o){o.lines.forEach(function(l){if(!lineOk(l))return;var c=H.cat[l.name]||'';out.push([o.date,o.at,locName(o.dome),o.no,o.status,c,l.name,l.opt,l.qty,l.price,l.qty*l.price,o.memo].map(q).join(','))})});
+  var b=new Blob(['﻿'+out.join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='띵킹독_주문내역_'+H.from+'_'+H.to+'.csv';document.body.appendChild(a);a.click();a.remove()}
 </script></body></html>

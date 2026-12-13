@@ -91,7 +91,7 @@ body{background:#F3E3D0}
 .bar{left:50%;right:auto;width:436px;transform:translateX(-50%)}
 .sheet .panel{max-width:480px;margin:0 auto}
 }
-</style></head>
+</style><link rel="stylesheet" href="../shared/menu.css?v=1"></head>
 <body>
 <div class="fr t"></div><div class="fr t2"></div><div class="fr b"></div><div class="fr b2"></div><div class="fr l"></div><div class="fr l2"></div><div class="fr r"></div><div class="fr r2"></div>
 <svg class="cn tl" viewBox="0 0 30 30"><path d="M.75 22.5V12L12 .75H22.5" fill="none" stroke="#D9A588" stroke-width="1.5"/><path d="M5.5 22.5V14.2L14.2 5.5H22.5" fill="none" stroke="#D9A588" stroke-width="1"/></svg>
@@ -105,6 +105,7 @@ body{background:#F3E3D0}
 </div>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 <div class="toast" id="toast"></div>
+<script src="../shared/menu.js?v=1"></script>
 <script>
 /* ▼ 구글 스크립트 [배포] 후 받은 웹 앱 주소(…/exec)를 따옴표 안에 붙여 넣으세요 */
 var API = 'https://script.google.com/macros/s/AKfycbyyUqQ71oaUqdOKIEmjDuSkFfyZcG2Imois04hKPX2q-QxrWBlcs2g8uMhVyc4M1Gy4/exec';
@@ -112,7 +113,6 @@ var CFG = { domes: ['5','6','7','8','9'], dome: (new URLSearchParams(location.se
 var S = { dome: CFG.dome, menu: [], open: true, cart: {}, cat: '', orders: [], last: {} };
 var KEY = 'sonopet_dome_orders', actx = null;
 function $(id){return document.getElementById(id)}
-function won(n){return '₩ '+Number(n).toLocaleString('ko-KR')}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';setTimeout(function(){e.style.display='none'},2200)}
 function run(fn,args,ok,fail){
@@ -168,46 +168,15 @@ function find(id){for(var i=0;i<S.menu.length;i++)if(String(S.menu[i].id)===Stri
 function unitP(m,opt){var e=0;(opt||[]).forEach(function(v){var x=/\(\+(\d+)\)\s*$/.exec(v||'');if(x)e+=parseInt(x[1],10)});return m.price+e}
 function defOpt(m){return m.opts.map(function(g){return g.items[0]})}
 function optStr(m,opt){return m.opts.map(function(g,gi){return (g.label?g.label+' ':'')+opt[gi]}).join(' / ')}
-function showMenu(){
-  if(!S.open){$('app').innerHTML='<div class="closed"><b>지금은 주문 가능 시간이 아닙니다.</b><br>주문 가능 '+esc(CFG.open)+' ~ '+esc(CFG.last)+'</div>';return}
-  var cs=cats();
-  if(!S.cat){S.cat=cs[0];for(var ci=0;ci<cs.length;ci++){if(S.menu.some(function(m){return m.cat===cs[ci]&&!m.closed&&!m.early})){S.cat=cs[ci];break}}}
-  var h='<div class="info">음식 수령 시 결제 ('+esc(CFG.place)+')<br>조리 완료 시 알림 또는 전화로 안내드립니다.</div>';
-  h+='<div class="cats">'+cs.map(function(c,i){return '<button class="'+(c===S.cat?'on':'')+'" onclick="goCat('+i+')">'+esc(c)+'</button>'}).join('')+'</div>';
-  var lastSlot='';
-  cs.forEach(function(c,ci){
-    var items=S.menu.filter(function(m){return m.cat===c}),f=items[0],sn=slotName(f);
-    if(sn!==lastSlot){h+='<div class="slot">'+pill(sn,sn==='HUMAN BEVERAGE'?310:230)+'<div class="sub">'+esc(f.start)+' – '+esc(f.last)+'</div></div>';if(sn==='HUMAN BEVERAGE'&&CFG.drinkNote)h+='<div class="info">'+esc(CFG.drinkNote)+'</div>';lastSlot=sn}
-    h+='<div id="cat_'+ci+'"><div class="ctitle">'+esc((CFG.cats&&CFG.cats[c])||c)+'</div>';
-    var prevPh='';
-    items.forEach(function(m){
-      var ps=photoSrc(m),showPh=ps&&ps!==prevPh;prevPh=ps;
-      var k=S.cart[m.id]||{qty:0,opt:defOpt(m)},off=m.closed||m.early;
-      h+='<div class="item'+(off?' off':'')+'" id="it_'+m.id+'">'+(showPh?'<img class="ph" loading="lazy" decoding="async" src="'+esc(ps)+'" onerror="this.remove()" alt="">':'');
-      h+='<div class="row"><div class="nm">'+esc(m.name)+'</div><div class="pr">'+won(m.price)+'</div></div>';
-      if(m.desc)h+='<div class="ds">'+esc(m.desc)+'</div>';
-      if(m.origin)h+='<div class="og">원산지: '+esc(m.origin)+'</div>';
-      if(m.early){h+='<div class="state">'+esc(m.start)+'부터 주문 가능</div></div>';return}
-      if(m.closed){h+='<div class="state">'+esc(m.last)+' 주문 마감</div></div>';return}
-      m.opts.forEach(function(g,gi){h+=(g.label?'<div class="ogl">'+esc(g.label)+'</div>':'')+'<div class="opts">'+g.items.map(function(o,oi){return '<button class="'+(o===k.opt[gi]?'on':'')+'" onclick="setOpt('+m.id+','+gi+','+oi+')">'+esc(o)+'</button>'}).join('')+'</div>'});
-      h+='<div class="step"><button onclick="chg('+m.id+',-1)">−</button><span id="q_'+m.id+'">'+k.qty+'</span><button onclick="chg('+m.id+',1)">+</button></div></div>';
-    });
-    h+='</div>';
-  });
-  h+='<div class="note">알레르기가 있으면 요청사항에 입력해 주세요.</div>';
-  h+='<div class="bar" id="mbar"></div>';
-  var y=window.scrollY;$('app').innerHTML=h;updBar();window.scrollTo(0,y);
-}
-function updBar(){var b=$('mbar');if(!b)return;var n=0,t=0;Object.keys(S.cart).forEach(function(id){var m=find(id);if(m){n+=S.cart[id].qty;t+=S.cart[id].qty*unitP(m,S.cart[id].opt)}});b.innerHTML='<button class="btn" '+(n?'':'disabled')+' onclick="confirmSheet()">'+(n?n+'개 담음 · '+won(t)+' · 주문 확인':'메뉴를 선택해 주세요')+'</button>'}
-function goCat(i){S.cat=cats()[i];var bs=document.querySelectorAll('.cats button');for(var j=0;j<bs.length;j++)bs[j].className=j===i?'on':'';var e=$('cat_'+i);if(e)window.scrollTo(0,e.getBoundingClientRect().top+window.scrollY-60)}
-function setOpt(id,gi,oi){var m=find(id);var k=S.cart[id]||{qty:0,opt:defOpt(m)};k.opt[gi]=m.opts[gi].items[oi];S.cart[id]=k;var g=document.querySelectorAll('#it_'+id+' .opts')[gi];if(g){for(var j=0;j<g.children.length;j++)g.children[j].className=j===oi?'on':''}}
-function chg(id,d){var m=find(id);var k=S.cart[id]||{qty:0,opt:defOpt(m)};k.qty=Math.max(0,Math.min(20,k.qty+d));S.cart[id]=k;if(!k.qty&&!m.opts.length)delete S.cart[id];var q=$('q_'+id);if(q)q.textContent=k.qty;updBar()}
+function menuIntro(){return '<div class="info">음식 수령 시 결제 ('+esc(CFG.place)+')<br>조리 완료 시 알림 또는 전화로 안내드립니다.</div>'}
+function menuOutro(){return '<div class="note">알레르기가 있으면 요청사항에 입력해 주세요.</div>'}
 function cartLines(){return Object.keys(S.cart).map(function(id){var m=find(id);return {id:id,m:m,qty:S.cart[id].qty,opt:S.cart[id].opt}}).filter(function(l){return l.m&&l.qty})}
 function confirmSheet(){
   var ls=cartLines(),t=0,alc=false;
   var h='<h3>'+esc(S.dome)+'번 돔 주문 확인</h3>';
   ls.forEach(function(l){t+=unitP(l.m,l.opt)*l.qty;if(l.m.alc)alc=true;h+='<div class="ln"><span>'+esc(l.m.name)+(l.m.opts.length?' <span class="lbl">('+esc(optStr(l.m,l.opt))+')</span>':'')+' × '+l.qty+'</span><b>'+won(unitP(l.m,l.opt)*l.qty)+'</b></div>'});
   h+='<div class="tot"><span>합계 (음식 받을 때 결제)</span><span>'+won(t)+'</span></div>';
+  h+=sugBlock();
   if(alc)h+='<div class="lbl" style="margin:6px 0">주류는 픽업 시 신분증 확인. 미성년자 판매 불가.</div>';
   h+='<label class="f">휴대폰 번호'+(CFG.phoneReq?'':' (선택)')+' (조리 완료 안내용)</label><input type="tel" id="ph" inputmode="numeric" placeholder="010-0000-0000" maxlength="13" oninput="fmt(this)">';
   h+='<label class="chk"><input type="checkbox" id="ag"><span>[필수] 조리 완료 안내 용도로만 사용하며, 다음 날 삭제됩니다.</span></label>';
