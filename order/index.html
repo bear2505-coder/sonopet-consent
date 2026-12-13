@@ -232,14 +232,14 @@ function start(){
   var c=null;try{c=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){}
   if(c&&c.r&&c.r.ok&&Date.now()-c.t<21600000){
     for(var k in (c.r.cfg||{}))if(k!=='dome'&&k!=='domes')CFG[k]=c.r.cfg[k];CFG.phoneReq=false;
-    if(S.dome&&CFG.domes.indexOf(S.dome)>=0&&!t.length){S.menu=c.r.items;S.open=c.r.open;S.menuSig=JSON.stringify(c.r.items)+c.r.open;showMenu();drawn=true}
+    if(S.dome&&CFG.domes.indexOf(S.dome)>=0&&!t.length){S.menu=c.r.items;S.open=c.r.open;S.menuSig=JSON.stringify(c.r.items)+c.r.open+'|'+((c.r.cfg||{}).delay||0);showMenu();drawn=true}
   }
   function finish(){
     if(!menuR||(t.length&&!statR))return;
     var r=menuR;
     if(!S.dome||CFG.domes.indexOf(S.dome)<0){pickDome();return}
     if(!r.ok){if(!drawn)$('app').innerHTML='<div class="closed">'+esc(tErr(r.error))+'</div>';return}
-    var sig=JSON.stringify(r.items)+r.open,same=drawn&&sig===S.menuSig;
+    var sig=JSON.stringify(r.items)+r.open+'|'+((r.cfg||{}).delay||0),same=drawn&&sig===S.menuSig;
     S.menu=r.items;S.open=r.open;S.menuSig=sig;
     if(t.length){setOrders(statR.orders);if(S.orders.length){showStatus();return}}
     if(!same)showMenu();
