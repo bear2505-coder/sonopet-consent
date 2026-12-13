@@ -4,7 +4,6 @@ var GROUPS=[
   {k:'plate',ko:'단품',en:'Bites',cats:['사이드 메뉴','샐러드','안주류']},
   {k:'drink',ko:'음료',en:'Drinks',cats:['커피','논커피','티·주스','아이스크림']},
   {k:'bar',ko:'주류',en:'Bar',cats:['위스키']}];
-var PICK_DEFAULT=['루스틱브레드 오픈 타르틴 펫 페어링','베이컨 김치 날치알 필라프 세트','트러플 감자튀김','치즈 & 콜드컷 플레이트','모듬 플레터','댕펀치라떼(밀크/초코)'];
 function isEn(){return typeof LANG!=='undefined'&&LANG==='en'}
 function L(ko,en){return isEn()?en:ko}
 function T(s){return typeof tx==='function'?tx(s):s}
@@ -15,13 +14,12 @@ function grpOf(m){for(var i=0;i<GROUPS.length;i++)if(GROUPS[i].cats.indexOf(m.ca
   if(m.alc)return 'bar';if(CFG.drinkCats&&CFG.drinkCats.indexOf(m.cat)>=0)return 'drink';return 'plate'}
 function canOrder(m){return m&&!m.closed&&!m.early}
 function prepMenu(){
-  if(!S.menu.some(function(m){return m.pick}))S.menu.forEach(function(m){if(PICK_DEFAULT.indexOf(m.name)>=0)m.pick=true});
 }
 function grpCats(k){var c=[];S.menu.forEach(function(m){if(grpOf(m)===k&&c.indexOf(m.cat)<0)c.push(m.cat)});
   var on=function(x){return S.menu.some(function(m){return m.cat===x&&canOrder(m)})};
   return c.filter(on).concat(c.filter(function(x){return !on(x)}))}
 function liveGroups(){return GROUPS.filter(function(g){return S.menu.some(function(m){return grpOf(m)===g.k})})}
-function catItems(c){return S.menu.filter(function(m){return m.cat===c}).sort(function(a,b){return b.price-a.price||(b.pick?1:0)-(a.pick?1:0)||a.id-b.id})}
+function catItems(c){return S.menu.filter(function(m){return m.cat===c}).sort(function(a,b){return b.price-a.price||a.id-b.id})}
 function catTitle(c){
   if(isEn())return {e:'',k:(typeof tCat==='function'?tCat(c):c)};
   var t=(CFG.cats&&CFG.cats[c])||c,x=/^(.*?)\s*\[(.+)\]\s*$/.exec(t);
@@ -43,7 +41,7 @@ function pickHtml(){
 }
 function itemHtml(m){
   var k=S.cart[m.id]||{qty:0,opt:defOpt(m)},off=!canOrder(m),src=photoSrc(m);
-  var h='<div class="it'+(off?' off':'')+(m.pick?' pick':'')+'" id="it_'+m.id+'"><div class="tx">';
+  var h='<div class="it'+(off?' off':'')+'" id="it_'+m.id+'"><div class="tx">';
   h+='<div class="nm">'+esc(T(m.name))+'</div>';
   if(m.desc)h+='<div class="ds">'+esc(T(m.desc))+'</div>';
   if(m.origin)h+='<div class="og">'+esc(T('원산지: '))+esc(TG(m.origin))+'</div>';
@@ -79,8 +77,6 @@ function showMenu(){
   var gs=liveGroups();
   if(!S.grp||!gs.some(function(g){return g.k===S.grp})){S.grp=gs.length?gs[0].k:'';for(var i=0;i<gs.length;i++)if(S.menu.some(function(m){return grpOf(m)===gs[i].k&&canOrder(m)})){S.grp=gs[i].k;break}}
   var h=menuIntro()+'<div class="unit">'+L('가격 단위: 원','Prices in KRW')+'</div>';
-  var pk=pickHtml();
-  if(pk)h+='<div class="sec-h">'+(isEn()?'SIGNATURE<b>Chef\'s Pick</b>':'CHEF\'S PICK<b>셰프스 픽</b>')+'</div><div class="pk" id="pk">'+pk+'</div>';
   h+='<div id="gtop"></div><div class="gbar" id="gbar">'+barHtml()+'</div><div class="glist" id="glist">'+listHtml()+'</div>';
   h+=menuOutro()+'<div class="bar" id="mbar"></div>';
   var y=window.scrollY,pl=$('pk')?$('pk').scrollLeft:0;$('app').innerHTML=h;if($('pk'))$('pk').scrollLeft=pl;updBar();swipe();window.scrollTo(0,y);
