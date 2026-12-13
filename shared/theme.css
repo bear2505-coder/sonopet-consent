@@ -95,3 +95,4 @@ input[type=tel],input[type=text],input[type=number],textarea,.look input{border:
 .mnote{font-size:13px;color:var(--brand);line-height:1.6;margin-top:8px}
 .f2{display:flex;gap:8px}.f2>div{flex:1;min-width:0}
 input.tx2{width:100%;border:1px solid var(--bd);padding:12px;font-size:16px;background:#fff;color:var(--ink);min-height:48px}
+.cnote{margin:16px 0 4px;padding:12px 14px;border-left:3px solid var(--brand);background:var(--soft);font-size:14px;line-height:1.65;color:var(--ink)}
