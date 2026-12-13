@@ -102,7 +102,7 @@ function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';setTi
 var EDGE='https://dome-relay.onrender.com';
 function edgeJ(p){var c=window.AbortController?new AbortController():null,t=c?setTimeout(function(){c.abort()},4000):0;return fetch(EDGE+p,c?{signal:c.signal}:{}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error('edge '+r.status);return r.json()})}
 var EK='',BUSY=0;
-function run(fn,args,ok){fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:args||[]})}).then(function(r){return r.json()}).then(ok).catch(function(){toast('연결에 실패했습니다. 잠시 후 다시 시도해 주세요')})}
+function run(fn,args,ok,err){fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:args||[]})}).then(function(r){return r.json()}).then(ok).catch(function(){if(err)err();else toast('연결에 실패했습니다. 잠시 후 다시 시도해 주세요')})}
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[0,0.25,0.5].forEach(function(t){var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=t===0.5?1175:880;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.25,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+t+.22);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.23)})}catch(e){}}
 var ALARM=null,WL=null;
 function keepAwake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){WL=l}).catch(function(){})}catch(e){}}
@@ -164,11 +164,21 @@ function setSt(id,st){
   run('staffSet',[PIN,id,st],function(r){if(!r.ok){ORD.forEach(function(o){if(String(o.id)===String(id)&&prev)o.status=prev});toast(r.error);return}
     if(r.sms)toast(r.sms.ok?'준비 완료 문자를 발송했습니다':'문자 실패: '+r.sms.error);load()})}
 function closeM(){$('modal').classList.remove('show')}
-function openMenu(){run('staffMenu',[PIN],function(r){if(!r.ok){toast(r.error);return}
-  var h='<h3>품절 관리</h3><div style="font-size:13px;color:var(--mut);margin-bottom:8px">누르면 바로 고객 화면에 반영. 메뉴·가격 수정은 구글 시트 [메뉴] 탭.</div>';
-  r.items.forEach(function(m){h+='<div class="mi"><span>'+esc(m.cat)+' · <b>'+esc(m.name)+'</b> '+won(m.price)+'</span><button class="sw '+(m.on?'on':'off')+'" onclick="sold('+m.id+','+(!m.on)+')">'+(m.on?'판매 중':'품절')+'</button></div>'});
-  $('box').innerHTML=h+'<div style="height:12px"></div><button class="sw on noprint" style="width:100%;padding:12px" onclick="closeM()">닫기</button>';$('modal').classList.add('show')})}
-function sold(id,on){run('staffSoldOut',[PIN,id,on],function(){openMenu()})}
+var MS={items:[],q:'',only:false};
+function openMenu(){$('box').innerHTML='<h3>품절 관리</h3><div style="color:var(--mut)">메뉴 불러오는 중…</div>';$('modal').classList.add('show');
+  run('staffMenu',[PIN],function(r){if(!r.ok){toast(r.error);closeM();return}MS.items=r.items;MS.q='';MS.only=false;drawMenu()})}
+function drawMenu(){var n=MS.items.filter(function(m){return !m.on}).length;
+  var h='<h3>품절 관리 <span style="font-size:14px;color:#9A3B2A">품절 '+n+'개</span></h3><div style="font-size:13px;color:var(--mut);margin-bottom:10px">누르면 고객 화면에 바로 반영됩니다(최대 1분). 품절은 다시 누를 때까지 유지됩니다.</div>'
+   +'<div style="display:flex;gap:8px;margin-bottom:8px"><input id="mq" placeholder="메뉴 이름 검색" value="'+esc(MS.q)+'" oninput="MS.q=this.value;drawList()" style="flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:15px"><button class="sw '+(MS.only?'off':'on')+'" onclick="MS.only=!MS.only;drawMenu()">'+(MS.only?'전체 보기':'품절만')+'</button></div><div id="mlist"></div>'
+   +'<div style="height:12px"></div><button class="sw on noprint" style="width:100%;padding:12px" onclick="closeM()">닫기</button>';
+  $('box').innerHTML=h;drawList()}
+function drawList(){var q=MS.q.trim(),cur='',h='';
+  MS.items.forEach(function(m){if(MS.only&&m.on)return;if(q&&m.name.indexOf(q)<0&&m.cat.indexOf(q)<0)return;
+    if(m.cat!==cur){cur=m.cat;h+='<div style="margin:14px 0 2px;font-size:13px;font-weight:800;color:var(--mut)">'+esc(cur)+'</div>'}
+    h+='<div class="mi"><span><b>'+esc(m.name)+'</b> <span style="color:var(--mut)">'+won(m.price)+'</span></span><button class="sw '+(m.on?'on':'off')+'" onclick="sold('+m.id+','+(!m.on)+')">'+(m.on?'판매 중':'품절')+'</button></div>'});
+  $('mlist').innerHTML=h||'<div style="color:var(--mut);padding:12px 0">해당 메뉴가 없습니다</div>'}
+function sold(id,on){var m=MS.items.filter(function(x){return x.id===id})[0];if(!m)return;m.on=on;drawMenu();
+  run('staffSoldOut',[PIN,id,on],function(r){if(r&&r.ok===false){m.on=!on;drawMenu();toast(r.error||'저장하지 못했습니다')}else toast(m.name+(on?' 판매 재개':' 품절 처리'))},function(){m.on=!on;drawMenu();toast('연결에 실패했습니다. 다시 눌러 주세요')})}
 function openQr(){
   var u=CFG.url||'(배포 주소)';var h='<h3 class="noprint">QR 인쇄</h3><div class="noprint" style="font-size:13px;color:var(--mut);margin-bottom:10px">객실·돔마다 해당 QR을 붙여 주세요. Ctrl+P로 인쇄.</div><div class="qrs">';
   var BK={'소노캄':'cam','소노펫':'pet','소노벨D동':'bell'};CFG.domes.forEach(function(d){var link=BK[d]?'https://bear2505-coder.github.io/sonopet-consent/order/?b='+BK[d]:u+'?dome='+encodeURIComponent(d);h+='<div class="qr"><b>'+esc(BK[d]?d+' 객실':d+'번 돔')+'</b><img src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=8&data='+encodeURIComponent(link)+'"><div style="font-size:15px;font-weight:700;color:var(--g)">찍고 미리 주문 → 띵킹독에서 픽업·결제</div></div>'});
