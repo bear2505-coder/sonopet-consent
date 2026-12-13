@@ -115,13 +115,16 @@ var KEY = 'sonopet_dome_orders', actx = null;
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';setTimeout(function(){e.style.display='none'},2200)}
+var EDGE='https://dome-relay.onrender.com';
+function edgeJ(p){var c=window.AbortController?new AbortController():null,t=c?setTimeout(function(){c.abort()},4000):0;return fetch(EDGE+p,c?{signal:c.signal}:{}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error('edge '+r.status);return r.json()})}
+function viaEdge(p,g){return edgeJ(p).catch(function(){return fetch(g).then(function(r){return r.json()})})}
 function run(fn,args,ok,fail){
   fail=fail||function(){toast('연결에 실패했습니다. 다시 시도해 주세요')};
   var req;
-  if(fn==='getMenu')req=fetch(API+'?api=menu');
-  else if(fn==='guestStatus')req=fetch(API+'?api=status&t='+encodeURIComponent((args[0]||[]).join(',')));
-  else req=fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:args||[]})});
-  req.then(function(r){return r.json()}).then(function(r){
+  if(fn==='getMenu')req=viaEdge('/api/menu',API+'?api=menu');
+  else if(fn==='guestStatus'){var q=encodeURIComponent((args[0]||[]).join(','));req=viaEdge('/api/status?t='+q,API+'?api=status&t='+q)}
+  else req=fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:args||[]})}).then(function(r){return r.json()});
+  req.then(function(r){
     if(fn==='getMenu'&&r.cfg){var d=CFG.dome;for(var k in r.cfg)CFG[k]=r.cfg[k];CFG.dome=d;CFG.phoneReq=true;CFG.domes=CFG.domes.filter(function(x){return /^\d+$/.test(x)})}
     ok(r)}).catch(fail)}
 function photoSrc(m){return m.photoName?'photos/'+m.photoName+'?v=4':(m.photo||'')}
@@ -240,6 +243,6 @@ function showStatus(){
 function cancelOrder(t){if(!confirm('주문을 취소하시겠습니까?'))return;run('guestCancel',[t],function(r){if(!r.ok){toast(r.error);return}toast('취소되었습니다');refresh()})}
 function refresh(){var t=tokens();if(!t.length){showMenu();return}run('guestStatus',[t],function(s){setOrders(s.orders);if(S.orders.length){var sig=JSON.stringify(S.orders.map(function(o){return[o.token,o.status]}));if(sig===S.sig&&document.querySelector('.card'))return;S.sig=sig;var y=window.scrollY;showStatus();window.scrollTo(0,y)}else{S.sig='';showMenu()}})}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&S.orders.length)refresh()});
-setInterval(function(){if(S.orders.length&&!$('sheet').classList.contains('show')&&document.querySelector('.card'))refresh()},15000);
+setInterval(function(){if(S.orders.length&&!$('sheet').classList.contains('show')&&document.querySelector('.card'))refresh()},5000);
 start();
 </script></body></html>

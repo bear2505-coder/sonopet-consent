@@ -90,6 +90,9 @@ function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function won(n){return Number(n).toLocaleString('ko-KR')+'원'}
 function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';setTimeout(function(){e.style.display='none'},2500)}
+var EDGE='https://dome-relay.onrender.com';
+function edgeJ(p){var c=window.AbortController?new AbortController():null,t=c?setTimeout(function(){c.abort()},4000):0;return fetch(EDGE+p,c?{signal:c.signal}:{}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error('edge '+r.status);return r.json()})}
+var EK='',BUSY=0;
 function run(fn,args,ok){fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:args||[]})}).then(function(r){return r.json()}).then(ok).catch(function(){toast('연결에 실패했습니다. 잠시 후 다시 시도해 주세요')})}
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[0,0.25,0.5].forEach(function(t){var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=t===0.5?1175:880;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.25,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+t+.22);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.23)})}catch(e){}}
 var ALARM=null,WL=null;
@@ -97,10 +100,12 @@ function keepAwake(){try{if(navigator.wakeLock)navigator.wakeLock.request('scree
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepAwake()});
 function alarmTick(q){var n=ORD.filter(function(o){return o.status==='접수'}).length;document.title=n?(document.title.indexOf('●')===0?'○ 새 주문 '+n+'건':'● 새 주문 '+n+'건'):'돔 주문 접수(띵킹독)';if(n&&!q&&$('mute').checked===false)beep()}
 function login(){PIN=$('pin').value;try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
-  run('staffList',[PIN],function(r){if(!r.ok){$('perr').textContent=r.error;return}$('login').style.display='none';$('main').style.display='block';got(r);setInterval(load,8000);setInterval(alarmTick,6000);keepAwake()})}
-function load(){run('staffList',[PIN],function(r){if(r.ok)got(r)})}
+  run('staffList',[PIN],function(r){if(!r.ok){$('perr').textContent=r.error;return}$('login').style.display='none';$('main').style.display='block';got(r);setInterval(load,3000);setInterval(alarmTick,6000);keepAwake()})}
+var LG=0;
+function load(){if(BUSY&&Date.now()-BUSY<15000)return;var gl=function(){if(Date.now()-LG<7500){BUSY=0;return}LG=Date.now();BUSY=Date.now();run('staffList',[PIN],function(r){BUSY=0;if(r.ok)got(r)})};
+  if(!EK){gl();return}BUSY=Date.now();edgeJ('/api/staff?k='+EK).then(function(r){BUSY=0;if(r&&r.ok)got(r);else{EK='';gl()}}).catch(function(){EK='';gl()})}
 function got(r){
-  NOW=r.now;SMSOK=r.smsReady;var fresh=[];
+  NOW=r.now;if(r.smsReady!==undefined)SMSOK=r.smsReady;if(r.edge)EK=r.edge;var fresh=[];
   r.orders.forEach(function(o){if(o.status==='접수'&&SEEN&&!SEEN[o.id])fresh.push(o.id)});
   SEEN=SEEN||{};r.orders.forEach(function(o){SEEN[o.id]=1});
   ORD=r.orders;if(fresh.length){beep();toast('새 주문 '+fresh.length+'건')}

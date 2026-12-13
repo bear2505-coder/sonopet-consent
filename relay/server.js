@@ -46,7 +46,9 @@ const repeats = new Map(); // tag -> timer (조리 완료 알림 반복)
 function stopRepeat(tag) { const t = repeats.get(tag); if (t) { clearInterval(t); repeats.delete(tag); } }
 
 http.createServer((req, res) => {
-  if (req.method === 'GET' && req.url === '/health') return send(res, 200, { ok: true });
+  if (req.method === 'GET' && req.url === '/health') return send(res, 200, { ok: true, board: board.orders.size, boardAge: board.at ? Math.round((Date.now() - board.at) / 1000) : null, menuAge: menu.at ? Math.round((Date.now() - menu.at) / 1000) : null });
+  if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
+  if (req.method === 'GET' && req.url.indexOf('/api/') === 0) return edgeGet(req, res);
   if (req.method !== 'POST') return send(res, 404, { ok: false, error: 'not found' });
   if (!E.RELAY_KEY || req.headers['x-relay-key'] !== E.RELAY_KEY) return send(res, 401, { ok: false, error: 'unauthorized' });
   let raw = '';
@@ -58,6 +60,8 @@ http.createServer((req, res) => {
       if (!b.to || !b.text) return send(res, 400, { ok: false, error: 'to/text required' });
       return send(res, 200, await solapiSend(b.to, b.text));
     }
+    if (req.url === '/board') { if (b.row) upsert(b.row); return send(res, 200, { ok: true }); }
+    if (req.url === '/menu-dirty') { menu.at = 0; refreshMenu(); return send(res, 200, { ok: true }); }
     if (req.url === '/ack') { stopRepeat(String(b.tag || '')); return send(res, 200, { ok: true }); }
     if (req.url === '/push') {
       if (!b.subscription || !b.subscription.endpoint) return send(res, 400, { ok: false, error: 'subscription required' });
@@ -86,15 +90,116 @@ http.createServer((req, res) => {
   });
 }).listen(PORT, () => console.log('relay up on ' + PORT));
 
-// 구글 스크립트가 오래 쉬면 첫 응답이 느려지므로, 운영 시간(08:50~22:00, 한국 시각)에 5분마다 메뉴를 한 번 불러 깨워 둔다.
-const WARM_URL = E.WARM_URL || 'https://script.google.com/macros/s/AKfycbyyUqQ71oaUqdOKIEmjDuSkFfyZcG2Imois04hKPX2q-QxrWBlcs2g8uMhVyc4M1Gy4/exec?api=menu';
-function warm(url, hops) {
-  https.get(url, (r) => {
-    if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && (hops || 0) < 3) { r.resume(); return warm(r.headers.location, (hops || 0) + 1); }
-    r.resume();
-  }).on('error', () => {});
+/* ───────────── 화면 대기 줄이기: 메뉴·오늘 주문 상태를 이 서버가 들고 있다가 바로 응답 ─────────────
+   - 구글 스크립트는 주문·상태가 바뀔 때마다 /board 로 바뀐 주문을 보내 준다(즉시 반영).
+   - 혹시 빠진 것을 막으려고 운영 시간에는 20초마다 오늘 주문 전체를, 60초마다 메뉴를 다시 받아 둔다.
+   - 여기서 못 찾으면(어제 주문 등) 구글 스크립트에 그대로 물어본다. */
+const GAS = E.GAS_URL || 'https://script.google.com/macros/s/AKfycbyyUqQ71oaUqdOKIEmjDuSkFfyZcG2Imois04hKPX2q-QxrWBlcs2g8uMhVyc4M1Gy4/exec';
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Max-Age': '86400' };
+const board = { date: '', at: 0, orders: new Map() }; // token -> 주문
+const menu = { data: null, at: 0 };
+
+function kst() { return new Date(Date.now() + 9 * 3600 * 1000); }
+function todayKst() { return kst().toISOString().slice(0, 10); }
+function hmKst() { return kst().toISOString().slice(11, 16); }
+function inHours() { const k = kst(); const m = k.getUTCHours() * 60 + k.getUTCMinutes(); return m >= 530 && m <= 1330; } // 08:50~22:10
+
+function sendJ(res, code, obj) {
+  res.writeHead(code, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, CORS));
+  res.end(JSON.stringify(obj));
 }
-setInterval(() => {
-  const k = new Date(Date.now() + 9 * 3600 * 1000); const m = k.getUTCHours() * 60 + k.getUTCMinutes();
-  if (m >= 530 && m <= 1320) warm(WARM_URL);
-}, 5 * 60 * 1000);
+async function gas(opts, ms) {
+  const r = await fetch(GAS + (opts.query || ''), {
+    method: opts.body ? 'POST' : 'GET', redirect: 'follow', signal: AbortSignal.timeout(ms || 15000),
+    headers: opts.body ? { 'Content-Type': 'text/plain;charset=utf-8' } : undefined,
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  return r.json();
+}
+
+function upsert(row) {
+  if (!row || !row.token) return;
+  const today = todayKst();
+  if (row.date && row.date !== today) return;
+  if (board.date !== today) { board.date = today; board.orders = new Map(); }
+  const old = board.orders.get(row.token);
+  if (row.push === undefined && old) row.push = old.push;
+  board.orders.set(row.token, row);
+}
+let boardJob = null, boardTried = 0;
+function refreshBoard() {
+  if (boardJob) return boardJob;
+  boardTried = Date.now();
+  boardJob = (async () => {
+    try {
+      const r = await gas({ body: { api: 'board', args: [E.RELAY_KEY || ''] } });
+      if (r && r.ok) {
+        const m = new Map();
+        (r.orders || []).forEach((o) => { const old = board.orders.get(o.token); if (o.push === undefined && old) o.push = old.push; m.set(o.token, o); });
+        board.orders = m; board.date = r.date || todayKst(); board.at = Date.now();
+      }
+    } catch (e) { }
+    boardJob = null;
+  })();
+  return boardJob;
+}
+let menuJob = null;
+function refreshMenu() {
+  if (menuJob) return menuJob;
+  menuJob = (async () => {
+    try { const r = await gas({ query: '?api=menu' }); if (r && r.ok) { menu.data = r; menu.at = Date.now(); } } catch (e) { }
+    menuJob = null;
+  })();
+  return menuJob;
+}
+function guestView(o) {
+  const g = Object.assign({}, o);
+  ['tel', 'smsText', 'startText', 'hasPhone', 'push', 'date'].forEach((k) => delete g[k]);
+  return g;
+}
+function staffKey() { return crypto.createHmac('sha256', E.RELAY_KEY || '').update('staff:' + todayKst()).digest('hex'); }
+function boardFresh() { return board.at && board.date === todayKst() && Date.now() - board.at < 60000; }
+
+async function edgeGet(req, res) {
+  const u = new URL(req.url, 'http://x');
+  try {
+    if (u.pathname === '/api/menu') {
+      const age = menu.at ? Date.now() - menu.at : Infinity;
+      if (age > 10 * 60000) await refreshMenu(); else if (age > 60000) refreshMenu();
+      if (menu.data) return sendJ(res, 200, menu.data);
+      return sendJ(res, 200, await gas({ query: '?api=menu' }));
+    }
+    if (u.pathname === '/api/status') {
+      const t = String(u.searchParams.get('t') || '').split(',').filter(Boolean).slice(0, 10);
+      if (!boardFresh()) await refreshBoard();
+      let miss = t.filter((x) => !board.orders.has(x));
+      if (miss.length && Date.now() - boardTried > 3000) { await refreshBoard(); miss = t.filter((x) => !board.orders.has(x)); }
+      if (miss.length) return sendJ(res, 200, await gas({ query: '?api=status&t=' + encodeURIComponent(t.join(',')) }));
+      return sendJ(res, 200, { ok: true, orders: t.map((x) => guestView(board.orders.get(x))) });
+    }
+    if (u.pathname === '/api/lookup') {
+      const no = parseInt(u.searchParams.get('no'), 10);
+      if (!boardFresh()) await refreshBoard();
+      const list = [...board.orders.values()].filter((o) => Number(o.no) === no).sort((a, b) => b.ts - a.ts);
+      if (list.length) { const o = list[0]; return sendJ(res, 200, { ok: true, order: { no: o.no, status: o.status, at: o.at, total: o.total, lines: o.lines } }); }
+      return sendJ(res, 200, await gas({ query: '?api=lookup&no=' + encodeURIComponent(String(u.searchParams.get('no') || '')) }));
+    }
+    if (u.pathname === '/api/staff') {
+      const k = String(u.searchParams.get('k') || '');
+      const want = staffKey();
+      if (!E.RELAY_KEY || k.length !== want.length || !crypto.timingSafeEqual(Buffer.from(k), Buffer.from(want))) return sendJ(res, 401, { ok: false, error: 'edge key' });
+      if (!boardFresh()) await refreshBoard();
+      if (!board.at) return sendJ(res, 503, { ok: false, error: 'board not ready' });
+      const orders = [...board.orders.values()].sort((a, b) => a.ts - b.ts).map((o) => Object.assign({}, o, { hasPhone: !!o.tel, phone: !!o.tel }));
+      return sendJ(res, 200, { ok: true, orders, now: hmKst(), edge: k });
+    }
+    return sendJ(res, 404, { ok: false, error: 'not found' });
+  } catch (e) {
+    return sendJ(res, 502, { ok: false, error: 'upstream' });
+  }
+}
+
+// 시작할 때 한 번, 운영 시간에는 주기적으로 받아 둔다(구글 스크립트도 이 덕분에 깨어 있다).
+refreshBoard(); refreshMenu();
+setInterval(() => { if (inHours()) refreshBoard(); }, 20 * 1000);
+setInterval(() => { if (inHours()) refreshMenu(); }, 60 * 1000);
