@@ -19,7 +19,9 @@ function grpCats(k){var c=[];S.menu.forEach(function(m){if(grpOf(m)===k&&c.index
   var on=function(x){return S.menu.some(function(m){return m.cat===x&&canOrder(m)})};
   return c.filter(on).concat(c.filter(function(x){return !on(x)}))}
 function liveGroups(){return GROUPS.filter(function(g){return S.menu.some(function(m){return grpOf(m)===g.k})})}
-function catItems(c){return S.menu.filter(function(m){return m.cat===c}).sort(function(a,b){return b.price-a.price||a.id-b.id})}
+/* 가격 높은 순. 같은 가격이면 펫 페어링(강아지 메뉴 포함)을 세트보다 먼저 */
+function isPair(m){return /페어링/.test(m.name)?1:0}
+function catItems(c){return S.menu.filter(function(m){return m.cat===c}).sort(function(a,b){return b.price-a.price||isPair(b)-isPair(a)||a.id-b.id})}
 function catTitle(c){
   if(isEn())return {e:'',k:(typeof tCat==='function'?tCat(c):c)};
   var t=(CFG.cats&&CFG.cats[c])||c,x=/^(.*?)\s*\[(.+)\]\s*$/.exec(t);
