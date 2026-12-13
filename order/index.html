@@ -108,7 +108,7 @@ body{background:#F3E3D0}
 </div>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 <div class="toast" id="toast"></div>
-<script src="../shared/menu.js?v=9"></script>
+<script src="../shared/menu.js?v=10"></script>
 <script>
 /* ▼ 구글 스크립트 [배포] 후 받은 웹 앱 주소(…/exec)를 따옴표 안에 붙여 넣으세요 */
 var API = 'https://script.google.com/macros/s/AKfycbyyUqQ71oaUqdOKIEmjDuSkFfyZcG2Imois04hKPX2q-QxrWBlcs2g8uMhVyc4M1Gy4/exec';
@@ -191,7 +191,7 @@ var EN={
 '연결이 불안정합니다.':'Connection unstable.','잠시 후 새로고침해 주세요.':'Please refresh in a moment.',
 '연결에 실패했습니다. 다시 시도해 주세요':'Connection failed. Please try again.',
 '원산지: ':'Origin: ',
-'주문 확인':'Review Order','Thinking Dog은 반려견 동반 식당입니다':'Thinking Dog is a dog-friendly restaurant','매장에서는 반려견과 함께 식사하게 됩니다.':'Guests dine together with their dogs in the restaurant.','객실에서 편하게 드실 수 있도록 투고(포장)를 권해 드립니다.':'We recommend To Go so you can enjoy your meal in your room.','객실 호수':'Room No.','예) 1203':'e.g. 1203','예약자명':'Reservation Name','예약하신 분 성함':'Name on reservation','식사 방법':'Dining','투고 (포장)':'To Go','객실에서 식사':'Eat in your room','매장 식사':'Dine In','띵킹독에서 식사':'At Thinking Dog','투고 전용 메뉴가 있어 투고로만 주문할 수 있습니다.':'Your order includes a To Go only item, so it can only be ordered To Go.','Thinking Dog은 반려견 동반 식당으로, 반려견과 함께 식사하는 공간입니다.':'Thinking Dog is a dog-friendly restaurant where guests dine with their dogs.','반려견과 함께 매장에서 식사하실 수 있습니다.':'You can dine in with your dog.','객실 호수를 입력해 주세요':'Please enter your room number','예약자명을 입력해 주세요':'Please enter the reservation name','매장 식사 또는 투고(포장)를 선택해 주세요':'Please choose Dine In or To Go','투고 전용':'To Go Only','펫 메뉴':'Pet Menu','보일링 씨푸드 자이언트치킨':'Boiling Seafood Giant Chicken','통닭다리 · 해산물 · 소시지 · 옥수수를 한 판에':'Whole chicken legs, seafood, sausage and corn on one tray','크기':'Size','소(2~3인)':'Small (2–3)','중(3~4인)':'Medium (3–4)','대(4~5인)':'Large (4–5)','합계 (수령 시 결제)':'Total (pay at pickup)',
+'주문 확인':'Review Order','Thinking Dog은 반려견 동반 식당입니다':'Thinking Dog is a dog-friendly restaurant','매장에서는 반려견과 함께 식사하게 됩니다.':'Guests dine together with their dogs in the restaurant.','객실에서 편하게 드실 수 있도록 투고(포장)를 권해 드립니다.':'We recommend To Go so you can enjoy your meal in your room.','객실 호수':'Room No.','예) 1203':'e.g. 1203','예약자명':'Reservation Name','예약하신 분 성함':'Name on reservation','식사 방법':'Dining','To-Go (포장)':'To Go','객실에서 식사':'Eat in your room','매장 식사':'Dine In','띵킹독에서 식사':'At Thinking Dog','포장 전용 메뉴가 있어 To-Go(포장)로만 주문할 수 있습니다.':'Your order includes a To Go only item, so it can only be ordered To Go.','Thinking Dog은 반려견 동반 식당으로, 반려견과 함께 식사하는 공간입니다.':'Thinking Dog is a dog-friendly restaurant where guests dine with their dogs.','반려견과 함께 매장에서 식사하실 수 있습니다.':'You can dine in with your dog.','객실 호수를 입력해 주세요':'Please enter your room number','예약자명을 입력해 주세요':'Please enter the reservation name','매장 식사 또는 To-Go(포장)를 선택해 주세요':'Please choose Dine In or To Go','To-Go 전용':'To-Go Only','포장 전용':'To-Go Only','펫 메뉴':'Pet Menu','보일링 씨푸드 자이언트치킨':'Boiling Seafood Giant Chicken','통닭다리 · 해산물 · 소시지 · 옥수수를 한 판에':'Whole chicken legs, seafood, sausage and corn on one tray','크기':'Size','소(2~3인)':'Small (2–3)','중(3~4인)':'Medium (3–4)','대(4~5인)':'Large (4–5)','합계 (수령 시 결제)':'Total (pay at pickup)',
 '주류는 픽업 시 신분증 확인. 미성년자 판매 불가.':'ID is checked at pickup for alcohol. No sales to minors.',
 '알림을 허용하시면 조리 완료 시 휴대폰으로도 알려드립니다. (선택)':'If you allow notifications, we will also alert your phone when your order is ready. (optional)',
 '요청사항 (선택)':'Special requests (optional)','예) 포크 2개':'e.g. 2 forks',
@@ -279,12 +279,12 @@ function confirmSheet(){
   var sv={};try{sv=JSON.parse(localStorage.getItem('room_guest')||'{}');if(sv.day!==new Date().toDateString())sv={}}catch(e){sv={}}
   var hasTogo=ls.some(function(l){return l.m.togo});if(!S.mode)S.mode=petRoom()?'':'투고';if(hasTogo)S.mode='투고';
   h+='<div class="f2"><div><label class="f">'+tx('객실 호수')+'</label><input class="tx2" id="room" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="'+tx('예) 1203')+'" value="'+esc(sv.room||'')+'"></div><div><label class="f">'+tx('예약자명')+'</label><input class="tx2" id="guest" maxlength="20" autocomplete="name" placeholder="'+tx('예약하신 분 성함')+'" value="'+esc(sv.guest||'')+'"></div></div>';
-  h+='<label class="f">'+tx('식사 방법')+'</label><div class="modes"><button id="md_t" class="'+(S.mode==='투고'?'on':'')+'" onclick="setMode(\'투고\')">'+tx('투고 (포장)')+'<small>'+tx('객실에서 식사')+'</small></button><button id="md_s" class="'+(S.mode==='매장'?'on':'')+'" onclick="setMode(\'매장\')"'+(hasTogo?' disabled':'')+'>'+tx('매장 식사')+'<small>'+tx('띵킹독에서 식사')+'</small></button></div><div class="mnote" id="mnote">'+modeNote(hasTogo)+'</div>';
+  h+='<label class="f">'+tx('식사 방법')+'</label><div class="modes"><button id="md_t" class="'+(S.mode==='투고'?'on':'')+'" onclick="setMode(\'투고\')">'+tx('To-Go (포장)')+'<small>'+tx('객실에서 식사')+'</small></button><button id="md_s" class="'+(S.mode==='매장'?'on':'')+'" onclick="setMode(\'매장\')"'+(hasTogo?' disabled':'')+'>'+tx('매장 식사')+'<small>'+tx('띵킹독에서 식사')+'</small></button></div><div class="mnote" id="mnote">'+modeNote(hasTogo)+'</div>';
   h+='<label class="f">'+tx('요청사항 (선택)')+'</label><textarea id="memo" maxlength="100" placeholder="'+tx('예) 포크 2개')+'"></textarea>';
   h+='<div class="err" id="err"></div><button class="btn" id="go" onclick="submitOrder()">'+tx('주문 넣기')+'</button><div style="height:8px"></div><button class="btn sub" onclick="closeSheet()">'+tx('메뉴 더 담기')+'</button>';
   $('panel').innerHTML=h;$('sheet').classList.add('show');
 }
-function modeNote(hasTogo){if(hasTogo)return tx('투고 전용 메뉴가 있어 투고로만 주문할 수 있습니다.');if(S.mode==='매장'&&!petRoom())return tx('Thinking Dog은 반려견 동반 식당입니다');if(S.mode==='매장')return tx('반려견과 함께 매장에서 식사하실 수 있습니다.');return ''}
+function modeNote(hasTogo){if(hasTogo)return tx('포장 전용 메뉴가 있어 To-Go(포장)로만 주문할 수 있습니다.');if(S.mode==='매장'&&!petRoom())return tx('Thinking Dog은 반려견 동반 식당입니다');if(S.mode==='매장')return tx('반려견과 함께 매장에서 식사하실 수 있습니다.');return ''}
 function setMode(v){S.mode=v;$('md_t').className=v==='투고'?'on':'';$('md_s').className=v==='매장'?'on':'';$('mnote').innerHTML=modeNote(false)}
 function fmt(e){var v=e.value.replace(/\D/g,'').slice(0,11);e.value=v.length>7?v.slice(0,3)+'-'+v.slice(3,v.length-4)+'-'+v.slice(-4):v.length>3?v.slice(0,3)+'-'+v.slice(3):v}
 function closeSheet(){$('sheet').classList.remove('show')}
@@ -304,7 +304,7 @@ function submitOrder(){
   var o={dome:S.dome,items:cartLines().map(function(l){return{id:l.id,qty:l.qty,opt:l.opt}}),memo:$('memo').value,phone:'',agree:false,room:$('room').value.trim(),guest:$('guest').value.trim(),mode:S.mode||''};
   if(!o.room){$('err').textContent=tx('객실 호수를 입력해 주세요');$('room').focus();return}
   if(!o.guest){$('err').textContent=tx('예약자명을 입력해 주세요');$('guest').focus();return}
-  if(!o.mode){$('err').textContent=tx('매장 식사 또는 투고(포장)를 선택해 주세요');return}
+  if(!o.mode){$('err').textContent=tx('매장 식사 또는 To-Go(포장)를 선택해 주세요');return}
   try{localStorage.setItem('room_guest',JSON.stringify({room:o.room,guest:o.guest,day:new Date().toDateString()}))}catch(e){}
   $('go').disabled=true;$('go').textContent=tx('주문 넣는 중…');
   getPush(function(sub){if(sub){o.push=sub;S.pushed=true;try{localStorage.setItem('room_pushed','1')}catch(e){}}

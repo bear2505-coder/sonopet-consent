@@ -80,7 +80,7 @@ body{margin:0;background:#FCF1E4;color:var(--ink);font-family:'Pretendard','Appl
 <body>
 <div id="login" class="pin"><div style="font-size:12px;letter-spacing:2px;color:var(--m)">SONO PET · Thinking Dog</div><h2 style="color:var(--g);margin:6px 0 0">돔 주문 접수</h2>
 <input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="비밀번호" onkeydown="if(event.key==='Enter')login()"><div class="err" id="perr"></div><button onclick="login()">시작</button>
-<div style="font-size:12px;color:var(--mut);margin-top:12px">시작을 누르면 알림음이 켜집니다. 새 주문은 [준비 시작]을 누를 때까지 6초마다 울립니다.</div></div>
+<div style="font-size:12px;color:var(--mut);margin-top:12px">시작을 누르면 알림음이 켜집니다. 새 주문은 [접수 완료]를 누를 때까지 6초마다 울립니다.</div></div>
 <div id="main" style="display:none">
 <div class="top"><div><div class="brand">SONO PET · Thinking Dog</div><h1>윈터돔 주문 접수</h1></div>
 <div class="cnt"><span>새 주문<b id="c0">0</b></span><span>준비 중<b id="c1">0</b></span><span>픽업 대기<b id="c2">0</b></span></div>
@@ -138,14 +138,14 @@ function draw(fresh){
   if(!list.length){$('grid').innerHTML='<div class="empty">'+(TAB?'완료된 주문이 없습니다':'들어온 주문이 없습니다')+'</div>';return}
   $('grid').innerHTML=list.map(function(o){
     var s=SC[o.status],h='<div class="card'+(fresh&&fresh.indexOf(o.id)>=0?' new':'')+'"><div class="hd s'+s+'"><div><span class="dm">'+esc(/^\d+$/.test(o.dome)?o.dome+'번 돔':o.dome)+'</span> <span class="no">#'+o.no+'</span>'+(o.room||o.guest?'<div style="font-size:15px;font-weight:700;margin-top:2px">'+esc(o.room?o.room+'호':'')+(o.guest?' · '+esc(o.guest):'')+'</div>':'')+'</div><span class="st">'+(s===0?'새 주문':s===1?'준비 중':s===2?'픽업 대기 '+mins(o.readyAt)+'분':esc(o.status))+'</span></div><div class="bd">'+(s<3?'<div style="font-size:12.5px;margin:-4px 0 8px;font-weight:700;color:'+(o.push?'#3E7A32':'#8A5A44')+'">'+(o.push?'🔔 알림 연결됨':(o.tel?'📞 전화로 안내':'알림 없음 · 화면으로 확인'))+'</div>':'')+'';
-    if(o.mode)h+='<div style="display:inline-block;margin:0 0 8px;padding:3px 10px;font-weight:800;font-size:14px;'+(o.mode==='투고'?'background:#86452C;color:#fff':'border:2px solid #86452C;color:#86452C')+'">'+(o.mode==='투고'?'투고 (포장)':'매장 식사')+'</div>';
+    if(o.mode)h+='<div style="display:inline-block;margin:0 0 8px;padding:3px 10px;font-weight:800;font-size:14px;'+(o.mode==='투고'?'background:#86452C;color:#fff':'border:2px solid #86452C;color:#86452C')+'">'+(o.mode==='투고'?'To-Go (포장)':'매장 식사')+'</div>';
     o.lines.forEach(function(l){h+='<div class="ln"><span>'+esc(l.name)+(l.opt?' <small>'+esc(l.opt)+'</small>':'')+'</span><b>×'+l.qty+'</b></div>'});
     if(o.memo)h+='<div class="memo">요청: '+esc(o.memo)+'</div>';
     var called_=/^전화/.test(o.sms||'');
     if(s===2&&o.tel)h+='<div class="memo" style="background:'+(called_?'#ECE8DF':'#E6F0DC')+';font-size:20px;font-weight:800;letter-spacing:1px">'+esc(o.tel.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'))+(called_?' <span style="font-size:13px;font-weight:400;letter-spacing:0">'+esc(o.sms)+'</span>':' <span style="font-size:13px;font-weight:400;letter-spacing:0">아직 전화 전</span>')+'</div>';
     if(o.alc)h+='<span class="alc">주류 · 신분증 확인</span>';
     h+='<div class="meta"><span>'+esc(o.at)+' 접수 · '+mins(o.at)+'분 전'+''+'</span><span class="tot">'+won(o.total)+'</span></div></div><div class="ft">';
-    if(s===0)h+='<button class="b0" onclick="setSt(\''+o.id+'\',\'취소\')">취소</button><button class="b2" onclick="setSt(\''+o.id+'\',\'준비중\')">준비 시작</button>';
+    if(s===0)h+='<button class="b0" onclick="setSt(\''+o.id+'\',\'취소\')">취소</button><button class="b2" onclick="setSt(\''+o.id+'\',\'준비중\')">접수 완료</button>';
     if(s===1)h+='<button class="b1" onclick="setSt(\''+o.id+'\',\'준비완료\')">준비 완료</button>';
     if(s===2&&o.tel)h+='<button class="b2" style="flex:1 1 100%!important" onclick="called(\''+o.id+'\')">'+(called_?'다시 전화함':'전화함')+'</button>';
     if(s===2)h+='<button class="b0" onclick="setSt(\''+o.id+'\',\'준비중\')">되돌리기</button><button class="b1" onclick="setSt(\''+o.id+'\',\'픽업완료\')">픽업·결제 완료</button>';
