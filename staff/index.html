@@ -99,7 +99,8 @@ var ALARM=null,WL=null;
 function keepAwake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){WL=l}).catch(function(){})}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepAwake()});
 function alarmTick(q){var n=ORD.filter(function(o){return o.status==='접수'}).length;document.title=n?(document.title.indexOf('●')===0?'○ 새 주문 '+n+'건':'● 새 주문 '+n+'건'):'돔 주문 접수(띵킹독)';if(n&&!q&&$('mute').checked===false)beep()}
-function login(){PIN=$('pin').value;try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+function popup(l){try{if(!window.Notification||Notification.permission!=='granted')return;l.forEach(function(o){var n=new Notification('새 주문 #'+o.no+' ('+(/^\d+$/.test(o.dome)?o.dome+'번 돔':o.dome)+')',{body:(o.lines||[]).map(function(x){return x.name+' ×'+x.qty}).join(', ')||'주문이 들어왔습니다',tag:'ord'+o.id,requireInteraction:true});n.onclick=function(){window.focus();n.close()}})}catch(e){}}
+function login(){PIN=$('pin').value;try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   run('staffList',[PIN],function(r){if(!r.ok){$('perr').textContent=r.error;return}$('login').style.display='none';$('main').style.display='block';got(r);setInterval(load,3000);setInterval(alarmTick,6000);keepAwake()})}
 var LG=0;
 function load(){if(BUSY&&Date.now()-BUSY<15000)return;var gl=function(){if(Date.now()-LG<7500){BUSY=0;return}LG=Date.now();BUSY=Date.now();run('staffList',[PIN],function(r){BUSY=0;if(r.ok)got(r)})};
@@ -108,7 +109,7 @@ function got(r){
   NOW=r.now;if(r.smsReady!==undefined)SMSOK=r.smsReady;if(r.edge)EK=r.edge;var fresh=[];
   r.orders.forEach(function(o){if(o.status==='접수'&&SEEN&&!SEEN[o.id])fresh.push(o.id)});
   SEEN=SEEN||{};r.orders.forEach(function(o){SEEN[o.id]=1});
-  ORD=r.orders;if(fresh.length){beep();toast('새 주문 '+fresh.length+'건')}
+  ORD=r.orders;if(fresh.length){beep();toast('새 주문 '+fresh.length+'건');popup(ORD.filter(function(o){return fresh.indexOf(o.id)>=0}))}
   var sig=JSON.stringify(ORD.map(function(o){return[o.id,o.status,o.sms,o.push]}))+'|'+NOW+'|'+TAB;
   if(sig===window.SIG&&!fresh.length)return;window.SIG=sig;
   var y=window.scrollY;draw(fresh);window.scrollTo(0,y);
