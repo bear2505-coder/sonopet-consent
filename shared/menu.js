@@ -82,7 +82,7 @@ function showMenu(){
   prepMenu();
   var gs=liveGroups();
   if(!S.grp||!gs.some(function(g){return g.k===S.grp})){S.grp=gs.length?gs[0].k:'';for(var i=0;i<gs.length;i++)if(S.menu.some(function(m){return grpOf(m)===gs[i].k&&canOrder(m)})){S.grp=gs[i].k;break}}
-  var h=delayBanner()+menuIntro()+'<div class="unit">'+L('가격 단위: 원','Prices in KRW')+'</div>';
+  var h=delayBanner()+menuIntro();
   h+='<div id="gtop"></div><div class="gbar" id="gbar">'+barHtml()+'</div><div class="glist" id="glist">'+listHtml()+'</div>';
   h+=menuOutro()+'<div class="bar" id="mbar"></div>';
   var y=window.scrollY,pl=$('pk')?$('pk').scrollLeft:0;$('app').innerHTML=h;if($('pk'))$('pk').scrollLeft=pl;updBar();swipe();window.scrollTo(0,y);
