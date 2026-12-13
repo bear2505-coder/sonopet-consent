@@ -85,3 +85,16 @@ http.createServer((req, res) => {
     return send(res, 404, { ok: false, error: 'not found' });
   });
 }).listen(PORT, () => console.log('relay up on ' + PORT));
+
+// 구글 스크립트가 오래 쉬면 첫 응답이 느려지므로, 운영 시간(08:50~22:00, 한국 시각)에 5분마다 메뉴를 한 번 불러 깨워 둔다.
+const WARM_URL = E.WARM_URL || 'https://script.google.com/macros/s/AKfycbyyUqQ71oaUqdOKIEmjDuSkFfyZcG2Imois04hKPX2q-QxrWBlcs2g8uMhVyc4M1Gy4/exec?api=menu';
+function warm(url, hops) {
+  https.get(url, (r) => {
+    if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && (hops || 0) < 3) { r.resume(); return warm(r.headers.location, (hops || 0) + 1); }
+    r.resume();
+  }).on('error', () => {});
+}
+setInterval(() => {
+  const k = new Date(Date.now() + 9 * 3600 * 1000); const m = k.getUTCHours() * 60 + k.getUTCMinutes();
+  if (m >= 530 && m <= 1320) warm(WARM_URL);
+}, 5 * 60 * 1000);

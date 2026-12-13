@@ -2,12 +2,14 @@
 <html lang="ko"><head><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><base target="_top"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>띵킹독 모바일 주문</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preload" href="../fonts/daemyung-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/daemyung-bold.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"Daemyung";src:url(../fonts/daemyung-regular.woff2) format("woff2");font-weight:100 500;font-display:swap}@font-face{font-family:"Daemyung";src:url(../fonts/daemyung-bold.woff2) format("woff2");font-weight:600 900;font-display:swap}</style>
 <style>
 :root{--bg:#FCF1E4;--paper:#FDF6EC;--line:#D9A588;--ink:#86452C;--ink2:#9C6A54;--mut:#B08B78;--soft:#F6E2D2;--dark:#7A3E28}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Serif KR','Noto Serif CJK KR','Nanum Myeongjo','AppleMyungjo','Batang',serif;font-size:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Daemyung','대명체','Noto Serif KR','Noto Serif CJK KR','Nanum Myeongjo','AppleMyungjo','Batang',serif;font-size:16px}
 /* 메뉴판 테두리 */
 .fr{position:fixed;pointer-events:none;z-index:40;border-color:var(--line);border-style:solid;border-width:0}
 .fr.t{top:8px;left:30px;right:30px;border-top-width:1.5px}.fr.t2{top:13px;left:30px;right:30px;border-top-width:1px}
@@ -126,7 +128,7 @@ function run(fn,args,ok,fail){
   req.then(function(r){return r.json()}).then(function(r){
     if(fn==='getMenu'&&r.cfg){var d=CFG.dome,ds=CFG.domes;for(var k in r.cfg)CFG[k]=r.cfg[k];CFG.dome=d;CFG.domes=ds;CFG.phoneReq=false}
     ok(r)}).catch(fail)}
-function photoSrc(m){return m.photoName?'../dome/photos/'+m.photoName+'?v=3':(m.photo||'')}
+function photoSrc(m){return m.photoName?'../dome/photos/'+m.photoName+'?v=4':(m.photo||'')}
 function tokens(){try{var a=JSON.parse(localStorage.getItem(KEY)||'[]');var day=new Date().toDateString();return a.filter(function(x){return x.day===day}).map(function(x){return x.t})}catch(e){return[]}}
 function addToken(t){var day=new Date().toDateString();var a=[];try{a=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}a=a.filter(function(x){return x.day===day});a.push({t:t,day:day});localStorage.setItem(KEY,JSON.stringify(a))}
 function pill(text,w){w=w||260;var h=46,c=10;return '<svg class="pill" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><path d="M'+(c+1)+' 1H'+(w-c-1)+'L'+(w-1)+' '+(c+1)+'V'+(h-c-1)+'L'+(w-c-1)+' '+(h-1)+'H'+(c+1)+'L1 '+(h-c-1)+'V'+(c+1)+'Z" fill="none" stroke="#D9A588" stroke-width="1.5"/><circle cx="22" cy="'+h/2+'" r="5" fill="none" stroke="#D9A588" stroke-width="1.3"/><circle cx="'+(w-22)+'" cy="'+h/2+'" r="5" fill="none" stroke="#D9A588" stroke-width="1.3"/><text x="'+w/2+'" y="'+(h/2+6)+'" text-anchor="middle" font-size="17" letter-spacing="4" fill="#86452C">'+esc(text)+'</text></svg>'}
@@ -273,7 +275,7 @@ function showMenu(){
     items.forEach(function(m){
       var ps=photoSrc(m),showPh=ps&&ps!==prevPh;prevPh=ps;
       var k=S.cart[m.id]||{qty:0,opt:defOpt(m)},off=m.closed||m.early;
-      h+='<div class="item'+(off?' off':'')+'" id="it_'+m.id+'">'+(showPh?'<img class="ph" loading="lazy" src="'+esc(ps)+'" onerror="this.remove()" alt="">':'');
+      h+='<div class="item'+(off?' off':'')+'" id="it_'+m.id+'">'+(showPh?'<img class="ph" loading="lazy" decoding="async" src="'+esc(ps)+'" onerror="this.remove()" alt="">':'');
       h+='<div class="row"><div class="nm">'+esc(tx(m.name))+'</div><div class="pr">'+won(m.price)+'</div></div>';
       if(m.desc)h+='<div class="ds">'+esc(tx(m.desc))+'</div>';
       if(m.origin)h+='<div class="og">'+tx('원산지: ')+esc(tOrg(m.origin))+'</div>';
