@@ -99,8 +99,9 @@ var ALARM=null,WL=null;
 function keepAwake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){WL=l}).catch(function(){})}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepAwake()});
 function alarmTick(q){var n=ORD.filter(function(o){return o.status==='접수'}).length;document.title=n?(document.title.indexOf('●')===0?'○ 새 주문 '+n+'건':'● 새 주문 '+n+'건'):'돔 주문 접수(띵킹독)';if(n&&!q&&$('mute').checked===false)beep()}
-function showDelay(n){var e=$('delay');if(!e||document.activeElement===e)return;e.value=String(Number(n)||0);e.style.background=Number(n)?'#FFE2C2':'';e.style.fontWeight=Number(n)?'700':''}
-function setDelay(v){var e=$('delay');e.blur();run('staffDelay',[PIN,Number(v)],function(r){if(!r.ok){toast(r.error);return}showDelay(r.delay);toast(r.delay?'고객 화면에 약 '+r.delay+'분 지연 안내를 띄웠습니다':'지연 안내를 껐습니다')})}
+var DHOLD=0;
+function showDelay(n,force){var e=$('delay');if(!e||document.activeElement===e||(!force&&Date.now()<DHOLD))return;e.value=String(Number(n)||0);e.style.background=Number(n)?'#FFE2C2':'';e.style.fontWeight=Number(n)?'700':''}
+function setDelay(v){var e=$('delay');e.blur();DHOLD=Date.now()+30000;run('staffDelay',[PIN,Number(v)],function(r){if(!r.ok){DHOLD=0;toast(r.error);return}DHOLD=Date.now()+20000;showDelay(r.delay,true);toast(r.delay?'고객 화면에 약 '+r.delay+'분 지연 안내를 띄웠습니다':'지연 안내를 껐습니다')})}
 function popup(l){try{if(!window.Notification||Notification.permission!=='granted')return;l.forEach(function(o){var n=new Notification('새 주문 #'+o.no+' ('+(/^\d+$/.test(o.dome)?o.dome+'번 돔':o.dome)+')',{body:(o.lines||[]).map(function(x){return x.name+' ×'+x.qty}).join(', ')||'주문이 들어왔습니다',tag:'ord'+o.id,requireInteraction:true});n.onclick=function(){window.focus();n.close()}})}catch(e){}}
 function login(){PIN=$('pin').value;try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   run('staffList',[PIN],function(r){if(!r.ok){$('perr').textContent=r.error;return}$('login').style.display='none';$('main').style.display='block';got(r);setInterval(load,3000);setInterval(alarmTick,6000);keepAwake()})}

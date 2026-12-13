@@ -61,7 +61,7 @@ http.createServer((req, res) => {
       return send(res, 200, await solapiSend(b.to, b.text));
     }
     if (req.url === '/board') { const r0 = b.row || {}; console.log('board #' + r0.no + ' ' + r0.status + ' ' + r0.date + (upsert(r0) ? '' : ' (skipped)')); return send(res, 200, { ok: true }); }
-    if (req.url === '/menu-dirty') { menu.at = 0; refreshMenu(); return send(res, 200, { ok: true }); }
+    if (req.url === '/menu-dirty') { if (b.delay !== undefined && menu.data && menu.data.cfg) menu.data.cfg.delay = Number(b.delay) || 0; menu.at = 0; refreshMenu(true); return send(res, 200, { ok: true }); }
     if (req.url === '/ack') { stopRepeat(String(b.tag || '')); return send(res, 200, { ok: true }); }
     if (req.url === '/push') {
       if (!b.subscription || !b.subscription.endpoint) return send(res, 400, { ok: false, error: 'subscription required' });
@@ -144,12 +144,13 @@ function refreshBoard() {
   })();
   return boardJob;
 }
-let menuJob = null;
-function refreshMenu() {
-  if (menuJob) return menuJob;
+let menuJob = null, menuAgain = false;
+function refreshMenu(again) {
+  if (menuJob) { if (again) menuAgain = true; return menuJob; } // 받는 중에 바뀌었다는 알림이 오면 끝난 뒤 한 번 더 받음
   menuJob = (async () => {
     try { const r = await gas({ query: '?api=menu' }); if (r && r.ok) { menu.data = r; menu.at = Date.now(); } } catch (e) { }
     menuJob = null;
+    if (menuAgain) { menuAgain = false; refreshMenu(); }
   })();
   return menuJob;
 }
