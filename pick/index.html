@@ -3,91 +3,119 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1F4D3A">
-<title>소노펫 행운 추첨 등록</title>
+<meta name="theme-color" content="#1E1915">
+<title>SONO PET Lucky Draw · 참가 등록</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="bg-mobile.jpg" as="image">
 <style>
+@font-face{font-family:'Cormorant';src:url(../fonts/cormorant.woff2) format('woff2');font-weight:300 700;font-display:swap}
+@font-face{font-family:'Cormorant';src:url(../fonts/cormorant-italic.woff2) format('woff2');font-style:italic;font-weight:400;font-display:swap}
 @font-face{font-family:'Daemyung';src:url(../fonts/daemyung-regular.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'Daemyung';src:url(../fonts/daemyung-bold.woff2) format('woff2');font-weight:700;font-display:swap}
-:root{--g:#1F4D3A;--g2:#2E6B52;--m:#D9A51E;--m2:#F3D27A;--iv:#FAF5EA;--ink:#22302A;--mut:#6C746E;--line:#E4DCC8;
-  --serif:'Daemyung','Noto Serif KR','AppleMyungjo',serif;--sans:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif}
+:root{--stone:#676057;--stone8:#857F78;--stone5:#B3AFAB;--stone2:#E1DFDD;--paper:#F6F4F0;--ink:#2A2622;--mut:#7A736B;--gold:#B08F5C;--gold2:#E8D9B8;
+  --en:'Cormorant','Times New Roman',serif;--ko:'Daemyung','Apple SD Gothic Neo','Noto Sans KR',sans-serif;--sans:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{background:var(--iv);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5}
-.top{background:var(--g);color:var(--iv);padding:26px 22px 56px;text-align:center;position:relative;overflow:hidden}
-.top .brand{font-size:12px;letter-spacing:4px;opacity:.8}
-.top h1{font-family:var(--serif);font-weight:700;font-size:28px;margin-top:8px;letter-spacing:1px}
-.top p{font-size:14px;opacity:.85;margin-top:6px}
-.top .dots span{position:absolute;border-radius:50%;background:var(--m);opacity:.9}
-.card{background:#fff;margin:-34px 16px 0;border-radius:22px;padding:22px 20px;box-shadow:0 10px 30px rgba(31,77,58,.12);position:relative}
-label.t{display:block;font-family:var(--serif);font-weight:700;font-size:16px;margin:18px 0 8px}
-label.t:first-child{margin-top:0}
-label.t small{font-family:var(--sans);font-weight:400;color:var(--mut);font-size:13px;margin-left:4px}
-input[type=text],input[type=tel]{width:100%;height:52px;border:1.5px solid var(--line);border-radius:14px;padding:0 16px;font-size:18px;font-family:var(--sans);background:var(--iv);color:var(--ink);outline:none}
-input:focus{border-color:var(--g2);background:#fff}
-.photo{display:block;width:100%;aspect-ratio:1/1;max-width:300px;margin:0 auto;border-radius:50%;border:3px dashed var(--m);background:var(--iv) center/cover no-repeat;position:relative;cursor:pointer;overflow:hidden}
-.photo .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--g);font-size:15px;gap:6px}
-.photo .ph b{font-size:44px;line-height:1}
-.photo.has{border:5px solid var(--m)}
-.photo.has .ph{display:none}
-.chg{display:none;text-align:center;margin-top:8px;font-size:14px;color:var(--g2);text-decoration:underline}
-.photo.has+.chg{display:block}
+html{background:#1E1915}
+body{min-height:100vh;color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;background:transparent}
+.bg{position:fixed;inset:0;background:url(bg-mobile.jpg) center/cover;z-index:-1}
+.bg:after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(20,16,13,.15),rgba(20,16,13,.55) 60%,rgba(20,16,13,.8))}
+.wrap{max-width:460px;margin:0 auto;padding:0 18px calc(28px + env(safe-area-inset-bottom))}
+.top{text-align:center;color:#F4EEE4;padding:46px 0 30px}
+.top .k{font-family:var(--en);font-size:13px;letter-spacing:.5em;margin-right:-.5em;color:var(--gold2)}
+.top h1{font-family:var(--ko);font-weight:400;font-size:29px;letter-spacing:.04em;margin-top:14px;line-height:1.3}
+.top .rule{width:34px;height:1px;background:var(--gold2);opacity:.7;margin:18px auto 14px}
+.top p{font-size:14px;color:rgba(244,238,228,.78)}
+.card{background:var(--paper);padding:30px 24px 26px;box-shadow:0 30px 60px rgba(0,0,0,.35);position:relative}
+.card:before{content:'';position:absolute;inset:7px;border:1px solid var(--stone2);pointer-events:none}
+.lb{display:flex;align-items:baseline;gap:10px;margin:26px 0 10px}
+.lb:first-child{margin-top:0}
+.lb .n{font-family:var(--en);font-style:italic;font-size:17px;color:var(--gold);width:18px}
+.lb b{font-family:var(--ko);font-weight:700;font-size:16px;letter-spacing:.02em}
+.lb small{font-size:13px;color:var(--mut);margin-left:auto}
+.frame{display:block;width:76%;max-width:270px;margin:4px auto 0;aspect-ratio:1/1.12;background:#2B2521;padding:4.5%;box-shadow:0 14px 26px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.06);cursor:pointer;position:relative}
+.frame .mat{width:100%;height:100%;background:#F7F5F1;padding:9%;box-shadow:inset 0 2px 5px rgba(0,0,0,.18)}
+.frame .ph{width:100%;aspect-ratio:1/1;background:#ECE8E2 center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--stone)}
+.frame .ph i{width:38px;height:38px;border:1px solid var(--stone5);border-radius:50%;position:relative}
+.frame .ph i:before,.frame .ph i:after{content:'';position:absolute;left:50%;top:50%;background:var(--stone);transform:translate(-50%,-50%)}
+.frame .ph i:before{width:14px;height:1px}.frame .ph i:after{width:1px;height:14px}
+.frame .ph span{font-size:14px}
+.frame .ph em{font-family:var(--en);font-style:normal;font-size:12px;letter-spacing:.3em;color:var(--stone8)}
+.frame.has .ph>*{display:none}
+.frame .cap{position:absolute;left:0;right:0;bottom:4%;text-align:center;font-family:var(--ko);font-size:14px;color:var(--stone);height:17%;display:flex;align-items:center;justify-content:center}
+.chg{display:none;text-align:center;margin-top:12px;font-size:14px;color:var(--stone);text-decoration:underline;text-underline-offset:3px}
+.frame.has+.chg{display:block}
 #file{position:absolute;opacity:0;width:1px;height:1px}
-.agree{display:flex;gap:10px;align-items:flex-start;margin-top:20px;padding:14px;border-radius:14px;background:var(--iv);font-size:13px;color:var(--mut);line-height:1.55}
-.agree input{width:22px;height:22px;flex:none;accent-color:var(--g);margin-top:1px}
-.agree b{color:var(--ink)}
-.btn{display:block;width:100%;height:58px;border:0;border-radius:16px;background:var(--g);color:#fff;font-size:18px;font-weight:700;margin-top:18px;font-family:var(--sans)}
-.btn:disabled{background:#9FB2A8}
-.btn.sub{background:transparent;color:var(--g);border:1.5px solid var(--g);height:50px;font-size:16px}
-.err{color:#B4442E;font-size:14px;margin-top:10px;text-align:center;min-height:20px}
-.foot{text-align:center;font-size:12px;color:var(--mut);padding:22px 20px 40px}
-#done{display:none;text-align:center}
-#done .ball{width:200px;height:200px;border-radius:50%;margin:6px auto 0;background:center/cover;border:6px solid var(--m);box-shadow:0 0 0 6px var(--m2),0 16px 30px rgba(0,0,0,.15);animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
-#done h2{font-family:var(--serif);font-size:26px;margin-top:20px;color:var(--g)}
-#done p{color:var(--mut);margin-top:6px;font-size:15px}
-#done .no{display:inline-block;margin-top:14px;padding:6px 16px;border-radius:99px;background:var(--m2);color:var(--ink);font-weight:700;font-size:15px}
-@keyframes pop{0%{transform:scale(.2)}100%{transform:scale(1)}}
-.demo{background:#FFF3C4;color:#6B5200;font-size:12px;text-align:center;padding:6px}
-.busy{position:fixed;inset:0;background:rgba(250,245,234,.85);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:15px;color:var(--g);z-index:9}
-.busy i{width:46px;height:46px;border-radius:50%;border:5px solid var(--m2);border-top-color:var(--g);animation:sp 1s linear infinite}
+input[type=text],input[type=tel]{width:100%;height:50px;border:0;border-bottom:1px solid var(--stone5);border-radius:0;padding:0 2px;font-size:19px;font-family:var(--ko);background:transparent;color:var(--ink);outline:none;-webkit-appearance:none}
+input::placeholder{color:#B9B3AC}
+input:focus{border-bottom-color:var(--ink)}
+#tail{font-family:var(--en);font-size:26px;letter-spacing:.35em;font-variant-numeric:lining-nums}
+#tail::placeholder{font-size:22px}
+.agree{display:flex;gap:12px;align-items:flex-start;margin-top:28px;padding:16px;background:#EEEBE6;font-size:13px;color:var(--mut);line-height:1.65;cursor:pointer}
+.agree input{appearance:none;-webkit-appearance:none;width:22px;height:22px;flex:none;border:1px solid var(--stone8);background:#fff;margin-top:1px;position:relative}
+.agree input:checked{background:var(--stone);border-color:var(--stone)}
+.agree input:checked:after{content:'';position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.agree b{color:var(--ink);font-weight:700}
+.btn{display:block;width:100%;height:56px;border:0;border-radius:0;background:var(--ink);color:#F6F4F0;font-size:16px;letter-spacing:.12em;margin-top:22px;font-family:var(--ko);cursor:pointer}
+.btn:disabled{background:var(--stone5);color:#F6F4F0}
+.btn.sub{background:transparent;color:var(--ink);border:1px solid var(--stone5);height:50px;font-size:15px;letter-spacing:.06em}
+.err{color:#A0432E;font-size:14px;margin-top:12px;text-align:center;min-height:20px}
+.foot{text-align:center;font-size:13px;color:rgba(244,238,228,.6);padding:26px 0 6px;letter-spacing:.02em}
+.foot .en{font-family:var(--en);letter-spacing:.4em;font-size:12px;display:block;margin-bottom:6px;color:rgba(232,217,184,.6)}
+#done{display:none;text-align:center;padding-top:34px}
+#done .frame{cursor:default;animation:rise .9s cubic-bezier(.2,.8,.2,1)}
+#done .k{font-family:var(--en);font-size:13px;letter-spacing:.45em;color:var(--gold);margin-top:26px}
+#done h2{font-family:var(--ko);font-weight:400;font-size:25px;margin-top:8px}
+#done p{color:var(--mut);margin-top:10px;font-size:14px}
+#done .no{margin:20px auto 4px;display:inline-flex;align-items:baseline;gap:12px;padding:10px 22px;border-top:1px solid var(--stone2);border-bottom:1px solid var(--stone2);font-size:13px;color:var(--mut)}
+#done .no b{font-family:var(--en);font-weight:500;font-size:30px;color:var(--ink);line-height:1;font-variant-numeric:lining-nums}
+@keyframes rise{0%{opacity:0;transform:translateY(16px) scale(.96)}100%{opacity:1;transform:none}}
+.demo{background:#3A332D;color:var(--gold2);font-size:13px;text-align:center;padding:6px;letter-spacing:.04em}
+.busy{position:fixed;inset:0;background:rgba(246,244,240,.88);display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;font-size:14px;color:var(--stone);z-index:9}
+.busy i{width:40px;height:40px;border-radius:50%;border:1px solid var(--stone2);border-top-color:var(--ink);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
+<div class="bg"></div>
 <div class="demo" id="demoBar" hidden>시험 모드 · 이 기기에만 저장됩니다</div>
+<div class="wrap">
 <div class="top">
-  <div class="dots"><span style="width:90px;height:90px;left:-30px;top:-20px;opacity:.25"></span><span style="width:40px;height:40px;right:24px;top:18px;opacity:.35"></span><span style="width:16px;height:16px;right:70px;bottom:30px;opacity:.6"></span><span style="width:120px;height:120px;right:-50px;bottom:-60px;opacity:.18"></span></div>
-  <div class="brand">SONO PET</div>
-  <h1>행운의 주인공 추첨</h1>
-  <p>우리 아이 사진을 올리면 추첨 화면에 함께 올라가요</p>
+  <div class="k">SONO PET · LUCKY DRAW</div>
+  <h1>오늘의 행운의 주인공</h1>
+  <div class="rule"></div>
+  <p>우리 아이 사진을 올리면 추첨 화면 갤러리에 걸립니다</p>
 </div>
 
 <div class="card" id="form">
-  <label class="t">반려견 사진</label>
-  <label class="photo" id="photo" for="file"><div class="ph"><b>＋</b>눌러서 사진 고르기</div></label>
+  <div class="lb"><span class="n">i</span><b>반려견 사진</b></div>
+  <label class="frame" id="photo" for="file"><div class="mat"><div class="ph" id="ph"><i></i><span>눌러서 사진 고르기</span><em>PHOTO</em></div></div><div class="cap" id="pcap"></div></label>
   <label class="chg" for="file">다른 사진으로 바꾸기</label>
   <input type="file" id="file" accept="image/*">
 
-  <label class="t" for="dog">반려견 이름</label>
+  <div class="lb"><span class="n">ii</span><b><label for="dog">반려견 이름</label></b></div>
   <input type="text" id="dog" maxlength="12" placeholder="예) 코코" autocomplete="off">
 
-  <label class="t" for="tail">휴대폰 끝 4자리 <small>당첨 확인용</small></label>
-  <input type="tel" id="tail" maxlength="4" inputmode="numeric" placeholder="1234" autocomplete="off">
+  <div class="lb"><span class="n">iii</span><b><label for="tail">휴대폰 끝 4자리</label></b><small>당첨 확인용</small></div>
+  <input type="tel" id="tail" maxlength="4" inputmode="numeric" placeholder="0000" autocomplete="off">
 
-  <label class="agree"><input type="checkbox" id="ok"><span><b>개인정보 수집·이용 동의</b><br>사진·반려견 이름·휴대폰 끝 4자리를 오늘 추첨과 당첨자 확인에만 씁니다. 추첨 화면에 사진·이름·끝번호가 보일 수 있고, 등록 내용은 7일 안에 삭제합니다.</span></label>
+  <label class="agree"><input type="checkbox" id="ok"><span><b>개인정보 수집·이용 동의</b><br>사진·반려견 이름·휴대폰 끝 4자리는 오늘 추첨과 당첨 확인에만 사용합니다. 추첨 화면에 사진·이름·끝번호가 표시될 수 있으며, 등록 내용은 7일 안에 삭제합니다.</span></label>
 
   <button class="btn" id="go" disabled>등록하기</button>
   <div class="err" id="err"></div>
 </div>
 
 <div class="card" id="done">
-  <div class="ball" id="dball"></div>
+  <div class="frame"><div class="mat"><div class="ph" id="dball"></div></div><div class="cap" id="dcap"></div></div>
+  <div class="k">WELCOME</div>
   <h2 id="dname">등록 완료</h2>
-  <p>추첨 화면에 우리 아이가 올라갔어요.<br>사회자 추첨을 기다려 주세요.</p>
+  <p>추첨 화면 갤러리에 사진이 걸렸습니다.<br>사회자 추첨을 기다려 주세요.</p>
   <div class="no" id="dno"></div>
   <button class="btn sub" id="again">한 마리 더 등록하기</button>
 </div>
 
-<div class="foot">소노펫 비발디파크 · 문의는 현장 직원에게</div>
-<div class="busy" id="busy"><i></i><span>올리는 중…</span></div>
+<div class="foot"><span class="en">SONO PET CLUB &amp; RESORT</span>문의는 현장 직원에게 해 주세요</div>
+</div>
+<div class="busy" id="busy"><i></i><span>사진을 올리는 중입니다</span></div>
 
 <script src="config.js"></script>
 <script src="api.js"></script>
@@ -100,6 +128,7 @@ function check() {
   $('go').disabled = !(PHOTO && $('dog').value.trim() && /^\d{4}$/.test($('tail').value) && $('ok').checked);
 }
 ['dog', 'tail'].forEach(function (id) { $(id).addEventListener('input', check); });
+$('dog').addEventListener('input', function () { if (PHOTO) $('pcap').textContent = this.value.trim(); });
 $('tail').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); check(); });
 $('ok').addEventListener('change', check);
 
@@ -115,11 +144,11 @@ $('file').addEventListener('change', function () {
     x.fillStyle = '#fff'; x.fillRect(0, 0, out, out);
     x.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, out, out);
     PHOTO = c.toDataURL('image/jpeg', .82);
-    $('photo').style.backgroundImage = 'url(' + PHOTO + ')';
-    $('photo').classList.add('has');
+    $('ph').style.backgroundImage = 'url(' + PHOTO + ')';
+    $('photo').classList.add('has'); $('pcap').textContent = $('dog').value.trim();
     URL.revokeObjectURL(url); check();
   };
-  img.onerror = function () { $('err').textContent = '이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'; };
+  img.onerror = function () { $('err').textContent = '이 사진은 열 수 없습니다. 다른 사진을 골라 주세요.'; };
   img.src = url;
 });
 
@@ -131,19 +160,19 @@ $('go').addEventListener('click', function () {
     $('busy').style.display = 'none';
     if (!r || !r.ok) throw new Error((r && r.err) || '등록 실패');
     $('form').style.display = 'none'; $('done').style.display = 'block';
-    $('dball').style.backgroundImage = 'url(' + PHOTO + ')';
+    $('dball').style.backgroundImage = 'url(' + PHOTO + ')'; $('dcap').textContent = dog;
     $('dname').textContent = dog + ' 등록 완료';
-    $('dno').textContent = r.dup ? '이미 등록된 아이예요' : '추첨 번호 ' + r.no + '번';
+    $('dno').innerHTML = r.dup ? '이미 등록된 아이입니다' : '추첨 번호 <b>' + r.no + '</b>';
     window.scrollTo(0, 0);
   }).catch(function (e) {
     $('busy').style.display = 'none';
-    $('err').textContent = (e && e.message && !/fetch/i.test(e.message)) ? e.message : '연결이 불안정해요. 잠시 후 다시 눌러 주세요.';
+    $('err').textContent = (e && e.message && !/fetch/i.test(e.message)) ? e.message : '연결이 불안정합니다. 잠시 후 다시 눌러 주세요.';
   });
 });
 
 $('again').addEventListener('click', function () {
   PHOTO = ''; $('dog').value = '';
-  $('photo').classList.remove('has'); $('photo').style.backgroundImage = '';
+  $('photo').classList.remove('has'); $('ph').style.backgroundImage = ''; $('pcap').textContent = '';
   $('file').value = '';
   $('done').style.display = 'none'; $('form').style.display = 'block'; check();
 });

@@ -31,9 +31,11 @@ function demoApi(b) {
       return { ok: true, no: d.seq, count: live.length + 1 };
     case 'list':
       return { ids: live.map(function (r) { return r.id; }),
-               wins: live.filter(function (r) { return r.win; }).map(function (r) { return [r.id, r.win]; }),
+               wins: live.filter(function (r) { return r.win; }).map(function (r) { return [r.id, r.win, r.host || '', r.prize || '']; }),
                items: live.filter(function (r) { return r.id > (b.after || 0); }).map(function (r) { return { id: r.id, dog: r.dog, tail: r.tail, img: r.img, win: r.win }; }) };
-    case 'win': d.rows.forEach(function (r) { if (r.id === b.id) r.win = b.round || 1; }); dSave(d); return { ok: true };
+    case 'win': d.rows.forEach(function (r) { if (r.id === b.id) { r.win = b.round || 1; r.host = b.host || ''; r.prize = b.prize || ''; } }); dSave(d); return { ok: true };
+    case 'cfg': return d.cfg || { hosts: [], host: '', prize: '' };
+    case 'cfgSet': d.cfg = { hosts: (b.hosts || []).slice(0, 20), host: b.host || '', prize: b.prize || '' }; dSave(d); return { ok: true };
     case 'hide': d.rows.forEach(function (r) { if (r.id === b.id) r.st = 'del'; }); dSave(d); return { ok: true };
     case 'purge': var n = 0; d.rows.forEach(function (r) { if (r.ev === ev && r.st === 'ok') { r.st = 'del'; n++; } }); d.rows = d.rows.filter(function (r) { return r.st === 'ok'; }); dSave(d); return { ok: true, n: n };
   }
