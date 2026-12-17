@@ -554,6 +554,7 @@ function reveal(w, no, r) {
   var H = innerHeight, fw = H * .5, fh = fw * 1.04, fx = innerWidth * .36 - fw / 2, fy = H * .43 - fh / 2;
   var fr = $('rvFr'); fr.style.left = fx + 'px'; fr.style.top = fy + 'px'; fr.style.width = fw + 'px'; fr.style.height = fh + 'px'; fr.style.setProperty('--fp', (fw * .04) + 'px');
   var lp = $('rvLamp'); lp.style.left = (fx + fw / 2 - H * .35) + 'px'; lp.style.top = (fy - H * .22) + 'px';
+  var sy = $('rvSy'); sy.style.left = (fx + fw - H * .055) + 'px'; sy.style.top = (fy + fh - H * .12) + 'px';
   $('rvImg').style.backgroundImage = 'url("' + w.img + '")';
   $('rName').textContent = w.dog; $('rOwner').textContent = w.owner; $('rNo').textContent = 'NO. ' + ('0' + no).slice(-2);
   $('rPrize').textContent = CFG.prize; $('rPz').classList.toggle('none', !CFG.prize);
@@ -581,7 +582,7 @@ function dust() {
   DUST = []; for (var i = 0; i < 150; i++) DUST.push(mk(true));
   if (!dRun) { dRun = true; requestAnimationFrame(dFrame); }
 }
-function mk(init) { var big = Math.random() < .12; return { x: Math.random() * innerWidth, y: init ? Math.random() * innerHeight : innerHeight + 20, r: big ? 6 + Math.random() * 14 : .6 + Math.random() * 1.8, vy: -(8 + Math.random() * 26), vx: (Math.random() - .5) * 8, a: 0, ta: big ? .07 + Math.random() * .09 : .3 + Math.random() * .5, ph: Math.random() * 6, big: big }; }
+function mk(init) { var big = Math.random() < .12, star = Math.random() < .22; return { star: star, rot: Math.random() * 6, vr: (Math.random() - .5) * 2, sz: 1.2 + Math.random() * 1.6, x: Math.random() * innerWidth, y: init ? Math.random() * innerHeight : innerHeight + 20, r: big ? 6 + Math.random() * 14 : .6 + Math.random() * 1.8, vy: -(8 + Math.random() * 26), vx: (Math.random() - .5) * 8, a: 0, ta: big ? .07 + Math.random() * .09 : .3 + Math.random() * .5, ph: Math.random() * 6, big: big }; }
 function dFrame(now) {
   var dt = Math.min(.05, (now - (dLast || now)) / 1000); dLast = now;
   dx.clearRect(0, 0, innerWidth, innerHeight);
@@ -589,6 +590,7 @@ function dFrame(now) {
   DUST.forEach(function (p, i) {
     p.y += p.vy * dt; p.x += p.vx * dt + Math.sin(now / 900 + p.ph) * .15; p.a += (p.ta - p.a) * dt * .8;
     dx.globalAlpha = p.a * (p.big ? 1 : .6 + .4 * Math.sin(now / 300 + p.ph));
+    if (p.star && starImg.complete) { p.rot += p.vr * dt; var s2 = innerHeight * .012 * p.sz; dx.globalAlpha = Math.min(1, p.a * 2.2); dx.save(); dx.translate(p.x, p.y); dx.rotate(p.rot); dx.drawImage(starImg, -s2, -s2, s2 * 2, s2 * 2); dx.restore(); if (p.y < -30) DUST[i] = mk(false); return; }
     if (p.big) { var g = dx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r); g.addColorStop(0, 'rgba(232,217,184,.9)'); g.addColorStop(1, 'rgba(232,217,184,0)'); dx.fillStyle = g; } else dx.fillStyle = '#F3E6C8';
     dx.beginPath(); dx.arc(p.x, p.y, p.r, 0, 7); dx.fill();
     if (p.y < -30) DUST[i] = mk(false);
