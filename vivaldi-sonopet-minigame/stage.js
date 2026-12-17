@@ -2,7 +2,7 @@
 var EV = evParam(), PIN = sessionStorage.getItem('pickPin') || '';
 var $ = function (id) { return document.getElementById(id); };
 var ENT = {}, ORDER = [], MAXSEQ = 0, BUSY = false, WINS = [];
-var CFG = { hosts: [], host: '', prize: '' };
+var CFG = { hosts: [], host: '', prize: '', items: DEFAULT_ITEMS.slice() };
 var GAME = localStorage.getItem('pickGame') || 'spot', SOUND = localStorage.getItem('pickSnd') !== 'off';
 var DPR = Math.min(window.devicePixelRatio || 1, 2);
 var GAMES = [
@@ -105,7 +105,7 @@ function makeFrame(e) {
 
 /* ---------- 데이터 ---------- */
 function addEntry(it, fresh) {
-  var e = { id: it.id, dog: it.dog, tail: it.tail, img: it.img, win: it.win || 0, im: new Image() };
+  var e = { id: it.id, dog: it.dog, owner: it.owner || '', img: it.img, win: it.win || 0, im: new Image() };
   e.im.src = it.img;
   e.el = makeFrame(e); if (e.win) e.el.classList.add('won'); if (fresh) e.el.classList.add('new');
   $('wall').appendChild(e.el);
@@ -130,13 +130,26 @@ function poll() {
 }
 
 /* ---------- 사회자·상품 설정 (서버에 저장, 여러 기기 공용) ---------- */
-function loadCfg() { return pickApi('cfg', { pin: PIN }).then(function (c) { CFG = { hosts: c.hosts || [], host: c.host || '', prize: c.prize || '' }; showCfg(); }).catch(function () {}); }
-function saveCfg() { showCfg(); return pickApi('cfgSet', { pin: PIN, hosts: CFG.hosts, host: CFG.host, prize: CFG.prize }).catch(function (e) { alert('설정 저장 실패: ' + e.message); }); }
+function loadCfg() { return pickApi('cfg', { pin: PIN }).then(function (c) { CFG = { hosts: c.hosts || [], host: c.host || '', prize: c.prize || '', items: c.items || DEFAULT_ITEMS.slice() }; showCfg(); }).catch(function () {}); }
+function saveCfg() { showCfg(); return pickApi('cfgSet', { pin: PIN, hosts: CFG.hosts, host: CFG.host, prize: CFG.prize, items: CFG.items }).catch(function (e) { alert('설정 저장 실패: ' + e.message); }); }
 function showCfg() {
   $('hostLine').innerHTML = CFG.host ? '진행<b>' + esc(CFG.host) + ' 매니저</b>' : '';
   $('hosts').innerHTML = CFG.hosts.length ? CFG.hosts.map(function (h) { return '<div class="h' + (h === CFG.host ? ' on' : '') + '" data-h="' + esc(h) + '">' + esc(h) + '<i data-x="' + esc(h) + '">×</i></div>'; }).join('') : '<div class="none">사회자를 추가해 주세요</div>';
-  $('prize').value = CFG.prize;
+  $('prizeLine').innerHTML = CFG.prize ? '상품<b>' + esc(CFG.prize) + '</b>' : '';
+  var etc = CFG.prize && CFG.items.indexOf(CFG.prize) < 0;
+  $('items').innerHTML = CFG.items.map(function (t) { return '<div class="t' + (t === CFG.prize ? ' on' : '') + '" data-t="' + esc(t) + '">' + esc(t) + '<i data-x="' + esc(t) + '">×</i></div>'; }).join('')
+    + (etc ? '<div class="t on" data-t="' + esc(CFG.prize) + '">기타 · ' + esc(CFG.prize) + '</div>' : '');
+  if (etc) $('prize').value = CFG.prize;
 }
+$('items').addEventListener('click', function (ev) {
+  var x = ev.target.getAttribute('data-x');
+  if (x) { if (!confirm(x + ' 을(를) 상품 목록에서 뺄까요?')) return; CFG.items = CFG.items.filter(function (t) { return t !== x; }); if (CFG.prize === x) CFG.prize = ''; return saveCfg(); }
+  var t = ev.target.closest('.t'); if (!t) return;
+  var v = t.getAttribute('data-t'); CFG.prize = CFG.prize === v ? '' : v; if (!CFG.prize) $('prize').value = ''; saveCfg();
+});
+function addItem() { var v = $('itemNew').value.trim(); if (!v) return; if (CFG.items.indexOf(v) < 0) CFG.items.push(v); $('itemNew').value = ''; saveCfg(); }
+$('itemAdd').onclick = addItem;
+$('itemNew').addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') addItem(); });
 $('hosts').addEventListener('click', function (ev) {
   var x = ev.target.getAttribute('data-x');
   if (x) { if (!confirm(x + ' 매니저를 목록에서 뺄까요?')) return; CFG.hosts = CFG.hosts.filter(function (h) { return h !== x; }); if (CFG.host === x) CFG.host = ''; return saveCfg(); }
@@ -147,7 +160,7 @@ function addHost() { var v = $('hostNew').value.trim().replace(/\s*매니저$/, 
 $('hostAdd').onclick = addHost;
 $('hostNew').addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') addHost(); });
 $('prize').addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') $('prizeSave').onclick(); });
-$('prizeSave').onclick = function () { CFG.prize = $('prize').value.trim(); saveCfg(); this.textContent = '저장됨'; var b = this; setTimeout(function () { b.textContent = '저장'; }, 1200); };
+$('prizeSave').onclick = function () { var v = $('prize').value.trim(); if (!v) return; CFG.prize = v; saveCfg(); this.textContent = '지정됨'; var b = this; setTimeout(function () { b.textContent = '기타로 지정'; }, 1200); };
 
 /* ---------- 추첨 흐름 ---------- */
 function pool() { var re = $('optRe').checked; return ORDER.map(function (id) { return ENT[id]; }).filter(function (e) { return re || !e.win; }); }
@@ -399,9 +412,9 @@ function reveal(w, no, r) {
   var fr = $('rvFr'); fr.style.left = fx + 'px'; fr.style.top = fy + 'px'; fr.style.width = fw + 'px'; fr.style.height = fh + 'px'; fr.style.setProperty('--fp', (fw * .04) + 'px');
   var lp = $('rvLamp'); lp.style.left = (fx + fw / 2 - H * .35) + 'px'; lp.style.top = (fy - H * .22) + 'px';
   $('rvImg').style.backgroundImage = 'url("' + w.img + '")';
-  $('rName').textContent = w.dog; $('rTail').textContent = w.tail; $('rNo').textContent = 'NO. ' + ('0' + no).slice(-2);
-  var ft = ''; if (CFG.prize) ft += '<div>상품<b>' + esc(CFG.prize) + '</b></div>'; if (CFG.host) ft += '<div>진행<b>' + esc(CFG.host) + ' 매니저</b></div>';
-  $('rFt').innerHTML = ft;
+  $('rName').textContent = w.dog; $('rOwner').textContent = w.owner; $('rNo').textContent = 'NO. ' + ('0' + no).slice(-2);
+  $('rPrize').textContent = CFG.prize; $('rPz').classList.toggle('none', !CFG.prize);
+  $('rFt').innerHTML = CFG.host ? '<div>진행<b>' + esc(CFG.host) + ' 매니저</b></div>' : '';
   var rv = $('rv'); rv.classList.remove('show'); rv.classList.add('on');
   if (!r) r = { left: fx + fw / 2 - 20, top: fy + fh / 2 - 20, width: 40, height: 40 };
   fr.animate([{ transform: 'translate(' + (r.left - fx) + 'px,' + (r.top - fy) + 'px) scale(' + (r.width / fw) + ',' + (r.height / fh) + ')', transformOrigin: '0 0', opacity: .6 }, { transform: 'none', transformOrigin: '0 0', opacity: 1 }], { duration: 1400, easing: 'cubic-bezier(.2,.8,.15,1)' });
@@ -445,9 +458,9 @@ function dFrame(now) {
 function admOpen() {
   closeMenu(); showCfg(); renderGames();
   $('admInfo').textContent = ORDER.length + '마리 · 행사 코드 ' + EV;
-  $('admList').innerHTML = ORDER.slice().reverse().map(function (id) { var e = ENT[id]; return '<div class="it"><i style="background-image:url(\'' + e.img + '\')"></i><span>' + id + '. ' + esc(e.dog) + ' · 끝번호 ' + e.tail + (e.win ? '<em>WINNER ' + e.win + '</em>' : '') + '</span><button data-del="' + id + '">삭제</button></div>'; }).join('') || '<div class="it"><span>아직 참가한 아이가 없어요</span></div>';
+  $('admList').innerHTML = ORDER.slice().reverse().map(function (id) { var e = ENT[id]; return '<div class="it"><i style="background-image:url(\'' + e.img + '\')"></i><span>' + id + '. ' + esc(e.dog) + ' · 보호자 ' + esc(e.owner) + (e.win ? '<em>WINNER ' + e.win + '</em>' : '') + '</span><button data-del="' + id + '">삭제</button></div>'; }).join('') || '<div class="it"><span>아직 참가한 아이가 없어요</span></div>';
   var ws = WINS.slice().sort(function (a, b) { return a[1] - b[1]; });
-  $('winList').innerHTML = ws.map(function (x) { var e = ENT[x[0]]; return '<div class="it"><span><em>NO. ' + x[1] + '</em> ' + (e ? esc(e.dog) + ' · 끝번호 ' + e.tail : '삭제된 참가자') + (x[3] ? ' · ' + esc(x[3]) : '') + (x[2] ? ' · 진행 ' + esc(x[2]) : '') + '</span></div>'; }).join('') || '<div class="it"><span>아직 당첨자가 없어요</span></div>';
+  $('winList').innerHTML = ws.map(function (x) { var e = ENT[x[0]]; return '<div class="it"><span><em>NO. ' + x[1] + '</em> ' + (e ? esc(e.dog) + ' · 보호자 ' + esc(e.owner) : '삭제된 참가자') + (x[3] ? ' · ' + esc(x[3]) : '') + (x[2] ? ' · 진행 ' + esc(x[2]) : '') + '</span></div>'; }).join('') || '<div class="it"><span>아직 당첨자가 없어요</span></div>';
   $('mAdm').classList.add('on');
 }
 function renderGames() { $('games').innerHTML = GAMES.map(function (g) { return '<div class="g' + (g.id === GAME ? ' on' : '') + '" data-g="' + g.id + '">' + g.name + '</div>'; }).join(''); }
@@ -506,6 +519,7 @@ document.addEventListener('mousemove', showCtl); document.addEventListener('touc
 addEventListener('resize', place);
 
 /* ---------- 시험용 참가자 (?demo=1&seed=24): 공개 강아지 사진 API, 실패 시 그림 ---------- */
+var OWNERS = ['김민지', '이서준', '박지은', '최도윤', '정하린', '강예준', '조수아', '윤시우', '장유나', '임지호', '한소율', '오현우', '서지아', '신우진', '권나연', '황민재', '안채원', '송태윤', '전다은', '홍준서', '유하은', '고은찬', '문서연', '양지훈', '손예린', '배건우', '백수빈', '허재원', '노윤아', '남도현'];
 var NAMES = ['코코', '보리', '두부', '몽이', '콩이', '초코', '루이', '하루', '별이', '모카', '쿠키', '라떼', '봄이', '호두', '구름', '밤이', '뭉치', '탄이', '감자', '망고', '치즈', '마루', '설기', '단추', '보송', '똘이', '나비', '도치', '해피', '사랑'];
 function fakeDog(i) {
   var c = document.createElement('canvas'); c.width = c.height = 320; var x = c.getContext('2d');
@@ -520,8 +534,8 @@ function fakeDog(i) {
 function seedDemo(n) {
   var d = dLoad(); if (d.rows.some(function (r) { return r.ev === EV; })) return Promise.resolve();
   return fetch('https://dog.ceo/api/breeds/image/random/' + Math.min(50, n)).then(function (r) { return r.json(); }).then(function (j) { return j.message || []; }).catch(function () { return []; }).then(function (urls) {
-    for (var i = 0; i < n; i++) d.rows.push({ id: ++d.seq, ev: EV, dog: NAMES[i % NAMES.length] + (i >= NAMES.length ? Math.floor(i / NAMES.length) + 1 : ''), tail: String(1000 + Math.floor(Math.random() * 9000)), img: urls[i % (urls.length || 1)] || fakeDog(i), st: 'ok', win: 0 });
-    if (!d.cfg) d.cfg = { hosts: ['김소노', '박펫'], host: '김소노', prize: '' };
+    for (var i = 0; i < n; i++) d.rows.push({ id: ++d.seq, ev: EV, dog: NAMES[i % NAMES.length] + (i >= NAMES.length ? Math.floor(i / NAMES.length) + 1 : ''), owner: OWNERS[i % OWNERS.length], img: urls[i % (urls.length || 1)] || fakeDog(i), st: 'ok', win: 0 });
+    if (!d.cfg) d.cfg = { hosts: ['김소노', '박펫'], host: '김소노', prize: '소냐르 인형 옐로우', items: DEFAULT_ITEMS.slice() };
     dSave(d);
   });
 }

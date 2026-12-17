@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>비발디파크 소노펫 미니게임 · 추첨</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="bg-wall.jpg" as="image">
+<link rel="stylesheet" href="stage.css?v=5">
+</head>
+<body>
+<!-- 기본 장면: 갤러리 벽 -->
+<div id="bg"></div>
+<div id="wall"></div>
+<div id="shade"></div>
+<div id="spot"></div>
+
+<div id="qrc">
+  <div class="k">ENTRY</div>
+  <h2>참가 등록</h2>
+  <canvas id="qr"></canvas>
+  <p>QR을 비추고<br>우리 아이 사진을 올려 주세요</p>
+</div>
+
+<div id="toast"></div>
+<div id="ttl">
+  <div class="k">VIVALDI PARK · SONO PET</div>
+  <h1>오늘의 행운의 주인공</h1>
+  <div class="n"><b id="cnt">0</b><span>PARTICIPANTS</span></div>
+  <div class="host" id="hostLine"></div>
+  <div class="pz" id="prizeLine"></div>
+</div>
+
+<!-- 추첨 중 위쪽 안내 -->
+<div id="hud"><div class="g" id="hudGame"></div><div class="p" id="hudPrize"></div></div>
+<div id="cap"></div>
+
+<!-- 게임 2: 릴 -->
+<div id="reel" class="scene"><div id="strip"></div><div class="win"></div><div class="mk t"></div><div class="mk b"></div><div class="fade"></div></div>
+
+<!-- 게임 3: 카드 -->
+<div id="cards" class="scene"><div class="sbg"></div><div id="deck"></div></div>
+
+<!-- 게임 4: 추첨기 -->
+<div id="globe" class="scene"><div class="sbg"></div><canvas id="gcv"></canvas><div id="gGlass"></div></div>
+
+<!-- 발표 -->
+<div id="rv"><div id="rvBg"></div><div id="rvLamp"></div><canvas id="dust"></canvas>
+  <div id="rvFr" class="fr"><div class="pl"><i></i></div><div class="mt"><i id="rvImg"></i></div></div>
+  <div id="rvTx">
+    <div class="r-no" id="rNo">NO. 01</div>
+    <div class="r-cg">Congratulations<em>you are today’s lucky one</em></div>
+    <div class="r-ln"></div>
+    <div class="r-nm"><small>오늘의 행운의 주인공</small><span id="rName"></span></div>
+    <div class="r-ow">보호자<b id="rOwner"></b>님</div>
+    <div class="r-pz" id="rPz"><small>PRIZE</small><b id="rPrize"></b></div>
+    <div class="r-ft" id="rFt"></div>
+  </div>
+</div>
+
+<!-- 조작 -->
+<div id="ctl" class="hide">
+  <button class="main" id="bDraw">추첨하기</button>
+  <button id="bGame">게임 · 스포트라이트</button>
+  <button id="bAdm">관리</button>
+  <button id="bFs">전체화면</button>
+  <button id="bSnd">소리 켬</button>
+</div>
+<div id="gmenu"></div>
+
+<div class="modal" id="mPin"><div class="box" id="pinbox"><h3>STAFF ONLY</h3><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="PIN"><div class="msg" id="pinMsg"></div><button class="dk" id="pinGo" style="width:100%">열기</button></div></div>
+
+<div class="modal" id="mAdm"><div class="box wide">
+  <h3>MANAGE</h3>
+  <div class="cols">
+    <div class="col">
+      <div class="lb">사회자</div>
+      <div class="hosts" id="hosts"></div>
+      <div class="row"><input id="hostNew" placeholder="이름 (예: 김소노)" maxlength="10"><button id="hostAdd">추가</button></div>
+      <div class="lb">이번 추첨 상품 <small>누르면 선택 · 다시 누르면 해제</small></div>
+      <div class="items" id="items"></div>
+      <div class="row"><input id="prize" placeholder="기타 협찬품 (예: 펫 스파 이용권)" maxlength="24"><button id="prizeSave">기타로 지정</button></div>
+      <div class="row sub"><input id="itemNew" placeholder="상품 목록에 새 품목 추가" maxlength="24"><button id="itemAdd">목록에 추가</button></div>
+      <div class="lb">게임</div>
+      <div class="games" id="games"></div>
+      <div class="lb">설정</div>
+      <label class="ck"><input type="checkbox" id="optRe"> 이미 당첨된 아이도 다시 추첨에 넣기</label>
+    </div>
+    <div class="col">
+      <div class="lb">참가 목록 <small id="admInfo"></small></div>
+      <div class="list" id="admList"></div>
+      <div class="lb">당첨 기록</div>
+      <div class="list short" id="winList"></div>
+    </div>
+  </div>
+  <div class="row foot"><button class="red" id="bPurge">이 행사 등록 모두 삭제</button><button class="dk" id="admClose">닫기</button></div>
+</div></div>
+
+<script src="qrcode.js"></script>
+<script src="config.js?v=5"></script>
+<script src="api.js?v=5"></script>
+<script src="stage.js?v=5"></script>
+</body>
+</html>

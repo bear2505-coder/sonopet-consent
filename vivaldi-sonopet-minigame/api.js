@@ -12,8 +12,11 @@ function pickApi(api, body) {
     .then(function (r) { if (r && r.err) throw new Error(r.err); return r; });
 }
 
+var DEFAULT_ITEMS = ['소냐르 키링 옐로우', '소냐르 키링 레인보우', '소냐르 키링 바둑이', '소냐르 인형 옐로우', '소냐르 인형 레인보우',
+  '소냐르 타월', '소냐르 힐링쿠션', '소냐르 텀블러', '소냐르 우산', '소냐르 워킹백'];
+
 /* ---- 시험 모드 ---- */
-var DKEY = 'sonopet_pick_demo_v1';
+var DKEY = 'sonopet_pick_demo_v2';
 function dLoad() { try { return JSON.parse(localStorage.getItem(DKEY)) || { seq: 0, rows: [] }; } catch (e) { return { seq: 0, rows: [] }; } }
 function dSave(d) { localStorage.setItem(DKEY, JSON.stringify(d)); }
 function demoApi(b) {
@@ -24,18 +27,18 @@ function demoApi(b) {
     case 'count': return { n: live.length };
     case 'check': return { ok: true };
     case 'register':
-      var dup = live.filter(function (r) { return r.dog === b.dog && r.tail === b.tail; })[0];
+      var dup = live.filter(function (r) { return r.dog === b.dog && r.owner === b.owner; })[0];
       if (dup) return { ok: true, no: dup.id, dup: true };
-      d.seq++; d.rows.push({ id: d.seq, ev: ev, dog: b.dog, tail: b.tail, img: b.photo, st: 'ok', win: 0 });
+      d.seq++; d.rows.push({ id: d.seq, ev: ev, dog: b.dog, owner: b.owner, img: b.photo, st: 'ok', win: 0 });
       try { dSave(d); } catch (e) { throw new Error('시험 모드 저장 공간이 찼습니다'); }
       return { ok: true, no: d.seq, count: live.length + 1 };
     case 'list':
       return { ids: live.map(function (r) { return r.id; }),
                wins: live.filter(function (r) { return r.win; }).map(function (r) { return [r.id, r.win, r.host || '', r.prize || '']; }),
-               items: live.filter(function (r) { return r.id > (b.after || 0); }).map(function (r) { return { id: r.id, dog: r.dog, tail: r.tail, img: r.img, win: r.win }; }) };
+               items: live.filter(function (r) { return r.id > (b.after || 0); }).map(function (r) { return { id: r.id, dog: r.dog, owner: r.owner, img: r.img, win: r.win }; }) };
     case 'win': d.rows.forEach(function (r) { if (r.id === b.id) { r.win = b.round || 1; r.host = b.host || ''; r.prize = b.prize || ''; } }); dSave(d); return { ok: true };
-    case 'cfg': return d.cfg || { hosts: [], host: '', prize: '' };
-    case 'cfgSet': d.cfg = { hosts: (b.hosts || []).slice(0, 20), host: b.host || '', prize: b.prize || '' }; dSave(d); return { ok: true };
+    case 'cfg': var c = d.cfg || { hosts: [], host: '', prize: '' }; if (!c.items) c.items = DEFAULT_ITEMS.slice(); return c;
+    case 'cfgSet': d.cfg = { hosts: (b.hosts || []).slice(0, 20), host: b.host || '', prize: b.prize || '', items: b.items ? b.items.slice(0, 40) : (d.cfg && d.cfg.items) }; dSave(d); return { ok: true };
     case 'hide': d.rows.forEach(function (r) { if (r.id === b.id) r.st = 'del'; }); dSave(d); return { ok: true };
     case 'purge': var n = 0; d.rows.forEach(function (r) { if (r.ev === ev && r.st === 'ok') { r.st = 'del'; n++; } }); d.rows = d.rows.filter(function (r) { return r.st === 'ok'; }); dSave(d); return { ok: true, n: n };
   }
