@@ -119,6 +119,29 @@ body.drawing #cap{opacity:1}
 #pcv{position:absolute;inset:0;width:100%;height:100%}
 body[data-g=pin] #hud{left:72%;right:3%;top:auto;bottom:56%;text-align:left}
 body[data-g=pin] #cap{left:72%;right:3%;bottom:38%;line-height:2.2;text-align:left;font-size:2.4vh;color:#F3E8CF}
+/* 빠칭코 */
+#slotb .sbg{background-image:url(bg-wall.jpg);filter:brightness(.4) saturate(.8) blur(4px);transform:scale(1.04)}
+#cab{position:absolute;left:50%;top:51%;transform:translate(-50%,-50%);padding:4vh 4vh 3.2vh;border-radius:3vh;background:linear-gradient(160deg,#F6EFE2,#E6DAC4);box-shadow:0 0 0 .5vh #C9A66A,0 0 0 1vh #3A2C20,0 4vh 8vh rgba(0,0,0,.6),inset 0 .3vh 0 rgba(255,255,255,.8)}
+#cab .bulbs{position:absolute;inset:1.3vh;pointer-events:none}
+#cab .bulbs i{position:absolute;width:1.3vh;height:1.3vh;margin:-.65vh;border-radius:50%;background:#FFE29A;box-shadow:0 0 .8vh #FFC94D,0 0 2vh rgba(255,201,77,.6);opacity:.35;transition:opacity .12s}
+#cab .bulbs i.on{opacity:1}
+#cab .mq{display:flex;align-items:center;justify-content:center;gap:2vh;margin:.4vh 0 2.4vh}
+#cab .mq span{font-family:var(--en);font-weight:600;font-size:5.4vh;letter-spacing:.32em;margin-right:-.32em;color:#3A2E1F;line-height:1}
+#cab .mq .st{width:4.4vh;height:4.4vh;background:url(star-y.png) center/contain no-repeat}
+#cab .reels{position:relative;display:flex;gap:1.6vh;padding:1.4vh;background:#2B231C;border-radius:1.4vh;box-shadow:inset 0 .6vh 1.6vh rgba(0,0,0,.6)}
+#cab .rl{position:relative;width:23vh;height:27vh;overflow:hidden;border-radius:.8vh;background:#F1EEE7}
+#cab .rl:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(43,35,28,.85),rgba(43,35,28,0) 11%,rgba(43,35,28,0) 89%,rgba(43,35,28,.85)),linear-gradient(90deg,rgba(0,0,0,.18),rgba(255,255,255,.1) 40%,rgba(0,0,0,.18))}
+#cab .sp{position:absolute;left:0;right:0;top:0;will-change:transform}
+#cab .cl{height:25.3vh;padding:1.6vh 1.8vh 0;display:flex;flex-direction:column;align-items:center}
+#cab .cl i{display:block;width:100%;aspect-ratio:1;background:center/cover #ddd;border-radius:.6vh;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+#cab .cl b{font-family:var(--ko);font-weight:700;font-size:2.2vh;color:#3B3631;margin-top:.9vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#cab .line{position:absolute;left:.4vh;right:.4vh;top:50%;height:2px;margin-top:-1px;background:rgba(242,197,92,.0);pointer-events:none}
+#cab .rl.hit{box-shadow:0 0 0 .4vh #F2C55C,0 0 3vh rgba(242,197,92,.8)}
+#cab .ft{text-align:center;font-family:var(--en);font-weight:500;font-size:1.6vh;letter-spacing:.5em;color:#8C7B66;margin-top:2.2vh}
+#cab .sy{position:absolute;right:-3vh;bottom:-1.2vh;width:9vh;height:12.4vh;background:url(sonyar.png) center bottom/contain no-repeat;filter:drop-shadow(0 .6vh .8vh rgba(0,0,0,.4))}
+body[data-g=slot] #cap{bottom:4vh}
+body[data-g=slot] #hud{top:2.4vh}
+body.reach #cab .bulbs i{transition:none}
 /* 발표 */
 #rv{position:fixed;inset:0;z-index:20;display:none}
 #rv.on{display:block}

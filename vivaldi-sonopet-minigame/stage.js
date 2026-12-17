@@ -10,6 +10,7 @@ var GAMES = [
   { id: 'reel', name: '필름 릴', en: 'THE REEL', desc: '액자가 빠르게 지나가다 천천히 멈춰요' },
   { id: 'cards', name: '카드 셔플', en: 'THE CARDS', desc: '후보 카드를 섞은 뒤 한 장을 뒤집어요' },
   { id: 'globe', name: '추첨기', en: 'THE GLOBE', desc: '유리 추첨기에서 공 하나가 올라와요' },
+  { id: 'slot', name: '빠칭코', en: 'THE JACKPOT', desc: '릴 3개가 돌다가 같은 아이로 맞춰져요' },
   { id: 'pin', name: '핀볼', en: 'THE PINBALL', desc: '황동 핀 사이로 공이 굴러 행운의 칸에 들어가요' },
   { id: 'random', name: '매번 다르게', en: '', desc: '추첨할 때마다 게임이 바뀌어요' }
 ];
@@ -167,11 +168,11 @@ function draw() {
   if (!list.length) { flash(ORDER.length ? '추첨할 아이가 남지 않았어요 · 관리에서 설정 확인' : '아직 참가한 아이가 없어요'); return; }
   BUSY = true; ac(); closeMenu();
   var w = list[rnd(list.length)], no = nextNo();
-  var g = GAME === 'random' ? GAMES[rnd(5)].id : GAME, G = gameOf(g);
+  var g = GAME === 'random' ? GAMES[rnd(6)].id : GAME, G = gameOf(g);
   $('hudGame').textContent = 'NO. ' + ('0' + no).slice(-2) + '  ·  ' + G.en;
   $('hudPrize').textContent = CFG.prize;
   document.body.classList.add('drawing'); document.body.setAttribute('data-g', g); cap('');
-  var run = { spot: spotRun, reel: reelRun, cards: cardRun, globe: globeRun, pin: pinRun }[g];
+  var run = { spot: spotRun, reel: reelRun, cards: cardRun, globe: globeRun, pin: pinRun, slot: slotRun }[g];
   run(list, w).then(function (rect) { reveal(w, no, rect); }).catch(function (e) { console.error(e); reveal(w, no, null); });
 }
 function flash(s) { cap(s); document.body.classList.add('drawing'); $('hud').style.visibility = 'hidden'; setTimeout(function () { document.body.classList.remove('drawing'); $('hud').style.visibility = ''; }, 2600); }
@@ -548,6 +549,63 @@ function pinRun(list, w) {
   });
 }
 
+
+/* 게임 7. 빠칭코(잭팟): 릴 3개, 셋 다 당첨견에 멈춤 */
+var BULB = null;
+function bulbs(mode) {
+  var box = $('bulbs');
+  if (!box.children.length) {
+    var W = box.clientWidth, H = box.clientHeight, per = 2 * (W + H), n = Math.round(per / (innerHeight * .035)), html = '';
+    for (var i = 0; i < n; i++) { var d = i / n * per, x, y; if (d < W) { x = d; y = 0; } else if (d < W + H) { x = W; y = d - W; } else if (d < 2 * W + H) { x = W - (d - W - H); y = H; } else { x = 0; y = H - (d - 2 * W - H); } html += '<i style="left:' + x + 'px;top:' + y + 'px"></i>'; }
+    box.innerHTML = html;
+  }
+  clearInterval(BULB); var bs = box.children, k = 0;
+  if (!mode) { for (var i2 = 0; i2 < bs.length; i2++) bs[i2].className = ''; return; }
+  BULB = setInterval(function () {
+    k++;
+    for (var i = 0; i < bs.length; i++) bs[i].className = mode === 'chase' ? ((i + k) % 4 === 0 ? 'on' : '') : mode === 'flash' ? (k % 2 ? 'on' : '') : (i % 2 === k % 2 ? 'on' : '');
+  }, mode === 'chase' ? 70 : mode === 'flash' ? 110 : 260);
+}
+function slotRun(list, w) {
+  var rls = document.querySelectorAll('#cab .rl'), N = 46, WI = 40;
+  var strips = [].map.call(rls, function (rl, ri) {
+    var sp = rl.querySelector('.sp'), cells = []; rl.classList.remove('hit');
+    for (var i = 0; i < N; i++) cells.push(i === WI ? w : list[rnd(list.length)]);
+    if (list.length > 1) [WI - 1, WI + 1].forEach(function (k) { while (cells[k] === w) cells[k] = list[rnd(list.length)]; });
+    sp.innerHTML = cells.map(function (e) { return '<div class="cl"><i style="background-image:url(\'' + e.img + '\')"></i><b>' + esc(e.dog) + '</b></div>'; }).join('');
+    sp.style.transform = 'translateY(0)'; sp.style.filter = '';
+    return { rl: rl, sp: sp };
+  });
+  return scene('slotb', true).then(function () {
+    bulbs('alt'); var chH = strips[0].sp.children[0].offsetHeight, winH = strips[0].rl.clientHeight, target = WI * chH - (winH - chH) / 2;
+    cap('SPIN'); bulbs('chase'); whoosh(2.5);
+    var t0 = performance.now(), durs = [3600, 4700, 9200], done = [false, false, false], reach = false;
+    return new Promise(function (res) {
+      (function go(now) {
+        var all = true;
+        strips.forEach(function (s, i) {
+          if (done[i]) return;
+          var p = Math.min(1, (now - t0) / durs[i]), e = i < 2 ? 1 - Math.pow(1 - p, 3) : 1 - Math.pow(1 - p, 5.5), y = target * e;
+          s.sp.style.transform = 'translateY(' + (-y) + 'px)';
+          var v = (s.ly === undefined ? 0 : y - s.ly); s.ly = y; s.sp.style.filter = v > chH * .25 ? 'blur(' + Math.min(6, v / chH * 8).toFixed(1) + 'px)' : '';
+          var idx = Math.floor(y / chH); if (idx !== s.li) { s.li = idx; if (v < chH * .5) tock(.05); }
+          if (p >= 1) { done[i] = true; s.sp.style.filter = ''; s.rl.classList.add('hit'); bell(i === 2 ? 1046.5 : 784, 0, .07); }
+          else all = false;
+        });
+        if (done[0] && done[1] && !reach) { reach = true; cap('REACH!'); document.body.classList.add('reach'); bulbs('flash'); }
+        if (!all) return requestAnimationFrame(go);
+        res();
+      })(t0);
+    });
+  }).then(function () {
+    cap('JACKPOT'); bulbs('flash'); boom(); document.body.classList.remove('reach');
+    return sleep(1600);
+  }).then(function () {
+    bulbs(null);
+    var r = strips[1].sp.children[WI].querySelector('i').getBoundingClientRect(); return r;
+  });
+}
+
 /* ---------- 발표 ---------- */
 function reveal(w, no, r) {
   w.win = no; WINS.push([w.id, no, '', CFG.prize]);
@@ -569,7 +627,7 @@ function reveal(w, no, r) {
 }
 function closeReveal() {
   var rv = $('rv');
-  ['reel', 'cards', 'globe', 'pinb'].forEach(function (id) { if ($(id).classList.contains('on')) scene(id, false); });
+  ['reel', 'cards', 'globe', 'pinb', 'slotb'].forEach(function (id) { if ($(id).classList.contains('on')) scene(id, false); });
   rv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700 }).onfinish = function () { rv.classList.remove('on', 'show'); };
   document.body.classList.remove('drawing', 'spot'); document.body.removeAttribute('data-g'); cap('');
   for (var k in ENT) { ENT[k].el.classList.remove('lit'); ENT[k].el.classList.toggle('won', !!ENT[k].win); }
@@ -655,7 +713,7 @@ document.addEventListener('keydown', function (e) {
   if ($('mPin').classList.contains('on') || $('mAdm').classList.contains('on')) { if (e.key === 'Escape') $('mAdm').classList.remove('on'); return; }
   if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); mainBtn(); }
   else if (e.key === 'f' || e.key === 'F') $('bFs').onclick();
-  else if (!BUSY && e.key >= '1' && e.key <= '6') setGame(GAMES[+e.key - 1].id);
+  else if (!BUSY && e.key >= '1' && e.key <= '7') setGame(GAMES[+e.key - 1].id);
 });
 var hideT = null;
 function showCtl() { $('ctl').classList.remove('hide'); document.body.style.cursor = ''; clearTimeout(hideT); hideT = setTimeout(function () { if ($('gmenu').classList.contains('on')) return showCtl(); $('ctl').classList.add('hide'); document.body.style.cursor = 'none'; }, 3500); }

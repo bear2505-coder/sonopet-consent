@@ -7,7 +7,7 @@
 <title>비발디파크 소노펫 미니게임 · 추첨</title>
 <link rel="icon" href="data:,">
 <link rel="preload" href="bg-wall.jpg" as="image">
-<link rel="stylesheet" href="stage.css?v=7">
+<link rel="stylesheet" href="stage.css?v=8">
 </head>
 <body>
 <!-- 기본 장면: 갤러리 벽 -->
@@ -46,6 +46,15 @@
 
 <!-- 게임 5: 핀볼 -->
 <div id="pinb" class="scene"><div class="sbg"></div><canvas id="pcv"></canvas></div>
+
+<!-- 게임 6: 빠칭코(잭팟) -->
+<div id="slotb" class="scene"><div class="sbg"></div>
+  <div id="cab"><div class="bulbs" id="bulbs"></div>
+    <div class="mq"><i class="st"></i><span>JACKPOT</span><i class="st"></i></div>
+    <div class="reels"><div class="rl"><div class="sp"></div></div><div class="rl"><div class="sp"></div></div><div class="rl"><div class="sp"></div></div><div class="line"></div></div>
+    <div class="ft">VIVALDI PARK · SONO PET</div><div class="sy"></div>
+  </div>
+</div>
 
 <!-- 발표 -->
 <div id="rv"><div id="rvBg"></div><div id="rvLamp"></div><canvas id="dust"></canvas><div id="rvSy"><i></i></div>
@@ -96,8 +105,8 @@
 </div></div>
 
 <script src="qrcode.js"></script>
-<script src="config.js?v=7"></script>
-<script src="api.js?v=7"></script>
-<script src="stage.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="api.js?v=8"></script>
+<script src="stage.js?v=8"></script>
 </body>
 </html>
