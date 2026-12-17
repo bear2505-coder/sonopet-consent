@@ -673,8 +673,8 @@ $('admList').addEventListener('click', function (ev) {
   pickApi('hide', { pin: PIN, ev: EV, id: id }).then(function () { removeEntry(id); $('cnt').textContent = ORDER.length; layout(); admOpen(); }).catch(function (e) { alert(e.message); });
 });
 $('bPurge').onclick = function () {
-  if (!confirm('이 행사(' + EV + ')에 등록된 사진·이름을 모두 삭제합니다. 되돌릴 수 없어요. 진행할까요?')) return;
-  pickApi('purge', { pin: PIN, ev: EV }).then(function (r) { ORDER.slice().forEach(removeEntry); MAXSEQ = 0; WINS = []; $('cnt').textContent = 0; layout(); admOpen(); alert((r.n || 0) + '건 삭제했어요'); }).catch(function (e) { alert(e.message); });
+  if (!confirm('행사를 마치고 이 행사(' + EV + ')의 사진·이름·보호자 성함·당첨 기록을 모두 파기합니다. 되돌릴 수 없어요. 진행할까요?')) return;
+  pickApi('purge', { pin: PIN, ev: EV }).then(function (r) { ORDER.slice().forEach(removeEntry); MAXSEQ = 0; WINS = []; $('cnt').textContent = 0; layout(); admOpen(); alert((r.n || 0) + '건 파기했어요'); }).catch(function (e) { alert(e.message); });
 };
 $('admClose').onclick = function () { $('mAdm').classList.remove('on'); };
 $('optRe').checked = localStorage.getItem('pickRe') === '1';

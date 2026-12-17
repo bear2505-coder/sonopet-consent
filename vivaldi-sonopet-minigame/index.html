@@ -100,7 +100,7 @@ input:focus{border-bottom-color:var(--ink)}
   <div class="lb"><span class="n">iii</span><b><label for="owner">보호자 성함</label></b><small>당첨 확인용</small></div>
   <input type="text" id="owner" maxlength="10" placeholder="예) 김소노" autocomplete="name">
 
-  <label class="agree"><input type="checkbox" id="ok"><span><b>개인정보 수집·이용 동의</b><br>사진·반려견 이름·보호자 성함은 오늘 추첨과 당첨 확인에만 사용합니다. 추첨 화면에 사진과 이름이 표시될 수 있으며, 등록 내용은 7일 안에 삭제합니다.</span></label>
+  <label class="agree"><input type="checkbox" id="ok"><span><b>개인정보 수집·이용 동의</b><br>사진·반려견 이름·보호자 성함은 오늘 추첨과 당첨 확인에만 사용합니다. 추첨 화면에 사진과 이름이 표시될 수 있으며, 등록 내용은 행사 당일 모두 파기합니다.</span></label>
 
   <button class="btn" id="go" disabled>등록하기</button>
   <div class="err" id="err"></div>
@@ -119,8 +119,8 @@ input:focus{border-bottom-color:var(--ink)}
 </div>
 <div class="busy" id="busy"><i></i><span>사진을 올리는 중입니다</span></div>
 
-<script src="config.js?v=9"></script>
-<script src="api.js?v=9"></script>
+<script src="config.js?v=10"></script>
+<script src="api.js?v=10"></script>
 <script>
 var EV = evParam(), PHOTO = '';
 var $ = function (id) { return document.getElementById(id); };
