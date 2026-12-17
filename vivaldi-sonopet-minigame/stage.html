@@ -7,7 +7,7 @@
 <title>비발디파크 소노펫 미니게임 · 추첨</title>
 <link rel="icon" href="data:,">
 <link rel="preload" href="bg-wall.jpg" as="image">
-<link rel="stylesheet" href="stage.css?v=5">
+<link rel="stylesheet" href="stage.css?v=6">
 </head>
 <body>
 <!-- 기본 장면: 갤러리 벽 -->
@@ -28,7 +28,6 @@
   <div class="k">VIVALDI PARK · SONO PET</div>
   <h1>오늘의 행운의 주인공</h1>
   <div class="n"><b id="cnt">0</b><span>PARTICIPANTS</span></div>
-  <div class="host" id="hostLine"></div>
   <div class="pz" id="prizeLine"></div>
 </div>
 
@@ -45,6 +44,9 @@
 <!-- 게임 4: 추첨기 -->
 <div id="globe" class="scene"><div class="sbg"></div><canvas id="gcv"></canvas><div id="gGlass"></div></div>
 
+<!-- 게임 5: 핀볼 -->
+<div id="pinb" class="scene"><div class="sbg"></div><canvas id="pcv"></canvas></div>
+
 <!-- 발표 -->
 <div id="rv"><div id="rvBg"></div><div id="rvLamp"></div><canvas id="dust"></canvas>
   <div id="rvFr" class="fr"><div class="pl"><i></i></div><div class="mt"><i id="rvImg"></i></div></div>
@@ -55,7 +57,6 @@
     <div class="r-nm"><small>오늘의 행운의 주인공</small><span id="rName"></span></div>
     <div class="r-ow">보호자<b id="rOwner"></b>님</div>
     <div class="r-pz" id="rPz"><small>PRIZE</small><b id="rPrize"></b></div>
-    <div class="r-ft" id="rFt"></div>
   </div>
 </div>
 
@@ -75,9 +76,6 @@
   <h3>MANAGE</h3>
   <div class="cols">
     <div class="col">
-      <div class="lb">사회자</div>
-      <div class="hosts" id="hosts"></div>
-      <div class="row"><input id="hostNew" placeholder="이름 (예: 김소노)" maxlength="10"><button id="hostAdd">추가</button></div>
       <div class="lb">이번 추첨 상품 <small>누르면 선택 · 다시 누르면 해제</small></div>
       <div class="items" id="items"></div>
       <div class="row"><input id="prize" placeholder="기타 협찬품 (예: 펫 스파 이용권)" maxlength="24"><button id="prizeSave">기타로 지정</button></div>
@@ -98,8 +96,8 @@
 </div></div>
 
 <script src="qrcode.js"></script>
-<script src="config.js?v=5"></script>
-<script src="api.js?v=5"></script>
-<script src="stage.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="api.js?v=6"></script>
+<script src="stage.js?v=6"></script>
 </body>
 </html>
