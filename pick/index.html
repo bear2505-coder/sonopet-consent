@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F4D3A">
+<title>소노펫 행운 추첨 등록</title>
+<style>
+@font-face{font-family:'Daemyung';src:url(../fonts/daemyung-regular.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Daemyung';src:url(../fonts/daemyung-bold.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--g:#1F4D3A;--g2:#2E6B52;--m:#D9A51E;--m2:#F3D27A;--iv:#FAF5EA;--ink:#22302A;--mut:#6C746E;--line:#E4DCC8;
+  --serif:'Daemyung','Noto Serif KR','AppleMyungjo',serif;--sans:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--iv);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5}
+.top{background:var(--g);color:var(--iv);padding:26px 22px 56px;text-align:center;position:relative;overflow:hidden}
+.top .brand{font-size:12px;letter-spacing:4px;opacity:.8}
+.top h1{font-family:var(--serif);font-weight:700;font-size:28px;margin-top:8px;letter-spacing:1px}
+.top p{font-size:14px;opacity:.85;margin-top:6px}
+.top .dots span{position:absolute;border-radius:50%;background:var(--m);opacity:.9}
+.card{background:#fff;margin:-34px 16px 0;border-radius:22px;padding:22px 20px;box-shadow:0 10px 30px rgba(31,77,58,.12);position:relative}
+label.t{display:block;font-family:var(--serif);font-weight:700;font-size:16px;margin:18px 0 8px}
+label.t:first-child{margin-top:0}
+label.t small{font-family:var(--sans);font-weight:400;color:var(--mut);font-size:13px;margin-left:4px}
+input[type=text],input[type=tel]{width:100%;height:52px;border:1.5px solid var(--line);border-radius:14px;padding:0 16px;font-size:18px;font-family:var(--sans);background:var(--iv);color:var(--ink);outline:none}
+input:focus{border-color:var(--g2);background:#fff}
+.photo{display:block;width:100%;aspect-ratio:1/1;max-width:300px;margin:0 auto;border-radius:50%;border:3px dashed var(--m);background:var(--iv) center/cover no-repeat;position:relative;cursor:pointer;overflow:hidden}
+.photo .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--g);font-size:15px;gap:6px}
+.photo .ph b{font-size:44px;line-height:1}
+.photo.has{border:5px solid var(--m)}
+.photo.has .ph{display:none}
+.chg{display:none;text-align:center;margin-top:8px;font-size:14px;color:var(--g2);text-decoration:underline}
+.photo.has+.chg{display:block}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+.agree{display:flex;gap:10px;align-items:flex-start;margin-top:20px;padding:14px;border-radius:14px;background:var(--iv);font-size:13px;color:var(--mut);line-height:1.55}
+.agree input{width:22px;height:22px;flex:none;accent-color:var(--g);margin-top:1px}
+.agree b{color:var(--ink)}
+.btn{display:block;width:100%;height:58px;border:0;border-radius:16px;background:var(--g);color:#fff;font-size:18px;font-weight:700;margin-top:18px;font-family:var(--sans)}
+.btn:disabled{background:#9FB2A8}
+.btn.sub{background:transparent;color:var(--g);border:1.5px solid var(--g);height:50px;font-size:16px}
+.err{color:#B4442E;font-size:14px;margin-top:10px;text-align:center;min-height:20px}
+.foot{text-align:center;font-size:12px;color:var(--mut);padding:22px 20px 40px}
+#done{display:none;text-align:center}
+#done .ball{width:200px;height:200px;border-radius:50%;margin:6px auto 0;background:center/cover;border:6px solid var(--m);box-shadow:0 0 0 6px var(--m2),0 16px 30px rgba(0,0,0,.15);animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+#done h2{font-family:var(--serif);font-size:26px;margin-top:20px;color:var(--g)}
+#done p{color:var(--mut);margin-top:6px;font-size:15px}
+#done .no{display:inline-block;margin-top:14px;padding:6px 16px;border-radius:99px;background:var(--m2);color:var(--ink);font-weight:700;font-size:15px}
+@keyframes pop{0%{transform:scale(.2)}100%{transform:scale(1)}}
+.demo{background:#FFF3C4;color:#6B5200;font-size:12px;text-align:center;padding:6px}
+.busy{position:fixed;inset:0;background:rgba(250,245,234,.85);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:15px;color:var(--g);z-index:9}
+.busy i{width:46px;height:46px;border-radius:50%;border:5px solid var(--m2);border-top-color:var(--g);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="demo" id="demoBar" hidden>시험 모드 · 이 기기에만 저장됩니다</div>
+<div class="top">
+  <div class="dots"><span style="width:90px;height:90px;left:-30px;top:-20px;opacity:.25"></span><span style="width:40px;height:40px;right:24px;top:18px;opacity:.35"></span><span style="width:16px;height:16px;right:70px;bottom:30px;opacity:.6"></span><span style="width:120px;height:120px;right:-50px;bottom:-60px;opacity:.18"></span></div>
+  <div class="brand">SONO PET</div>
+  <h1>행운의 주인공 추첨</h1>
+  <p>우리 아이 사진을 올리면 추첨 화면에 함께 올라가요</p>
+</div>
+
+<div class="card" id="form">
+  <label class="t">반려견 사진</label>
+  <label class="photo" id="photo" for="file"><div class="ph"><b>＋</b>눌러서 사진 고르기</div></label>
+  <label class="chg" for="file">다른 사진으로 바꾸기</label>
+  <input type="file" id="file" accept="image/*">
+
+  <label class="t" for="dog">반려견 이름</label>
+  <input type="text" id="dog" maxlength="12" placeholder="예) 코코" autocomplete="off">
+
+  <label class="t" for="tail">휴대폰 끝 4자리 <small>당첨 확인용</small></label>
+  <input type="tel" id="tail" maxlength="4" inputmode="numeric" placeholder="1234" autocomplete="off">
+
+  <label class="agree"><input type="checkbox" id="ok"><span><b>개인정보 수집·이용 동의</b><br>사진·반려견 이름·휴대폰 끝 4자리를 오늘 추첨과 당첨자 확인에만 씁니다. 추첨 화면에 사진·이름·끝번호가 보일 수 있고, 등록 내용은 7일 안에 삭제합니다.</span></label>
+
+  <button class="btn" id="go" disabled>등록하기</button>
+  <div class="err" id="err"></div>
+</div>
+
+<div class="card" id="done">
+  <div class="ball" id="dball"></div>
+  <h2 id="dname">등록 완료</h2>
+  <p>추첨 화면에 우리 아이가 올라갔어요.<br>사회자 추첨을 기다려 주세요.</p>
+  <div class="no" id="dno"></div>
+  <button class="btn sub" id="again">한 마리 더 등록하기</button>
+</div>
+
+<div class="foot">소노펫 비발디파크 · 문의는 현장 직원에게</div>
+<div class="busy" id="busy"><i></i><span>올리는 중…</span></div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+var EV = evParam(), PHOTO = '';
+var $ = function (id) { return document.getElementById(id); };
+if (DEMO) $('demoBar').hidden = false;
+
+function check() {
+  $('go').disabled = !(PHOTO && $('dog').value.trim() && /^\d{4}$/.test($('tail').value) && $('ok').checked);
+}
+['dog', 'tail'].forEach(function (id) { $(id).addEventListener('input', check); });
+$('tail').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); check(); });
+$('ok').addEventListener('change', check);
+
+/* 사진: 가운데를 정사각형으로 잘라 720px JPEG로 줄임 */
+$('file').addEventListener('change', function () {
+  var f = this.files && this.files[0]; if (!f) return;
+  $('err').textContent = '';
+  var url = URL.createObjectURL(f), img = new Image();
+  img.onload = function () {
+    var s = Math.min(img.naturalWidth, img.naturalHeight), out = Math.min(720, s);
+    var c = document.createElement('canvas'); c.width = c.height = out;
+    var x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, out, out);
+    x.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, out, out);
+    PHOTO = c.toDataURL('image/jpeg', .82);
+    $('photo').style.backgroundImage = 'url(' + PHOTO + ')';
+    $('photo').classList.add('has');
+    URL.revokeObjectURL(url); check();
+  };
+  img.onerror = function () { $('err').textContent = '이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'; };
+  img.src = url;
+});
+
+$('go').addEventListener('click', function () {
+  if (this.disabled) return;
+  var dog = $('dog').value.trim();
+  $('busy').style.display = 'flex'; $('err').textContent = '';
+  pickApi('register', { ev: EV, dog: dog, tail: $('tail').value, photo: PHOTO }).then(function (r) {
+    $('busy').style.display = 'none';
+    if (!r || !r.ok) throw new Error((r && r.err) || '등록 실패');
+    $('form').style.display = 'none'; $('done').style.display = 'block';
+    $('dball').style.backgroundImage = 'url(' + PHOTO + ')';
+    $('dname').textContent = dog + ' 등록 완료';
+    $('dno').textContent = r.dup ? '이미 등록된 아이예요' : '추첨 번호 ' + r.no + '번';
+    window.scrollTo(0, 0);
+  }).catch(function (e) {
+    $('busy').style.display = 'none';
+    $('err').textContent = (e && e.message && !/fetch/i.test(e.message)) ? e.message : '연결이 불안정해요. 잠시 후 다시 눌러 주세요.';
+  });
+});
+
+$('again').addEventListener('click', function () {
+  PHOTO = ''; $('dog').value = '';
+  $('photo').classList.remove('has'); $('photo').style.backgroundImage = '';
+  $('file').value = '';
+  $('done').style.display = 'none'; $('form').style.display = 'block'; check();
+});
+</script>
+</body>
+</html>
