@@ -212,7 +212,7 @@ $('#grid').onclick=function(e){
   if(e.target.dataset.copy){var t='['+o['우편번호']+'] '+o['주소']+' '+o['상세주소'];copy(t);return}
   if(e.target.dataset.saveinv){var v=c.querySelector('[data-inv]').value.trim();save(no,{invoice:v},'송장번호를 저장했습니다');return}
   var a=e.target.dataset.a; if(!a)return;
-  var msg={'입금확인':o['입금자명']+' 님 '+won(o['입금액'])+'원 입금을 확인했나요?','발송완료':'발송 완료로 바꿀까요?','취소':'이 주문을 취소할까요? 선착순 수량이 다시 열립니다.','입금대기':'입금대기로 되돌릴까요?'}[a];
+  var msg={'입금확인':o['입금자명']+' 님 '+won(o['입금액'])+'원 입금을 확인했나요?','발송완료':'발송 완료로 바꿀까요?','취소':'이 주문을 취소할까요?','입금대기':'입금대기로 되돌릴까요?'}[a];
   ask(no+' · '+a,msg,function(){save(no,{status:a},a+'(으)로 바꿨습니다')});
 };
 $('#grid').onkeydown=function(e){if(e.key==='Enter'&&e.target.dataset.memo){var c=e.target.closest('.card');save(c.dataset.no,{memo:e.target.value.trim()},'메모를 저장했습니다');e.target.blur()}};
