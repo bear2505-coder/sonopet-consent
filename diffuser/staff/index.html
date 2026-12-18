@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#676057">
+<title>디퓨저 주문 관리</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:'Daemyung';src:url(../../fonts/daemyung-bold.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--g:#676057;--g8:#857F78;--g5:#B3AFAB;--g2:#E1DFDD;--bg:#F4F2EE;--ink:#2E2B28;--mut:#7A736B;--line:#E4E0DA;
+  --wait:#B5832F;--wait2:#FBF1DD;--ok:#4F6B52;--ok2:#E6EEE3;--ship:#676057;--ship2:#ECEAE6;--cancel:#9A3B2A;--cancel2:#F6E1DC}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard','Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;font-size:15px}
+button,input,select{font-family:inherit;color:inherit}
+.top{background:var(--g);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px 20px;position:sticky;top:0;z-index:5}
+.top h1{font-family:'Daemyung',inherit;font-size:20px;margin:0;font-weight:700}
+.top .brand{font-size:11px;letter-spacing:2px;color:#E1DFDD}
+.cnt{display:flex;flex-wrap:wrap;gap:8px}
+.cnt span{background:rgba(255,255,255,.12);border-radius:10px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.cnt b{font-size:17px;margin-left:4px}
+.sp{flex:1}
+.top button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer}
+.upd{font-size:13px;color:#E1DFDD}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 20px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 16px;font-size:14px;cursor:pointer}
+.tabs button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.tabs button i{font-style:normal;opacity:.7;margin-left:4px}
+.bar input[type=search]{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-size:14px;min-width:220px}
+.bar .tool{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer}
+.sum{display:flex;flex-wrap:wrap;gap:10px;padding:14px 20px 0}
+.sum div{background:#fff;border-radius:14px;padding:12px 16px;min-width:150px}
+.sum small{display:block;color:var(--mut);font-size:13px}
+.sum b{font-size:22px}
+.sum em{font-style:normal;font-size:13px;color:var(--mut);margin-left:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;padding:14px 20px 40px}
+.card{background:#fff;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;border:2px solid transparent}
+.card.new{border-color:var(--wait)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px}
+.hd.s0{background:var(--wait2)} .hd.s1{background:var(--ok2)} .hd.s2{background:var(--ship2)} .hd.s3{background:var(--cancel2)}
+.no{font-size:18px;font-weight:800;letter-spacing:.02em}
+.tm{font-size:12.5px;color:var(--mut)}
+.st{font-size:13px;font-weight:800;border-radius:8px;padding:4px 9px;color:#fff;white-space:nowrap}
+.st.s0{background:var(--wait)} .st.s1{background:var(--ok)} .st.s2{background:var(--ship)} .st.s3{background:var(--cancel)}
+.late{display:inline-block;background:var(--cancel2);color:var(--cancel);border-radius:6px;padding:2px 7px;font-size:12px;font-weight:800;margin-left:6px}
+.bd{padding:12px 14px;flex:1}
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.who b{font-size:18px}
+.who a{color:var(--g);font-size:15px;text-decoration:none;white-space:nowrap}
+.payer{font-size:13.5px;color:var(--mut);margin-top:2px}
+.payer.diff{color:var(--cancel);font-weight:700}
+.ln{display:flex;justify-content:space-between;font-size:16px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.ln b{font-size:17px}
+.items{margin-top:10px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px}
+.tot small{color:var(--mut);font-size:13px}
+.tot b{font-size:21px;color:var(--g)}
+.addr{background:var(--bg);border-radius:10px;padding:9px 62px 9px 11px;margin-top:10px;font-size:14px;line-height:1.5;position:relative}
+.addr .rc{font-size:13px;color:var(--mut)}
+.addr button{position:absolute;right:8px;top:8px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 9px;font-size:12.5px;cursor:pointer}
+.memo{background:#FFF4D6;border-radius:8px;padding:7px 9px;margin-top:8px;font-size:14px}
+.inv{display:flex;gap:6px;margin-top:10px}
+.inv input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:14px;min-width:0}
+.inv button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-size:14px;cursor:pointer;white-space:nowrap}
+.smemo{width:100%;margin-top:6px;border:1px dashed var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px;background:transparent}
+.ft{display:flex;gap:8px;padding:0 14px 14px}
+.ft button{flex:1;border:0;border-radius:12px;padding:14px 6px;font-size:16px;font-weight:800;cursor:pointer}
+.b1{background:var(--g);color:#fff} .b2{background:var(--g2);color:var(--ink)} .b0{background:#F1EFEB;color:var(--mut);flex:0 0 72px!important;font-size:14px!important}
+.empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:60px}
+.pin{max-width:340px;margin:12vh auto;background:#fff;border-radius:20px;padding:28px;text-align:center}
+.pin h2{margin:0 0 4px;font-family:'Daemyung',inherit}
+.pin p{margin:0;color:var(--mut);font-size:14px}
+.pin input{width:100%;font-size:26px;text-align:center;letter-spacing:8px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:16px 0}
+.pin button{width:100%;border:0;border-radius:12px;padding:15px;background:var(--g);color:#fff;font-size:17px;font-weight:800;cursor:pointer}
+.err{color:var(--cancel);font-size:14px;min-height:20px;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:30}
+.toast.on{opacity:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20}
+.modal.show{display:flex}
+.box{background:#fff;border-radius:18px;padding:22px;width:min(420px,92vw)}
+.box h3{margin:0 0 10px}
+.box p{margin:0 0 16px;color:var(--mut);line-height:1.6}
+.box .row{display:flex;gap:8px}
+.box .row button{flex:1;border:0;border-radius:12px;padding:13px;font-size:15px;font-weight:800;cursor:pointer}
+@media (max-width:640px){.top{padding:10px 14px}.bar,.sum{padding-left:14px;padding-right:14px}.grid{padding:12px 14px 40px;grid-template-columns:1fr}.bar input[type=search]{min-width:0;flex:1}}
+</style>
+</head>
+<body>
+<div id="login" class="pin">
+  <h2>디퓨저 주문 관리</h2>
+  <p>직원 비밀번호를 입력해 주세요</p>
+  <input id="pinIn" type="password" inputmode="numeric" maxlength="12" autocomplete="off">
+  <button id="pinBtn">열기</button>
+  <div class="err" id="pinErr"></div>
+</div>
+
+<div id="app" hidden>
+  <div class="top">
+    <div><div class="brand">SONO PET · DIFFUSER</div><h1>디퓨저 주문 관리</h1></div>
+    <div class="cnt" id="cnt"></div>
+    <div class="sp"></div>
+    <span class="upd" id="upd"></span>
+    <button id="refresh">새로고침</button>
+    <button id="logout">잠금</button>
+  </div>
+  <div class="sum" id="sum"></div>
+  <div class="bar">
+    <div class="tabs" id="tabs"></div>
+    <input type="search" id="q" placeholder="이름·연락처·입금자·주문번호 검색">
+    <button class="tool" id="csv">택배 접수용 엑셀(입금확인)</button>
+    <button class="tool" id="sheet">구글 시트 열기</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="modal" id="modal"><div class="box"><h3 id="mT"></h3><p id="mP"></p><div class="row"><button class="b2" id="mNo">닫기</button><button class="b1" id="mYes">확인</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbyFXfk1JVGorgG1caZqvD487i9nonYXRo1VDFsEK1XJbqgYO6Ku7-j9-uRUDQ8BUsSc/exec';
+var SHEET_URL = 'https://docs.google.com/spreadsheets/d/18BQLom9BkbTUIFfINgfxThTdhyqPBbBJO9rp5OnSPgQ/edit';
+var STATUS = ['입금대기','입금확인','발송완료','취소'];
+var PIN = '', DATA = null, TAB = '입금대기', SEEN = {}, timer = null;
+var $ = function(s){return document.querySelector(s)};
+function won(n){return Number(n||0).toLocaleString('ko-KR')}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},1800)}
+function post(body){body.pin=PIN;return fetch(API,{method:'POST',body:JSON.stringify(body)}).then(function(r){return r.json()})}
+function fmt(ms){var d=new Date(ms);return (d.getMonth()+1)+'/'+d.getDate()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+
+function login(){
+  PIN=$('#pinIn').value.trim(); if(!PIN)return;
+  $('#pinBtn').disabled=true; $('#pinErr').textContent='';
+  post({api:'staffList'}).then(function(r){
+    $('#pinBtn').disabled=false;
+    if(!r.ok){$('#pinErr').textContent=r.msg||'열 수 없습니다';return}
+    try{sessionStorage.setItem('dfpin',PIN)}catch(e){}
+    $('#login').hidden=true; $('#app').hidden=false; first(r); start();
+  }).catch(function(){$('#pinBtn').disabled=false;$('#pinErr').textContent='연결이 안 됩니다. 잠시 후 다시 시도해 주세요.'});
+}
+$('#pinBtn').onclick=login; $('#pinIn').onkeydown=function(e){if(e.key==='Enter')login()};
+$('#logout').onclick=function(){try{sessionStorage.removeItem('dfpin')}catch(e){};location.reload()};
+$('#sheet').onclick=function(){window.open(SHEET_URL,'_blank')};
+$('#refresh').onclick=function(){load(true)};
+
+function first(r){(r.orders||[]).forEach(function(o){SEEN[o['주문번호']]=1});apply(r)}
+function start(){clearInterval(timer);timer=setInterval(function(){if(!document.hidden)load()},30000)}
+function load(manual){
+  return post({api:'staffList'}).then(function(r){
+    if(!r.ok){if(r.badPin||r.locked){location.reload()}return}
+    var fresh=(r.orders||[]).filter(function(o){return !SEEN[o['주문번호']]});
+    if(fresh.length&&!manual)toast('새 주문 '+fresh.length+'건');
+    apply(r); if(manual)toast('새로고침했습니다');
+  }).catch(function(){if(manual)toast('연결이 안 됩니다')});
+}
+function apply(r){DATA=r;$('#upd').textContent=fmt(Date.now())+' 기준';render()}
+
+function isLate(o){return o['상태']==='입금대기'&&Date.now()-o['접수시각']>24*3600*1000}
+function qtyMap(list){var m={};list.forEach(function(o){String(o['주문상품']||'').split(', ').forEach(function(p){var x=p.split(' ×');if(x[1])m[x[0]]=(m[x[0]]||0)+Number(x[1])})});return m}
+
+function render(){
+  var all=(DATA.orders||[]).slice().reverse();
+  var by={}; STATUS.forEach(function(s){by[s]=all.filter(function(o){return o['상태']===s})});
+  var paid=by['입금확인'].concat(by['발송완료']);
+  $('#cnt').innerHTML='<span>입금대기<b>'+by['입금대기'].length+'</b></span><span>입금확인<b>'+by['입금확인'].length+'</b></span><span>발송완료<b>'+by['발송완료'].length+'</b></span>'+
+    (DATA.limit?'<span>남은 수량<b>'+DATA.left+'</b> / '+DATA.limit+'</span>':'');
+  var qm=qtyMap(all.filter(function(o){return o['상태']!=='취소'})), qp=qtyMap(paid);
+  var sum='<div><small>입금 확인 금액</small><b>'+won(paid.reduce(function(a,o){return a+Number(o['입금액']||0)},0))+'</b><em>원</em></div>'+
+    '<div><small>입금 대기 금액</small><b>'+won(by['입금대기'].reduce(function(a,o){return a+Number(o['입금액']||0)},0))+'</b><em>원</em></div>';
+  (DATA.products||[]).forEach(function(n){sum+='<div><small>'+esc(n)+'</small><b>'+(qm[n]||0)+'</b><em>개 · 입금 '+(qp[n]||0)+'</em></div>'});
+  $('#sum').innerHTML=sum;
+  var tabs=['입금대기','입금확인','발송완료','취소','전체'];
+  $('#tabs').innerHTML=tabs.map(function(t){var n=t==='전체'?all.length:by[t].length;return '<button data-t="'+t+'" class="'+(t===TAB?'on':'')+'">'+t+'<i>'+n+'</i></button>'}).join('');
+  var q=$('#q').value.trim().replace(/-/g,'');
+  var list=(TAB==='전체'?all:by[TAB]).filter(function(o){
+    if(!q)return true;
+    return [o['주문번호'],o['주문자'],o['입금자명'],o['받는 분'],o['연락처'],o['받는 분 연락처']].join(' ').replace(/-/g,'').indexOf(q)>=0;
+  });
+  if(TAB==='입금대기'||TAB==='입금확인')list.reverse();
+  $('#grid').innerHTML=list.length?list.map(card).join(''):'<div class="empty">'+(q?'검색 결과가 없습니다':'주문이 없습니다')+'</div>';
+}
+function card(o){
+  var si=STATUS.indexOf(o['상태']), no=o['주문번호'];
+  var isNew=!SEEN[no];
+  var items=String(o['주문상품']||'').split(', ').map(function(p){var x=p.split(' ×');return '<div class="ln"><span>'+esc(x[0])+'</span><b>× '+esc(x[1]||'')+'</b></div>'}).join('');
+  var diff=o['입금자명']&&o['입금자명']!==o['주문자'];
+  var rc=(o['받는 분']&&o['받는 분']!==o['주문자'])?'<div class="rc">받는 분 '+esc(o['받는 분'])+' · '+esc(o['받는 분 연락처'])+'</div>':'';
+  var btn='';
+  if(si===0)btn='<button class="b1" data-a="입금확인">입금 확인</button><button class="b0" data-a="취소">취소</button>';
+  else if(si===1)btn='<button class="b1" data-a="발송완료">발송 완료</button><button class="b0" data-a="입금대기">되돌리기</button>';
+  else if(si===2)btn='<button class="b2" data-a="입금확인">발송 취소(입금확인으로)</button>';
+  else btn='<button class="b2" data-a="입금대기">주문 살리기(입금대기로)</button>';
+  return '<div class="card'+(isNew?' new':'')+'" data-no="'+esc(no)+'">'+
+    '<div class="hd s'+si+'"><div><div class="no">'+esc(no)+(isLate(o)?'<span class="late">입금 기한 지남</span>':'')+'</div><div class="tm">'+fmt(o['접수시각'])+' 접수'+(o['상태변경시각']&&si>0?' · '+fmt(o['상태변경시각'])+' '+esc(o['상태']):'')+'</div></div><span class="st s'+si+'">'+esc(o['상태'])+'</span></div>'+
+    '<div class="bd"><div class="who"><b>'+esc(o['주문자'])+'</b><a href="tel:'+esc(o['연락처'])+'">'+esc(o['연락처'])+'</a></div>'+
+    '<div class="payer'+(diff?' diff':'')+'">입금자명 '+esc(o['입금자명'])+(diff?' (주문자와 다름)':'')+'</div>'+
+    '<div class="items">'+items+'</div>'+
+    '<div class="tot"><small>상품 '+won(o['상품금액'])+' + 배송비 '+won(o['배송비'])+'</small><b>'+won(o['입금액'])+'원</b></div>'+
+    '<div class="addr">'+rc+'['+esc(o['우편번호'])+'] '+esc(o['주소'])+' '+esc(o['상세주소'])+'<button data-copy="1">복사</button></div>'+
+    (o['배송메모']?'<div class="memo">배송 메모: '+esc(o['배송메모'])+'</div>':'')+
+    (si>=1&&si<=2?'<div class="inv"><input placeholder="송장번호" value="'+esc(o['송장번호'])+'" data-inv="1"><button data-saveinv="1">저장</button></div>':'')+
+    '<input class="smemo" placeholder="직원 메모 (입력 후 Enter)" value="'+esc(o['직원메모'])+'" data-memo="1">'+
+    '</div><div class="ft">'+btn+'</div></div>';
+}
+function find(no){return (DATA.orders||[]).filter(function(o){return o['주문번호']===no})[0]}
+$('#tabs').onclick=function(e){var b=e.target.closest('button');if(!b)return;TAB=b.dataset.t;render()};
+$('#q').oninput=render;
+$('#grid').onclick=function(e){
+  var c=e.target.closest('.card'); if(!c)return; var no=c.dataset.no, o=find(no); SEEN[no]=1;
+  if(e.target.dataset.copy){var t='['+o['우편번호']+'] '+o['주소']+' '+o['상세주소'];copy(t);return}
+  if(e.target.dataset.saveinv){var v=c.querySelector('[data-inv]').value.trim();save(no,{invoice:v},'송장번호를 저장했습니다');return}
+  var a=e.target.dataset.a; if(!a)return;
+  var msg={'입금확인':o['입금자명']+' 님 '+won(o['입금액'])+'원 입금을 확인했나요?','발송완료':'발송 완료로 바꿀까요?','취소':'이 주문을 취소할까요? 선착순 수량이 다시 열립니다.','입금대기':'입금대기로 되돌릴까요?'}[a];
+  ask(no+' · '+a,msg,function(){save(no,{status:a},a+'(으)로 바꿨습니다')});
+};
+$('#grid').onkeydown=function(e){if(e.key==='Enter'&&e.target.dataset.memo){var c=e.target.closest('.card');save(c.dataset.no,{memo:e.target.value.trim()},'메모를 저장했습니다');e.target.blur()}};
+function save(no,patch,msg){
+  var body={api:'staffSet',no:no};for(var k in patch)body[k]=patch[k];
+  var o=find(no); if(o){if(patch.status){o['상태']=patch.status;o['상태변경시각']=Date.now()}if(patch.invoice!==undefined)o['송장번호']=patch.invoice;if(patch.memo!==undefined)o['직원메모']=patch.memo;render()}
+  post(body).then(function(r){if(!r.ok){toast(r.msg||'저장 실패');load();return}toast(msg);load()}).catch(function(){toast('저장하지 못했습니다');load()});
+}
+function ask(t,p,yes){$('#mT').textContent=t;$('#mP').textContent=p;$('#modal').classList.add('show');$('#mYes').onclick=function(){$('#modal').classList.remove('show');yes()}}
+$('#mNo').onclick=function(){$('#modal').classList.remove('show')};
+function copy(text){
+  function fb(){var t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(t)}
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).catch(fb);else fb();toast('주소를 복사했습니다');
+}
+// 택배 접수용 CSV (입금확인 주문)
+$('#csv').onclick=function(){
+  var list=(DATA.orders||[]).filter(function(o){return o['상태']==='입금확인'});
+  if(!list.length){toast('입금확인 주문이 없습니다');return}
+  var head=['주문번호','받는분','받는분연락처','우편번호','주소','상세주소','배송메모','주문상품','주문자','주문자연락처'];
+  var rows=list.map(function(o){return [o['주문번호'],o['받는 분'],o['받는 분 연락처'],o['우편번호'],o['주소'],o['상세주소'],o['배송메모'],o['주문상품'],o['주문자'],o['연락처']]});
+  var csv='\ufeff'+[head].concat(rows).map(function(r){return r.map(function(v){v=String(v==null?'':v);return '"'+v.replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  var d=new Date();a.download='디퓨저_택배접수_'+(d.getMonth()+1)+'월'+d.getDate()+'일.csv';a.click();
+};
+try{var sp=sessionStorage.getItem('dfpin');if(sp){$('#pinIn').value=sp;login()}}catch(e){}
+</script>
+</body>
+</html>
