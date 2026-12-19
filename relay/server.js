@@ -95,7 +95,7 @@ http.createServer((req, res) => {
     if (req.url === '/talk') {
       if (!b.to) return send(res, 400, { ok: false, error: 'to required' });
       const tpl = b.kind === 'received' ? E.TALK_TEMPLATE_RECEIVED : E.TALK_TEMPLATE_READY;
-      const r1 = await solapiTalk(b.to, tpl, { '#{주문번호}': String(b.no || ''), '#{수령장소}': String(b.place || '띵킹독') });
+      const r1 = await solapiTalk(b.to, tpl, { '#{주문번호}': String(b.no || ''), '#{수령장소}': String(b.place || '띵킹독'), '#{결제금액}': String(b.total || '0') });
       console.log('talk #' + (b.no || '') + ' ' + (r1.ok ? 'ok' : r1.error));
       return send(res, 200, r1);
     }
