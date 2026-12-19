@@ -1,6 +1,6 @@
 // 윈터돔 문자·푸시 중계 서버 (고정 IP 서버에서 실행)
 // 환경변수: RELAY_KEY, SOLAPI_KEY, SOLAPI_SECRET, SMS_FROM, VAPID_PUBLIC, VAPID_PRIVATE, VAPID_SUBJECT(mailto:...), PORT
-// 알림톡(선택): TALK_PFID, TALK_TEMPLATE_READY
+// 알림톡(선택): TALK_PFID, TALK_TEMPLATE_READY(조리 완료), TALK_TEMPLATE_RECEIVED(접수)
 const http = require('http');
 const https = require('https');
 const crypto = require('crypto');
@@ -94,7 +94,8 @@ http.createServer((req, res) => {
     }
     if (req.url === '/talk') {
       if (!b.to) return send(res, 400, { ok: false, error: 'to required' });
-      const r1 = await solapiTalk(b.to, E.TALK_TEMPLATE_READY, { '#{주문번호}': String(b.no || ''), '#{수령장소}': String(b.place || '띵킹독') });
+      const tpl = b.kind === 'received' ? E.TALK_TEMPLATE_RECEIVED : E.TALK_TEMPLATE_READY;
+      const r1 = await solapiTalk(b.to, tpl, { '#{주문번호}': String(b.no || ''), '#{수령장소}': String(b.place || '띵킹독') });
       console.log('talk #' + (b.no || '') + ' ' + (r1.ok ? 'ok' : r1.error));
       return send(res, 200, r1);
     }
