@@ -1,5 +1,6 @@
 // 윈터돔 문자·푸시 중계 서버 (고정 IP 서버에서 실행)
 // 환경변수: RELAY_KEY, SOLAPI_KEY, SOLAPI_SECRET, SMS_FROM, VAPID_PUBLIC, VAPID_PRIVATE, VAPID_SUBJECT(mailto:...), PORT
+// 알림톡(선택): TALK_PFID, TALK_TEMPLATE_READY
 const http = require('http');
 const https = require('https');
 const crypto = require('crypto');
@@ -42,6 +43,36 @@ function solapiSend(to, text) {
   });
 }
 
+// 카카오 알림톡(솔라피 ATA). TALK_PFID, TALK_TEMPLATE_READY 가 없으면 꺼진 상태.
+function solapiTalk(to, templateId, variables) {
+  return new Promise((resolve) => {
+    if (!E.SOLAPI_KEY || !E.SOLAPI_SECRET || !E.TALK_PFID || !templateId) return resolve({ ok: false, error: 'talk not configured' });
+    const date = new Date().toISOString();
+    const salt = crypto.randomBytes(16).toString('hex');
+    const sig = crypto.createHmac('sha256', E.SOLAPI_SECRET).update(date + salt).digest('hex');
+    const msg = { to: String(to).replace(/\D/g, ''), type: 'ATA', kakaoOptions: { pfId: E.TALK_PFID, templateId: templateId, disableSms: true, variables: variables || {} } };
+    if (E.SMS_FROM) msg.from = String(E.SMS_FROM).replace(/\D/g, '');
+    const body = JSON.stringify({ message: msg });
+    const r = https.request({
+      hostname: 'api.solapi.com', path: '/messages/v4/send', method: 'POST',
+      headers: {
+        'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body),
+        Authorization: `HMAC-SHA256 apiKey=${E.SOLAPI_KEY}, date=${date}, salt=${salt}, signature=${sig}`
+      }
+    }, (resp) => {
+      let b = '';
+      resp.on('data', (c) => (b += c));
+      resp.on('end', () => {
+        let j = {}; try { j = JSON.parse(b); } catch (e) {}
+        if (resp.statusCode >= 200 && resp.statusCode < 300 && (!j.statusCode || j.statusCode === '2000')) resolve({ ok: true });
+        else resolve({ ok: false, error: j.errorMessage || j.statusMessage || ('HTTP ' + resp.statusCode) });
+      });
+    });
+    r.on('error', (e) => resolve({ ok: false, error: e.message }));
+    r.write(body); r.end();
+  });
+}
+
 const repeats = new Map(); // tag -> timer (조리 완료 알림 반복)
 function stopRepeat(tag) { const t = repeats.get(tag); if (t) { clearInterval(t); repeats.delete(tag); } }
 
@@ -60,6 +91,12 @@ http.createServer((req, res) => {
     if (req.url === '/send') {
       if (!b.to || !b.text) return send(res, 400, { ok: false, error: 'to/text required' });
       return send(res, 200, await solapiSend(b.to, b.text));
+    }
+    if (req.url === '/talk') {
+      if (!b.to) return send(res, 400, { ok: false, error: 'to required' });
+      const r1 = await solapiTalk(b.to, E.TALK_TEMPLATE_READY, { '#{주문번호}': String(b.no || ''), '#{수령장소}': String(b.place || '띵킹독') });
+      console.log('talk #' + (b.no || '') + ' ' + (r1.ok ? 'ok' : r1.error));
+      return send(res, 200, r1);
     }
     if (req.url === '/board') { const r0 = b.row || {}; console.log('board #' + r0.no + ' ' + r0.status + ' ' + r0.date + (upsert(r0) ? '' : ' (skipped)')); return send(res, 200, { ok: true }); }
     if (req.url === '/menu-dirty') { if (b.delay !== undefined && menu.data && menu.data.cfg) menu.data.cfg.delay = Number(b.delay) || 0; menu.at = 0; refreshMenu(true); return send(res, 200, { ok: true }); }
