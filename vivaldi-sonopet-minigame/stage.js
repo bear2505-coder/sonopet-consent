@@ -454,8 +454,9 @@ function pinRun(list, w) {
   segs = segs.concat(roof);
   // 위쪽 모서리 경사
   segs.push({ x1: 0, y1: ih * .05, x2: iw * .12, y2: 0, t: 2 }, { x1: iw, y1: ih * .05, x2: iw * .88, y2: 0, t: 2 });
-  var queue = others.slice(), wi = Math.min(queue.length, Math.max(0, Math.round(queue.length * .72)));
+  var queue = others.slice(), wi = queue.length;   // 마지막 공이 문을 두드리면, 그다음 공(당첨)이 열린 문으로
   queue.splice(wi, 0, w);
+  var trigE = wi > 0 ? queue[wi - 1] : null, trig = null, opened = 0, tapped = null, misses = [];   // 바로 앞 공이 문을 두드림
   var balls = [], gateOpen = 0, gateT = 0, gatePassed = false, gateSnd = false, wb = null, t0 = 0, done = null, settleT = 0, lastTock = 0;
   var ts = 1, focus = 0, slowSnd = false, landed = 0, landFx = false;
   var g = ih * 1.25, running = true;
@@ -510,9 +511,13 @@ function pinRun(list, w) {
     for (var i = 0; i < balls.length; i++) {
       var b = balls[i];
       b.vy += g * dt;
+      if (b === trig && !opened && b.y > ih * .18) { b.vx += (pcx - b.x) * 16 * dt; b.vx *= 1 - 2.5 * dt; }   // 문 꼭대기로
+      if (opened && !gatePassed && b !== wb && b.y > pTop - pw * .55 && b.y < pTop + r && Math.abs(b.x - pcx) < pw * .5 + r) b.vx += (b.x >= pcx ? 1 : -1) * iw * 6 * dt;   // 열린 문 앞에서 다른 공은 튕겨 나감
+      if (b !== wb && !b.miss && now - b.t0 > 600 && b.y > pTop + r * .5 && Math.abs(b.x - pcx) > pw / 2 && Math.abs(b.vy) < ih * .06) { b.miss = now; misses.push({ x: b.x, y: b.y - r * 1.1, t: now }); }
       if (b === wb) {
         var age = (now - b.t0) / 1000;
         if (b.y > ih * .42) { b.vx += (pcx - b.x) * 9 * dt; b.vx *= 1 - 1.2 * dt; }
+        if (opened && b.y > ih * .3) { b.vx += (pcx - b.x) * 14 * dt; b.vx *= 1 - 2 * dt; }
         if (age > 6) { b.vx += (pcx - b.x) * 30 * dt; b.vx *= 1 - 3 * dt; }
         if (!landed && b.y > pTop && b.y >= floor - r - 1 && Math.abs(b.x - pcx) < pw / 2) landed = now;
       }
@@ -520,7 +525,11 @@ function pinRun(list, w) {
       var hit = false;
       pegs.forEach(function (p) { if (hitCircle(b, p, .55)) hit = true; });
       bumpers.forEach(function (p) { if (hitCircle(b, p, 1.05)) { hit = true; if (now - lastTock > 90) { chime(); lastTock = now; } } });
-      segs.forEach(function (s) { if (s.roof && b === wb) return; hitSeg(b, s); });
+      segs.forEach(function (s) {
+        if (!s.roof) return hitSeg(b, s);
+        if (opened && b === wb) return;
+        if (hitSeg(b, s) && !opened && !tapped && (b === trig || b === wb)) tapped = b;
+      });
       if (b.x < r) { b.x = r; b.vx = Math.abs(b.vx) * .5; } if (b.x > iw - r) { b.x = iw - r; b.vx = -Math.abs(b.vx) * .5; }
       if (b.y > floor - r) { b.y = floor - r; if (b.vy > 0) b.vy *= -.25; b.vx *= .9; }
       if (b.y < r) { b.y = r; b.vy = Math.abs(b.vy); }
@@ -560,6 +569,19 @@ function pinRun(list, w) {
       if (b === wb && done) { var gl = X.createRadialGradient(ox + b.x, oy + b.y, r * .8, ox + b.x, oy + b.y, r * 3); gl.addColorStop(0, 'rgba(255,232,190,.6)'); gl.addColorStop(1, 'rgba(255,232,190,0)'); X.fillStyle = gl; X.beginPath(); X.arc(ox + b.x, oy + b.y, r * 3, 0, 7); X.fill(); }
       X.save(); X.translate(ox + b.x, oy + b.y); X.rotate(b.ang); X.drawImage(b.spr, -r, -r, r * 2, r * 2); X.restore();
     });
+    // 문 양옆 램프: 열리면 켜짐
+    [segs[0], segs[1]].forEach(function (sg) {
+      var lx2 = ox + sg.x1, ly2 = oy + sg.y1, on = opened && !gateT ? .6 + .4 * Math.sin((now - opened) / 70) : landed ? 1 : 0;
+      if (on > 0) { var lg2 = X.createRadialGradient(lx2, ly2, 0, lx2, ly2, r * 1.6); lg2.addColorStop(0, 'rgba(255,220,140,' + (.8 * on) + ')'); lg2.addColorStop(1, 'rgba(255,220,140,0)'); X.fillStyle = lg2; X.beginPath(); X.arc(lx2, ly2, r * 1.6, 0, 7); X.fill(); }
+      brass(X, lx2, ly2, segs[0].t * 2.1);
+    });
+    // 꽝
+    misses = misses.filter(function (m) { return now - m.t < 1300; });
+    if (misses.length) {
+      X.save(); X.textAlign = 'center'; X.font = '800 ' + Math.round(r * 1.05) + 'px ' + getComputedStyle(document.body).getPropertyValue('--ko') ;
+      misses.forEach(function (m) { var a = (now - m.t) / 1300; X.globalAlpha = a < .15 ? a / .15 : 1 - Math.pow((a - .15) / .85, 2); X.lineWidth = r * .22; X.strokeStyle = 'rgba(20,14,10,.85)'; X.fillStyle = '#E8D9B8'; var yy = oy + m.y - a * r * 1.6; X.strokeText('꽝', ox + m.x, yy); X.fillText('꽝', ox + m.x, yy); });
+      X.restore();
+    }
     // 슬로모션 순간: 당첨 공 주변만 밝게
     if (focus > .01 && wb) {
       var fxp = ox + wb.x, fyp = oy + wb.y, vg2 = X.createRadialGradient(fxp, fyp, r * 2.2, fxp, fyp, r * 9);
@@ -579,10 +601,11 @@ function pinRun(list, w) {
   function loop(now) {
     if (!running) return;
     var dt = Math.min(.03, (now - (last || now)) / 1000); last = now;
-    if (t0 && queue.length && now - rel > 130) {
+    var holdW = queue[0] === w && trigE && !(opened && now - opened > 700) && !(trig && (trig.miss || now - trig.t0 > 9000));
+    if (t0 && queue.length && !holdW && now - rel > 130) {
       rel = now; var e = queue.shift();
       var b = { e: e, x: iw * (.35 + Math.random() * .3), y: r * 1.2, vx: (Math.random() - .5) * iw * .9, vy: ih * .05, ang: Math.random() * 6, spr: ballSprite(e, r), t0: now };
-      balls.push(b); if (e === w) wb = b; swish(.03);
+      balls.push(b); if (e === w) wb = b; if (e === trigE) trig = b; swish(.03);
     }
     // 슬로모션: 당첨 공이 행운의 칸 위에 오면 시간이 느려짐
     // 들어가기 전엔 아무 표시 없음. 칸에 들어간 뒤에만 그 공을 비춤
@@ -590,12 +613,16 @@ function pinRun(list, w) {
     for (var s = 0; s < 3; s++) step(dt * ts / 3, now);
     // 문: 다가오면 열리고, 지나가면 '딸깍' 닫힘
     if (wb) {
-      var nearG = !gatePassed && wb.y > pTop - pw * .42 - r && Math.abs(wb.x - pcx) < pw * .6;
-      if (wb.y > pTop + r * 1.4) gatePassed = true;
-      var gt = nearG ? 1 : 0;
-      if (gt && !gateSnd) { gateSnd = true; tock(.09); }
+      if (opened && wb.y > pTop + r * 1.4 && Math.abs(wb.x - pcx) < pw / 2) gatePassed = true;
+      var gt = opened && !gatePassed ? 1 : 0;
       gateOpen += (gt - gateOpen) * Math.min(1, dt * (gt ? 16 : 5));
       if (gatePassed && gateOpen < .03 && !gateT) { gateT = now; gateOpen = 0; tock(.12); }
+    }
+    if (tapped && !opened) { // '딩' → 문 열림
+      opened = now; var kx = ox + pcx, ky2 = oy + pTop - pw * .32;
+      bell(1760, 0, .12); bell(2637, .06, .06); fxBurst(kx, ky2, r * 1.3, 16); cap('OPEN');
+      if (tapped !== wb) { tapped.vx = (tapped.x >= pcx ? 1 : -1) * iw * (.7 + Math.random() * .3); tapped.vy = -ih * .32; }
+      else { tapped.vy = -ih * .22; }
     }
     if (landed && !landFx) {
       landFx = true; var lx = ox + wb.x, ly = oy + wb.y;
