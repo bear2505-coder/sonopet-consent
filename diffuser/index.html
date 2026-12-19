@@ -175,6 +175,7 @@ input[type=checkbox]:checked:after{content:'';position:absolute;left:7px;top:3px
 .res .r b{font-weight:500;text-align:right;word-break:keep-all}
 .res .msg{font-size:14px;color:var(--mut);margin-top:12px}
 .nf{font-size:15px;color:var(--err)}
+.res+.res{margin-top:30px;padding-top:26px;border-top:1px solid var(--line2)}
 </style>
 </head>
 <body>
@@ -250,8 +251,8 @@ input[type=checkbox]:checked:after{content:'';position:absolute;left:7px;top:3px
 <div id="look"><div class="sin">
   <div class="shead"><b>주문 조회</b><button type="button" id="lookX" aria-label="닫기">×</button></div>
   <div class="card">
-    <div class="f"><label for="l_no">주문번호</label><input id="l_no" maxlength="16" autocomplete="off" autocapitalize="characters" placeholder="DF-261219-001"></div>
-    <div class="f"><label for="l_tel">휴대폰 번호 뒤 4자리</label><input id="l_tel" type="tel" inputmode="numeric" maxlength="4" placeholder="0000"></div>
+    <div class="f"><label for="l_name">이름</label><input id="l_name" maxlength="20" autocomplete="name" placeholder="주문하신 분 이름"></div>
+    <div class="f"><label for="l_tel">휴대폰 번호</label><input id="l_tel" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000"></div>
     <button type="button" class="btn" id="lkGo" style="margin-top:26px">조회하기</button>
     <div id="lkOut"></div>
   </div>
@@ -373,10 +374,10 @@ $('#submit').onclick=function(){
   fetch(API,{method:'POST',body:JSON.stringify({api:'order',data:data})}).then(function(r){return r.json()}).then(function(r){
     $('#busy').style.display='none';
     if(!r.ok){if(r.soldout){C.open=false;C.closedMsg=r.msg;render()}else if(r.left!=null){C.left=r.left;render()}throw new Error(r.msg||'접수 실패')}
-    done(r);
+    done(r,data);
   }).catch(function(e){$('#busy').style.display='none';btn.disabled=false;calc();toast(e.message&&e.message.length<40?e.message:'접수하지 못했습니다. 다시 눌러 주세요')});
 };
-function done(r){
+function done(r,data){
   closeSheet(); $('#bar').style.display='none'; $('#form').style.display='none'; $('#left').classList.remove('on');
   var d=$('#done'); d.style.display='block';
   d.innerHTML='<div class="k">THANK YOU</div><h2>주문서가 접수되었습니다</h2><p>아래 계좌로 입금하면 주문이 확정됩니다.<br>이 화면을 캡처해 두세요.</p>'+
@@ -387,10 +388,10 @@ function done(r){
   '<div class="r"><span>입금 기한</span><b>'+esc(C.payDue)+'</b></div>'+
   '<div class="r"><span>주문 상품</span><b>'+esc(r.summary)+'</b></div>'+
   '<div class="r"><span>배송</span><b>'+esc(C.shipInfo)+'</b></div></div>'+
-  '<p style="margin-top:18px;font-size:14px;color:var(--mut)">진행 상황은 \'주문 조회\'에서 주문번호와 휴대폰 뒤 4자리로 볼 수 있어요.</p>'+
+  '<p style="margin-top:18px;font-size:14px;color:var(--mut)">진행 상황은 \'주문 조회\'에서 이름과 휴대폰 번호로 볼 수 있어요.</p>'+
   '<button type="button" class="btn sub" id="copyBank">계좌번호 복사</button><button type="button" class="btn sub" id="goLook" style="margin-top:10px">주문 조회</button>';
   window.scrollTo(0,0);
-  $('#goLook').onclick=function(){lkOpen(r.no)};
+  $('#goLook').onclick=function(){lkOpen(data.name,data.phone)};
   $('#copyBank').onclick=function(){var m=String(C.bank).match(/[\d][\d-]{6,}/);copy(m?m[0]:C.bank)};
 }
 function copy(text){
@@ -400,23 +401,23 @@ function copy(text){
 }
 
 /* 주문 조회 */
-function lkOpen(no){$('#look').classList.add('on');document.body.classList.add('lock');$('#look').scrollTop=0;if(no)$('#l_no').value=no;$('#lkOut').innerHTML='';setTimeout(function(){(no?$('#l_tel'):$('#l_no')).focus()},60)}
-function lkClose(){$('#look').classList.remove('on');document.body.classList.remove('lock')}
+function lkOpen(n,t){$('#bar').style.visibility='hidden';$('#look').classList.add('on');document.body.classList.add('lock');$('#look').scrollTop=0;$('#lkOut').innerHTML='';if(n)$('#l_name').value=n;if(t)$('#l_tel').value=t;setTimeout(function(){(n?$('#lkGo'):$('#l_name')).focus()},60)}
+function lkClose(){$('#bar').style.visibility='';$('#look').classList.remove('on');document.body.classList.remove('lock')}
 $('#lookBtn').onclick=function(){lkOpen()};$('#lookX').onclick=lkClose;
-$('#l_tel').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'')});
+$('#l_tel').addEventListener('input',function(){var d=this.value.replace(/\D/g,'').slice(0,11);this.value=d.length>7?d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7):d.length>3?d.slice(0,3)+'-'+d.slice(3):d});
 $('#lkGo').onclick=function(){
-  var no=$('#l_no').value.trim(),t=$('#l_tel').value.trim(),out=$('#lkOut'),b=this;
-  if(!/^DF-?\d{6}-?\d{3}$/i.test(no)||t.length!==4){out.innerHTML='<p class="nf">주문번호와 뒤 4자리를 확인해 주세요.</p>';return}
+  var n=$('#l_name').value.trim(),t=$('#l_tel').value.trim(),out=$('#lkOut'),b=this;
+  if(n.length<2||t.replace(/\D/g,'').length<10){out.innerHTML='<p class="nf">이름과 휴대폰 번호를 확인해 주세요.</p>';return}
   b.disabled=true;b.textContent='확인 중';out.innerHTML='';
-  fetch(API,{method:'POST',body:JSON.stringify({api:'orderLookup',no:no,last4:t})}).then(function(r){return r.json()}).then(function(r){
+  fetch(API,{method:'POST',body:JSON.stringify({api:'orderLookup',name:n,phone:t})}).then(function(r){return r.json()}).then(function(r){
     b.disabled=false;b.textContent='조회하기';
     if(!r.ok||!r.found){out.innerHTML='<p class="nf">'+esc(r.msg||'조회하지 못했습니다.')+'</p>';return}
-    lkShow(r);
+    out.innerHTML=r.orders.map(lkCard).join('');
   }).catch(function(){b.disabled=false;b.textContent='조회하기';out.innerHTML='<p class="nf">조회하지 못했습니다. 다시 눌러 주세요.</p>'});
 };
-function lkShow(r){
+function lkCard(r){
   var st=r.status,idx=st==='입금대기'?0:st==='입금확인'?1:st==='발송완료'?2:-1,names=['입금 대기','입금 확인','발송 완료'];
-  var h='<div class="res"><div class="st">'+esc(st==='입금대기'?'입금 대기':st==='취소'?'취소됨':names[idx]||st)+'</div>';
+  var h='<div class="res"><div class="st">'+esc(st==='취소'?'취소됨':names[idx]||st)+'</div>';
   if(idx>=0){h+='<div class="prog">'+[0,1,2].map(function(i){return '<i'+(i<=idx?' class="on"':'')+'></i>'}).join('')+'</div>'+
     '<div class="pl">'+names.map(function(n,i){return '<span'+(i===idx?' class="on"':'')+'>'+n+'</span>'}).join('')+'</div>'}
   h+='<div class="r"><span>주문번호</span><b>'+esc(r.no)+'</b></div><div class="r"><span>상품</span><b>'+esc(r.summary)+'</b></div><div class="r"><span>금액</span><b>'+won(r.total)+'원</b></div>';
@@ -424,7 +425,7 @@ function lkShow(r){
   else if(st==='입금확인')h+='<p class="msg">입금 확인 완료. '+esc(String(C.shipInfo).split('(')[0].trim())+'.</p>';
   else if(st==='발송완료')h+=(r.invoice?'<div class="r"><span>송장번호</span><b>'+esc(r.invoice)+'</b></div>':'')+'<p class="msg">발송했습니다. 택배사 앱에서 조회해 주세요.</p>';
   else if(st==='취소')h+='<p class="msg">취소된 주문입니다.</p>';
-  $('#lkOut').innerHTML=h+'</div>';
+  return h+'</div>';
 }
 
 render();
