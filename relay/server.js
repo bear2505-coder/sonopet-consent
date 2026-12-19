@@ -214,7 +214,7 @@ setInterval(() => { if (inHours()) refreshMenu(); }, 60 * 1000);
 const KAKAO_GAS = E.DIFFUSER_GAS_URL || '';
 function kakaoText(text) {
   return { version: '2.0', template: { outputs: [{ simpleText: { text: String(text).slice(0, 1000) } }],
-    quickReplies: [{ label: '주문 확인하기', action: 'message', messageText: '주문 확인' }, { label: '배송 일정', action: 'message', messageText: '디퓨저 배송 일정' }] } };
+    quickReplies: [{ label: '주문 확인하기', action: 'message', messageText: '주문 확인' }] } };
 }
 function kakaoDiffuser(req, res) {
   const u = new URL(req.url, 'http://x');
