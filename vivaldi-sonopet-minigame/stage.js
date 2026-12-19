@@ -359,7 +359,7 @@ function globeRun(list, w) {
   gg.style.left = gp[0] + 'px'; gg.style.top = gp[1] + 'px'; gg.style.width = 462 * s + 'px'; gg.style.height = 440 * s + 'px';
   function render() {
     cx.clearRect(0, 0, innerWidth, innerHeight);
-    if (jetB || (outB && outB.mode === 'tube')) { // 바닥에서 목까지 올라가는 공기 기둥
+    if (false) {
       var ag = cx.createLinearGradient(0, Y + R * ky, 0, NB), aw = Math.min(NW * .9, r * 2.2);
       ag.addColorStop(0, 'rgba(255,240,215,0)'); ag.addColorStop(.6, 'rgba(255,240,215,.10)'); ag.addColorStop(1, 'rgba(255,240,215,.22)');
       cx.fillStyle = ag; cx.fillRect(X - aw / 2, NB, aw, Y + R * ky - NB);
@@ -403,18 +403,19 @@ function globeRun(list, w) {
   })(last);
   var wb = balls.filter(function (b) { return b.e === w; })[0];
   return scene('globe', true).then(function () { return sleep(500); }).then(function () {
-    cap('MIXING'); phase = 'mix'; whoosh(5.6);
+    cap('MIXING'); phase = 'mix'; whoosh(6.4);
     var t0 = performance.now(); (function ramp() { mixK = Math.min(1, (performance.now() - t0) / 1200); if (mixK < 1) requestAnimationFrame(ramp); })();
-    return sleep(5200);
+    return sleep(4600);
   }).then(function () {
-    phase = 'rest'; cap('AND THE LUCKY ONE IS'); return sleep(1200);
-  }).then(function () {
-    // 출구 공기가 켜지고, 한 마리 공이 빨려 올라감
+    // 섞이는 도중 공 하나가 위쪽 출구로 빨려 올라감 (나오기 전까지는 표시 없음)
     wb.big = ballSprite(wb.e, Math.min(R * .5, innerHeight * .16));
-    jetB = wb; wb.tj = performance.now(); whoosh(1.6);
-    return new Promise(function (res) { (function w8() { if (outB && outB.mode === 'float') return res(); if (!running) return res(); requestAnimationFrame(w8); })(); });
+    jetB = wb; wb.tj = performance.now();
+    return new Promise(function (res) { (function w8() { if ((outB && outB.mode !== 'tube') || !running) return res(); requestAnimationFrame(w8); })(); });
   }).then(function () {
-    return sleep(1900);
+    phase = 'rest'; mixK = 0; cap('LUCKY!');
+    return new Promise(function (res) { (function w8() { if ((outB && outB.mode === 'float') || !running) return res(); requestAnimationFrame(w8); })(); });
+  }).then(function () {
+    cap('AND THE LUCKY ONE IS'); return sleep(1900);
   }).then(function () {
     chime(); wb.tz = performance.now(); return sleep(1100);
   }).then(function () {
@@ -584,18 +585,16 @@ function pinRun(list, w) {
       balls.push(b); if (e === w) wb = b; swish(.03);
     }
     // 슬로모션: 당첨 공이 행운의 칸 위에 오면 시간이 느려짐
-    var slow = wb && !landed && wb.y > ih * .5 && wb.y < floor - r * 1.5 && Math.abs(wb.x - pcx) < pw * 1.6;
-    ts += ((slow ? .3 : 1) - ts) * Math.min(1, dt * 6);
-    focus += ((wb && !done && (slow || landed) ? 1 : 0) - focus) * Math.min(1, dt * (done ? 1.5 : 5));
-    if (slow && !slowSnd) { slowSnd = true; whoosh(1.4); }
+    // 들어가기 전엔 아무 표시 없음. 칸에 들어간 뒤에만 그 공을 비춤
+    focus += ((landed ? 1 : 0) - focus) * Math.min(1, dt * 3);
     for (var s = 0; s < 3; s++) step(dt * ts / 3, now);
     // 문: 다가오면 열리고, 지나가면 '딸깍' 닫힘
     if (wb) {
-      var nearG = !gatePassed && wb.y > pTop - pw * 1.1 && Math.abs(wb.x - pcx) < pw;
+      var nearG = !gatePassed && wb.y > pTop - pw * .42 - r && Math.abs(wb.x - pcx) < pw * .6;
       if (wb.y > pTop + r * 1.4) gatePassed = true;
       var gt = nearG ? 1 : 0;
-      if (gt && !gateSnd) { gateSnd = true; tock(.09); chime(); }
-      gateOpen += (gt - gateOpen) * Math.min(1, dt * ts * (gt ? 9 : 5));
+      if (gt && !gateSnd) { gateSnd = true; tock(.09); }
+      gateOpen += (gt - gateOpen) * Math.min(1, dt * (gt ? 16 : 5));
       if (gatePassed && gateOpen < .03 && !gateT) { gateT = now; gateOpen = 0; tock(.12); }
     }
     if (landed && !landFx) {
