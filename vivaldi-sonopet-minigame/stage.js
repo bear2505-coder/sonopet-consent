@@ -191,7 +191,7 @@ function spotRun(list, w) {
         if (prev) prev.el.classList.remove('lit');
         e.el.classList.add('lit'); moveSpot(e.el); tock(.04 + .07 * i / hops.length); prev = e;
         if (!last) { setTimeout(hop, hops[i]); i++; return; }
-        boom(); setTimeout(function () { done(w.el.getBoundingClientRect()); }, 1600);
+        boom(); fxRect(w.el.getBoundingClientRect(), .5); setTimeout(function () { done(w.el.getBoundingClientRect()); }, 1600);
       })();
     });
   });
@@ -215,7 +215,7 @@ function reelRun(list, w) {
         var v = Math.abs(x - lastX); lastX = x; st.style.filter = v > 4 ? 'blur(' + Math.min(5, v / 12).toFixed(1) + 'px)' : '';
         var idx = Math.floor((x + center) / step); if (idx !== lastIdx) { lastIdx = idx; tock(.06); }
         if (p < 1) return requestAnimationFrame(go);
-        st.style.filter = ''; boom(); setTimeout(function () { done(st.children[WI].getBoundingClientRect()); }, 1300);
+        st.style.filter = ''; boom(); fxRect(st.children[WI].getBoundingClientRect(), .5); fxShake($('reel')); setTimeout(function () { done(st.children[WI].getBoundingClientRect()); }, 1300);
       })(t0);
     });
   });
@@ -290,7 +290,7 @@ function cardRun(list, w) {
   }).then(function (wc) {
     cards.forEach(function (c) { if (c !== wc) { c.y += ch * .4; c.el.style.opacity = '.35'; c.el.style.transition += ',opacity .6s'; set(c, 700); } });
     wc.el.style.zIndex = 99; wc.x = cx; wc.y = cy; wc.r = 0; wc.s = 1.7; wc.z = 60; set(wc, 900);
-    return sleep(950).then(function () { wc.el.classList.remove('down'); swish(.12); return sleep(500); }).then(function () { boom(); return sleep(1500); }).then(function () { return wc.el.querySelector('.fa').getBoundingClientRect(); });
+    return sleep(950).then(function () { wc.el.classList.remove('down'); swish(.12); return sleep(500); }).then(function () { boom(); fxRect(wc.el.querySelector('.fa').getBoundingClientRect(), .5); fxShake($('cards')); return sleep(1500); }).then(function () { return wc.el.querySelector('.fa').getBoundingClientRect(); });
   });
 }
 
@@ -319,11 +319,18 @@ function globeRun(list, w) {
   var pick = list.length > 140 ? shuffle(list.filter(function (e) { return e !== w; })).slice(0, 139).concat([w]) : list.slice();
   var r = Math.max(R * .07, Math.min(R * .22, R * Math.sqrt(.34 / pick.length)));
   var balls = pick.map(function (e) { var a = Math.random() * Math.PI, d = Math.random() * (R - r); return { e: e, x: X + Math.cos(a) * d * .8, y: Y + Math.abs(Math.sin(a)) * d, vx: 0, vy: 0, ang: Math.random() * 6, spr: ballSprite(e, r) }; });
-  var phase = 'rest', mixK = 0, outB = null, running = true, g = R * 3.4;
+  var phase = 'rest', mixK = 0, outB = null, jetB = null, running = true, g = R * 3.4;
+  // 목(출구) 위치: 배경 사진의 황동 목
+  var nk0 = map(884, 92), nk1 = map(984, 158), NX = (nk0[0] + nk1[0]) / 2, NT = nk0[1], NB = nk1[1], NW = nk1[0] - nk0[0];
   function step(dt) {
     var n = balls.length, i, j, b, c;
     for (i = 0; i < n; i++) {
       b = balls[i]; if (b === outB) continue;
+      if (b === jetB) { // 위쪽 출구로 빨려 올라가는 공: 공기 기둥에 실려 목 바로 아래로
+        var tx = X, ty = Y - (R - r) * 1.0;
+        b.vx += ((tx - b.x) * 60 - b.vx * 9) * dt; b.vy += ((ty - b.y) * 60 - b.vy * 9) * dt - R * 4 * dt;
+        b.x += b.vx * dt; b.y += b.vy * dt; b.ang += b.vx / r * dt; continue;
+      }
       b.vy += g * dt;
       if (phase === 'mix') {
         // 바닥 송풍구: 아래쪽 공을 하나씩 튀어 올림 (실제 에어 추첨기처럼)
@@ -338,10 +345,10 @@ function globeRun(list, w) {
         c = balls[j]; if (c === outB) continue;
         var dx = c.x - b.x, dy = c.y - b.y, d2 = dx * dx + dy * dy, rr = 2 * r;
         if (d2 >= rr * rr || d2 === 0) continue;
-        var d = Math.sqrt(d2), nx = dx / d, ny = dy / d, ov = (rr - d) / 2;
-        b.x -= nx * ov; b.y -= ny * ov; c.x += nx * ov; c.y += ny * ov;
+        var d = Math.sqrt(d2), nx = dx / d, ny = dy / d, ov = (rr - d) / 2, wa = b === jetB ? .15 : c === jetB ? 1.85 : 1, wc = 2 - wa;
+        b.x -= nx * ov * wa; b.y -= ny * ov * wa; c.x += nx * ov * wc; c.y += ny * ov * wc;
         var rv = (c.vx - b.vx) * nx + (c.vy - b.vy) * ny;
-        if (rv < 0) { var im = -rv * .9; b.vx -= im * nx; b.vy -= im * ny; c.vx += im * nx; c.vy += im * ny; }
+        if (rv < 0) { var im = -rv * .9; b.vx -= im * nx * wa; b.vy -= im * ny * wa; c.vx += im * nx * wc; c.vy += im * ny * wc; }
       }
       var ex = b.x - X, ey = b.y - Y, ed = Math.sqrt(ex * ex + ey * ey), lim = R - r;
       if (ed > lim) { var ux = ex / ed, uy = ey / ed; b.x = X + ux * lim; b.y = Y + uy * lim; var vn = b.vx * ux + b.vy * uy; if (vn > 0) { b.vx -= 1.75 * vn * ux; b.vy -= 1.75 * vn * uy; } b.vx *= .98; b.vy *= .98; }
@@ -352,9 +359,17 @@ function globeRun(list, w) {
   gg.style.left = gp[0] + 'px'; gg.style.top = gp[1] + 'px'; gg.style.width = 462 * s + 'px'; gg.style.height = 440 * s + 'px';
   function render() {
     cx.clearRect(0, 0, innerWidth, innerHeight);
+    if (jetB || (outB && outB.mode === 'tube')) { // 바닥에서 목까지 올라가는 공기 기둥
+      var ag = cx.createLinearGradient(0, Y + R * ky, 0, NB), aw = Math.min(NW * .9, r * 2.2);
+      ag.addColorStop(0, 'rgba(255,240,215,0)'); ag.addColorStop(.6, 'rgba(255,240,215,.10)'); ag.addColorStop(1, 'rgba(255,240,215,.22)');
+      cx.fillStyle = ag; cx.fillRect(X - aw / 2, NB, aw, Y + R * ky - NB);
+    }
     var sorted = balls.slice().sort(function (a, b) { return a.y - b.y; });
     sorted.forEach(function (b) { if (b === outB) return; drawB(b, b.x, Y + (b.y - Y) * ky); });
-    if (outB) {
+    if (outB && outB.mode !== 'float') { // 목 안에서는 황동에 가려 보이지 않음
+      cx.save(); cx.beginPath(); cx.rect(0, 0, innerWidth, innerHeight); cx.rect(nk0[0] - 2, NT, NW + 4, NB - NT); cx.clip('evenodd');
+      drawB(outB, outB.px, outB.py, 1); cx.restore();
+    } else if (outB) {
       var hr = r * outB.k * 2.6, hg = cx.createRadialGradient(outB.px, outB.py, r * outB.k * .8, outB.px, outB.py, hr);
       hg.addColorStop(0, 'rgba(255,232,190,' + (.55 * outB.glow) + ')'); hg.addColorStop(1, 'rgba(255,232,190,0)');
       cx.fillStyle = hg; cx.beginPath(); cx.arc(outB.px, outB.py, hr, 0, 7); cx.fill();
@@ -367,7 +382,18 @@ function globeRun(list, w) {
     if (!running) return;
     var dt = Math.min(.033, (now - last) / 1000); last = now;
     step(dt / 2); step(dt / 2);
-    if (outB) { // 당첨 공: 가운데 위로 떠올라 멈춘 뒤, 빛을 내며 앞으로 다가옴
+    if (jetB && !outB) { var sy2 = Y + (jetB.y - Y) * ky; if (Math.abs(jetB.x - X) < r * .5 && sy2 < Y - (R - r * 1.6) * ky || now - jetB.tj > 2600) { // 목 입구 도착 → 빨려 들어감
+      outB = jetB; jetB = null; outB.mode = 'tube'; outB.sx = outB.x; outB.sy = sy2; outB.px = outB.sx; outB.py = outB.sy; outB.t1 = now; swish(.14); } }
+    if (outB && outB.mode === 'tube') { // 목을 지나 위로 튀어나옴
+      var q = Math.min(1, (now - outB.t1) / 520), eq = q * q;
+      outB.px = outB.sx + (NX - outB.sx) * Math.min(1, q * 2); outB.py = outB.sy + (NT - r * 1.2 - outB.sy) * eq; outB.ang += .3;
+      if (q >= 1) { outB.mode = 'pop'; outB.t2 = now; var hh = Math.max(r * .2, Math.min(R * .14, outB.py - r * 1.25)); outB.vy0 = -Math.sqrt(2 * R * 5.2 * hh); outB.py0 = outB.py; fxBurst(NX, NT, r * 1.6, 26); tock(.14); chime(); }
+    } else if (outB && outB.mode === 'pop') { // 공중으로 솟았다가 멈칫
+      var tq = (now - outB.t2) / 1000, gp2 = R * 5.2, top = outB.vy0 * tq + gp2 * tq * tq / 2;
+      if (tq > -outB.vy0 / gp2) { outB.mode = 'float'; outB.sx = outB.px; outB.sy = outB.py; outB.t0 = now; outB.a0 = outB.ang % (Math.PI * 2); outB.k = 1; outB.glow = 0; }
+      else { outB.py = outB.py0 + top; outB.ang += .12; }
+    }
+    if (outB && outB.mode === 'float') { // 당첨 공: 앞으로 내려와 멈춘 뒤, 빛을 내며 다가옴
       var p = Math.min(1, (now - outB.t0) / 1900), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2, ty = Y - R * .42;
       outB.px = outB.sx + (X - outB.sx) * e; outB.py = outB.sy + (ty - outB.sy) * e - Math.sin(e * Math.PI) * R * .25;
       outB.ang = outB.a0 * (1 - e) + Math.sin(now / 700) * .06 * e;
@@ -381,15 +407,18 @@ function globeRun(list, w) {
     var t0 = performance.now(); (function ramp() { mixK = Math.min(1, (performance.now() - t0) / 1200); if (mixK < 1) requestAnimationFrame(ramp); })();
     return sleep(5200);
   }).then(function () {
-    phase = 'rest'; cap('AND THE LUCKY ONE IS'); return sleep(1300);
+    phase = 'rest'; cap('AND THE LUCKY ONE IS'); return sleep(1200);
   }).then(function () {
+    // 출구 공기가 켜지고, 한 마리 공이 빨려 올라감
     wb.big = ballSprite(wb.e, Math.min(R * .5, innerHeight * .16));
-    outB = wb; wb.sx = wb.x; wb.sy = Y + (wb.y - Y) * ky; wb.px = wb.sx; wb.py = wb.sy; wb.a0 = wb.ang % (Math.PI * 2); wb.k = 1; wb.glow = 0; wb.t0 = performance.now(); swish(.1);
-    return sleep(2200);
+    jetB = wb; wb.tj = performance.now(); whoosh(1.6);
+    return new Promise(function (res) { (function w8() { if (outB && outB.mode === 'float') return res(); if (!running) return res(); requestAnimationFrame(w8); })(); });
+  }).then(function () {
+    return sleep(1900);
   }).then(function () {
     chime(); wb.tz = performance.now(); return sleep(1100);
   }).then(function () {
-    boom(); return sleep(700);
+    var rr = r * wb.k; boom(); fxBurst(wb.px, wb.py, rr * 1.1); fxShake($('globe')); return sleep(800);
   }).then(function () {
     running = false; var rr = r * wb.k;
     return { left: wb.px - rr, top: wb.py - rr, width: rr * 2, height: rr * 2 };
@@ -402,6 +431,7 @@ var padImg = new Image(); padImg.src = 'bg-table.jpg';
 var starImg = new Image(); starImg.src = 'star-y.png';
 function pinRun(list, w) {
   var cv = $('pcv'), X = cv.getContext('2d'), Wd = innerWidth, Ht = innerHeight;
+  cv.style.transition = 'none'; cv.style.transform = '';
   cv.width = Wd * DPR; cv.height = Ht * DPR; X.setTransform(DPR, 0, 0, DPR, 0, 0);
   var bh = Ht * .86, bw = bh * .6, bx = (Wd - bw) / 2 - Wd * .02, by = Ht * .07, fr = bw * .045;
   var others = shuffle(list.filter(function (e) { return e !== w; })).slice(0, 29), n = others.length + 1;
@@ -425,7 +455,8 @@ function pinRun(list, w) {
   segs.push({ x1: 0, y1: ih * .05, x2: iw * .12, y2: 0, t: 2 }, { x1: iw, y1: ih * .05, x2: iw * .88, y2: 0, t: 2 });
   var queue = others.slice(), wi = Math.min(queue.length, Math.max(0, Math.round(queue.length * .72)));
   queue.splice(wi, 0, w);
-  var balls = [], gateOpen = 0, wb = null, t0 = 0, done = null, settleT = 0, lastTock = 0;
+  var balls = [], gateOpen = 0, gateT = 0, gatePassed = false, gateSnd = false, wb = null, t0 = 0, done = null, settleT = 0, lastTock = 0;
+  var ts = 1, focus = 0, slowSnd = false, landed = 0, landFx = false;
   var g = ih * 1.25, running = true;
   // 정적 레이어
   var st = document.createElement('canvas'); st.width = Wd * DPR; st.height = Ht * DPR; var S = st.getContext('2d'); S.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -482,7 +513,7 @@ function pinRun(list, w) {
         var age = (now - b.t0) / 1000;
         if (b.y > ih * .42) { b.vx += (pcx - b.x) * 9 * dt; b.vx *= 1 - 1.2 * dt; }
         if (age > 6) { b.vx += (pcx - b.x) * 30 * dt; b.vx *= 1 - 3 * dt; }
-        if (b.y > pTop - pw * .6 && Math.abs(b.x - pcx) < pw * .7) gateOpen = Math.min(1, gateOpen + dt * 4);
+        if (!landed && b.y > pTop && b.y >= floor - r - 1 && Math.abs(b.x - pcx) < pw / 2) landed = now;
       }
       b.x += b.vx * dt; b.y += b.vy * dt; b.ang += b.vx / r * dt;
       var hit = false;
@@ -507,14 +538,36 @@ function pinRun(list, w) {
   }
   function render(now) {
     X.clearRect(0, 0, Wd, Ht); X.drawImage(st, 0, 0, Wd, Ht);
-    // 지붕(문): 당첨 공이 다가오면 위로 열림
-    var lift = gateOpen * pw * .5;
-    X.save(); X.globalAlpha = 1 - gateOpen * .85; X.strokeStyle = '#D6B57A'; X.lineCap = 'round'; X.lineWidth = roof[0].t * 2;
-    X.beginPath(); X.moveTo(ox + roof[0].x1, oy + roof[0].y1 - lift); X.lineTo(ox + roof[0].x2, oy + roof[0].y2 - lift); X.lineTo(ox + roof[1].x2, oy + roof[1].y2 - lift); X.stroke(); X.restore();
+    // 행운의 칸: 당첨 공이 들어오면 불이 들어옴
+    if (landed) {
+      var la = (now - landed) / 1000, pul = la < 1.6 ? .55 + .45 * Math.sin(la * 22) : .7;
+      var pg = X.createLinearGradient(0, oy + pTop, 0, oy + ih); pg.addColorStop(0, 'rgba(255,214,140,0)'); pg.addColorStop(1, 'rgba(255,214,140,' + (.42 * pul) + ')');
+      X.fillStyle = pg; X.fillRect(ox + pcx - pw / 2, oy + pTop - pw * .3, pw, ih - pTop + pw * .3);
+      X.save(); X.strokeStyle = 'rgba(255,226,170,' + (.9 * pul) + ')'; X.shadowColor = 'rgba(255,200,110,.9)'; X.shadowBlur = r * 1.2; X.lineCap = 'round'; X.lineWidth = segs[0].t * 2.2;
+      [segs[0], segs[1]].forEach(function (sg) { X.beginPath(); X.moveTo(ox + sg.x1, oy + sg.y1); X.lineTo(ox + sg.x2, oy + sg.y2); X.stroke(); });
+      X.restore();
+    }
+    // 지붕 = 경첩 달린 문 두 짝: 당첨 공이 오면 바깥쪽 경첩을 축으로 위로 열리고, 지나가면 닫힘
+    var ge = gateOpen < .5 ? 2 * gateOpen * gateOpen : 1 - Math.pow(-2 * gateOpen + 2, 2) / 2;
+    [[roof[0].x1, roof[0].y1, -1.45], [roof[1].x2, roof[1].y2, -1.69]].forEach(function (h) {
+      var tx = roof[0].x2 - h[0], ty = roof[0].y2 - h[1], L = Math.sqrt(tx * tx + ty * ty), a0 = Math.atan2(ty, tx), a = a0 + (h[2] - a0) * ge;
+      X.save(); X.strokeStyle = landed ? '#F1DDAE' : '#D6B57A'; X.lineCap = 'round'; X.lineWidth = roof[0].t * 2; X.shadowColor = 'rgba(0,0,0,.5)'; X.shadowBlur = r * .3; X.shadowOffsetY = r * .1;
+      X.beginPath(); X.moveTo(ox + h[0], oy + h[1]); X.lineTo(ox + h[0] + Math.cos(a) * L, oy + h[1] + Math.sin(a) * L); X.stroke(); X.restore();
+      brass(X, ox + h[0], oy + h[1], roof[0].t * 1.7);
+    });
     balls.forEach(function (b) {
       if (b === wb && done) { var gl = X.createRadialGradient(ox + b.x, oy + b.y, r * .8, ox + b.x, oy + b.y, r * 3); gl.addColorStop(0, 'rgba(255,232,190,.6)'); gl.addColorStop(1, 'rgba(255,232,190,0)'); X.fillStyle = gl; X.beginPath(); X.arc(ox + b.x, oy + b.y, r * 3, 0, 7); X.fill(); }
       X.save(); X.translate(ox + b.x, oy + b.y); X.rotate(b.ang); X.drawImage(b.spr, -r, -r, r * 2, r * 2); X.restore();
     });
+    // 슬로모션 순간: 당첨 공 주변만 밝게
+    if (focus > .01 && wb) {
+      var fxp = ox + wb.x, fyp = oy + wb.y, vg2 = X.createRadialGradient(fxp, fyp, r * 2.2, fxp, fyp, r * 9);
+      vg2.addColorStop(0, 'rgba(8,6,4,0)'); vg2.addColorStop(1, 'rgba(8,6,4,' + (.62 * focus) + ')');
+      X.fillStyle = vg2; X.fillRect(bx, by, bw, bh);
+      var hl = X.createRadialGradient(fxp, fyp, r * .9, fxp, fyp, r * 2.4); hl.addColorStop(0, 'rgba(255,232,190,' + (.35 * focus) + ')'); hl.addColorStop(1, 'rgba(255,232,190,0)');
+      X.fillStyle = hl; X.beginPath(); X.arc(fxp, fyp, r * 2.4, 0, 7); X.fill();
+      X.save(); X.translate(fxp, fyp); X.rotate(wb.ang); X.drawImage(wb.spr, -r, -r, r * 2, r * 2); X.restore();
+    }
     // 유리 반사
     var gs = X.createLinearGradient(ox, oy, ox + iw, oy + ih); gs.addColorStop(0, 'rgba(255,255,255,.07)'); gs.addColorStop(.3, 'rgba(255,255,255,0)'); gs.addColorStop(.62, 'rgba(255,255,255,0)'); gs.addColorStop(.68, 'rgba(255,255,255,.05)'); gs.addColorStop(.74, 'rgba(255,255,255,0)');
     X.fillStyle = gs; X.fillRect(ox, oy, iw, ih);
@@ -530,7 +583,25 @@ function pinRun(list, w) {
       var b = { e: e, x: iw * (.35 + Math.random() * .3), y: r * 1.2, vx: (Math.random() - .5) * iw * .9, vy: ih * .05, ang: Math.random() * 6, spr: ballSprite(e, r), t0: now };
       balls.push(b); if (e === w) wb = b; swish(.03);
     }
-    for (var s = 0; s < 3; s++) step(dt / 3, now);
+    // 슬로모션: 당첨 공이 행운의 칸 위에 오면 시간이 느려짐
+    var slow = wb && !landed && wb.y > ih * .5 && wb.y < floor - r * 1.5 && Math.abs(wb.x - pcx) < pw * 1.6;
+    ts += ((slow ? .3 : 1) - ts) * Math.min(1, dt * 6);
+    focus += ((wb && !done && (slow || landed) ? 1 : 0) - focus) * Math.min(1, dt * (done ? 1.5 : 5));
+    if (slow && !slowSnd) { slowSnd = true; whoosh(1.4); }
+    for (var s = 0; s < 3; s++) step(dt * ts / 3, now);
+    // 문: 다가오면 열리고, 지나가면 '딸깍' 닫힘
+    if (wb) {
+      var nearG = !gatePassed && wb.y > pTop - pw * 1.1 && Math.abs(wb.x - pcx) < pw;
+      if (wb.y > pTop + r * 1.4) gatePassed = true;
+      var gt = nearG ? 1 : 0;
+      if (gt && !gateSnd) { gateSnd = true; tock(.09); chime(); }
+      gateOpen += (gt - gateOpen) * Math.min(1, dt * ts * (gt ? 9 : 5));
+      if (gatePassed && gateOpen < .03 && !gateT) { gateT = now; gateOpen = 0; tock(.12); }
+    }
+    if (landed && !landFx) {
+      landFx = true; var lx = ox + wb.x, ly = oy + wb.y;
+      fxBurst(lx, ly, r * 2.4); fxShake($('pinb')); boom(); bell(1318.5, 0, .1); bell(1568, .1, .08); cap('LUCKY!');
+    }
     if (wb && !done && wb.y > pTop + r && Math.abs(wb.x - pcx) < pw / 2 && Math.abs(wb.vy) < ih * .08 && wb.y > floor - r * 1.6) {
       settleT += dt; if (settleT > .25) { done = now; resolveFn(); }
     }
@@ -540,12 +611,16 @@ function pinRun(list, w) {
   if (padImg.complete) startDraw(); else { padImg.onload = startDraw; setTimeout(function () { if (!last) startDraw(); }, 800); }
   return scene('pinb', true).then(function () {
     cap('DROP'); t0 = performance.now(); rel = 0;
-    return Promise.race([finished, sleep(16000)]);
+    return Promise.race([finished, sleep(20000)]);
   }).then(function () {
-    cap('AND THE LUCKY ONE IS'); boom(); return sleep(1400);
+    if (!landFx) { landFx = true; fxBurst(ox + wb.x, oy + wb.y, r * 2.4); boom(); cap('LUCKY!'); }
+    return sleep(700);
   }).then(function () {
-    running = false;
-    return { left: ox + wb.x - r, top: oy + wb.y - r, width: r * 2, height: r * 2 };
+    // 카메라가 행운의 칸으로 다가감
+    var Z = Math.min(2.6, Ht * .2 / r), px = ox + wb.x, py = oy + wb.y;
+    cv.style.transformOrigin = px + 'px ' + py + 'px'; cv.style.transition = 'transform 1.3s cubic-bezier(.4,0,.2,1)'; cv.style.transform = 'scale(' + Z + ')';
+    swish(.08);
+    return sleep(1400).then(function () { running = false; return { left: px - r * Z, top: py - r * Z, width: r * 2 * Z, height: r * 2 * Z }; });
   });
 }
 
@@ -598,13 +673,51 @@ function slotRun(list, w) {
       })(t0);
     });
   }).then(function () {
-    cap('JACKPOT'); bulbs('flash'); boom(); document.body.classList.remove('reach');
+    cap('JACKPOT'); bulbs('flash'); boom(); document.body.classList.remove('reach'); fxRect(strips[1].sp.children[WI].querySelector('i').getBoundingClientRect(), .7); fxShake($('slotb'));
     return sleep(1600);
   }).then(function () {
     bulbs(null);
     var r = strips[1].sp.children[WI].querySelector('i').getBoundingClientRect(); return r;
   });
 }
+
+/* ---------- 결정 순간 효과: 빛 터짐·충격파·불꽃·별·흔들림 ---------- */
+var FX = [], fxOn = false, fxLast = 0;
+function fxCtx() { var c = $('fx'); if (c.width !== Math.round(innerWidth * DPR) || c.height !== Math.round(innerHeight * DPR)) { c.width = Math.round(innerWidth * DPR); c.height = Math.round(innerHeight * DPR); } var x = c.getContext('2d'); x.setTransform(DPR, 0, 0, DPR, 0, 0); return x; }
+function fxBurst(x, y, s, n) {
+  fxCtx(); var now = performance.now(); n = n || 46;
+  FX.push({ k: 'flash', x: x, y: y, s: s, t0: now, d: 520 });
+  FX.push({ k: 'ring', x: x, y: y, s: s, t0: now, d: 950 });
+  FX.push({ k: 'ring', x: x, y: y, s: s * .65, t0: now + 140, d: 900 });
+  for (var i = 0; i < n; i++) {
+    var a = Math.random() * Math.PI * 2, v = s * (2.4 + Math.random() * 3.4);
+    FX.push({ k: i % 3 === 0 ? 'star' : 'spark', x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - s * 1.4, g: s * 5.5, t0: now, d: 850 + Math.random() * 750, rot: Math.random() * 6, vr: (Math.random() - .5) * 9, sz: s * (.07 + Math.random() * .09) });
+  }
+  if (!fxOn) { fxOn = true; fxLast = now; requestAnimationFrame(fxFrame); }
+}
+function fxFrame(now) {
+  var x = fxCtx(), dt = Math.min(.05, (now - fxLast) / 1000); fxLast = now;
+  x.clearRect(0, 0, innerWidth, innerHeight);
+  FX = FX.filter(function (p) { return now - p.t0 < p.d; });
+  x.save(); x.globalCompositeOperation = 'lighter';
+  FX.forEach(function (p) {
+    var a = (now - p.t0) / p.d; if (a < 0) return;
+    if (p.k === 'flash') { var rad = p.s * (1.2 + a * 2.2), gr = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad); gr.addColorStop(0, 'rgba(255,248,230,' + (.95 * (1 - a) * (1 - a)) + ')'); gr.addColorStop(.35, 'rgba(255,214,140,' + (.5 * (1 - a)) + ')'); gr.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = gr; x.beginPath(); x.arc(p.x, p.y, rad, 0, 7); x.fill(); return; }
+    if (p.k === 'ring') { var e = 1 - Math.pow(1 - a, 3); x.strokeStyle = 'rgba(255,226,170,' + (.85 * (1 - a)) + ')'; x.lineWidth = Math.max(1, p.s * .1 * (1 - a)); x.beginPath(); x.arc(p.x, p.y, p.s * (.4 + e * 2.8), 0, 7); x.stroke(); return; }
+    p.vy += p.g * dt; p.vx *= 1 - 1.4 * dt; p.vy *= 1 - .6 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+    var al = Math.min(1, (1 - a) * 1.6);
+    if (p.k === 'star' && starImg.complete) { x.globalAlpha = al; x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.drawImage(starImg, -p.sz, -p.sz, p.sz * 2, p.sz * 2); x.restore(); x.globalAlpha = 1; return; }
+    var gr2 = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.sz * .9); gr2.addColorStop(0, 'rgba(255,246,220,' + al + ')'); gr2.addColorStop(1, 'rgba(255,190,90,0)'); x.fillStyle = gr2; x.beginPath(); x.arc(p.x, p.y, p.sz * .9, 0, 7); x.fill();
+  });
+  x.restore();
+  if (FX.length) requestAnimationFrame(fxFrame); else { fxOn = false; x.clearRect(0, 0, innerWidth, innerHeight); }
+}
+function fxShake(el, amp) {
+  amp = amp || innerHeight * .008; var k = [];
+  for (var i = 0; i <= 8; i++) { var f = (1 - i / 8) * amp; k.push({ transform: 'translate(' + ((i % 2 ? -1 : 1) * f).toFixed(1) + 'px,' + ((i % 3 - 1) * f * .6).toFixed(1) + 'px)' }); }
+  el.animate(k, { duration: 480, easing: 'ease-out' });
+}
+function fxRect(r, k) { fxBurst(r.left + r.width / 2, r.top + r.height / 2, Math.max(r.width, r.height) * (k || .55)); }
 
 /* ---------- 발표 ---------- */
 function reveal(w, no, r) {

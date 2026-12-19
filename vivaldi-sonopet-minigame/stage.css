@@ -238,3 +238,5 @@ body.reach #cab .bulbs i{transition:none}
 /* 추첨기 장면: 기계와 겹치지 않게 글자를 오른쪽 빈 벽으로 */
 body[data-g=globe] #hud{left:77%;right:3%;top:auto;bottom:56%;text-align:left}
 body[data-g=globe] #cap{left:77%;right:3%;bottom:38%;line-height:2.2;text-align:left;font-size:2.4vh;color:#F3E8CF;text-shadow:0 0 1.2vh rgba(0,0,0,.95),0 .3vh 2.4vh rgba(0,0,0,.9)}
+
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:15;pointer-events:none}
