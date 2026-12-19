@@ -45,6 +45,18 @@ button,input,textarea{font-family:inherit;color:inherit}
 .notes{margin-top:12px;text-align:center;font-size:13px;line-height:2;color:var(--mut)}
 .notes span{display:inline-block;min-width:58px;font-size:11px;letter-spacing:.18em;font-weight:700;color:var(--ink);text-align:right;margin-right:6px}
 .art{display:block;width:100%;height:auto;margin:30px 0 0;opacity:.85}
+.how{margin:26px 0 0;border:1px solid var(--line2);padding:20px 18px 18px}
+.how h3{font-family:var(--ko);font-size:18px;font-weight:700;text-align:center;margin-bottom:14px}
+.how ol{list-style:none;counter-reset:s;font-size:15px;line-height:1.5}
+.how li{counter-increment:s;display:flex;gap:12px;padding:6px 0;align-items:baseline}
+.how li:before{content:counter(s);flex:none;width:22px;height:22px;border:1px solid var(--line2);border-radius:50%;font-size:12px;text-align:center;line-height:20px;color:var(--mut)}
+.how li b{font-weight:500}
+.acct{margin-top:14px;padding:16px;background:rgba(244,242,238,.1);text-align:center}
+.acct small{display:block;font-size:12px;letter-spacing:.14em;color:var(--mut)}
+.acct .no{font-size:24px;font-weight:700;letter-spacing:.03em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.acct .nm{font-size:14px;color:var(--mut)}
+.acct button{margin-top:12px;height:42px;padding:0 18px;border:1px solid var(--line2);background:transparent;font-size:14px;cursor:pointer}
+.how .due{margin-top:12px;font-size:13px;color:var(--mut);text-align:center;line-height:1.7}
 .notice{margin:26px 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;text-align:center;font-size:14px;color:var(--mut);line-height:1.7}
 .notice b{color:var(--ink);font-weight:500}
 .left{display:none;margin-top:6px;font-size:14px;color:var(--mut)}
@@ -141,6 +153,12 @@ input[type=checkbox]:checked:after{content:'';position:absolute;left:7px;top:3px
   <p class="story">‘나의 펫과 함께하는 곳이 집이고, 천국’</p>
   <div class="notes"><span>TOP</span> 오렌지 · 만다린 · 네롤리<br><span>MIDDLE</span> 프리지어 · 로즈 · 재스민<br><span>BASE</span> 베티베르 · 머스크</div>
   <img class="art" src="lineart-w.png" alt="">
+  <div class="how">
+    <h3>주문·입금 방법</h3>
+    <ol><li><span><b>상품과 수량</b>을 고릅니다</span></li><li><span><b>주문자·배송지</b>를 입력하고 주문합니다</span></li><li><span>아래 계좌로 <b>입금</b>합니다</span></li></ol>
+    <div class="acct"><small>입금 계좌</small><div class="no" id="acctNo"></div><div class="nm" id="acctNm"></div><button type="button" id="acctCopy">계좌번호 복사</button></div>
+    <div class="due" id="dueTxt"></div>
+  </div>
   <div class="notice"><b>선착순 100개 한정</b> · 1월 31일까지 접수<br>입금 확인 후 2월 초 일괄 배송합니다<div class="left" id="left"></div></div>
 </div>
 <form id="form" novalidate>
@@ -227,7 +245,11 @@ function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 function render(){
   $('#title').textContent=C.title; document.title=C.title;
   document.querySelectorAll('.keep').forEach(function(e){e.textContent=C.keep});
-  $('#t2').innerHTML='입금 계좌 '+esc(C.bank)+'<br>입금 기한 '+esc(C.payDue)+' (지나면 주문이 취소될 수 있습니다)<br>배송비 '+won(C.shipping)+'원 (주문 1건당)<br>'+esc(C.shipInfo)+'<br>'+esc(C.refund);
+  (function(){var m=String(C.bank||'').match(/[\d][\d-]{6,}/),no=m?m[0]:'',bk=String(C.bank||'').replace(no,'').replace(/\(.*?\)/,'').trim(),ow=(String(C.bank||'').match(/\((?:예금주[:\s]*)?(.*?)\)/)||[])[1]||'';
+    $('#acctNo').textContent=no||C.bank;$('#acctNm').textContent=(bk?bk+' · ':'')+(ow?'예금주 '+ow:'');
+    $('#acctCopy').style.display=no?'':'none';$('#acctCopy').onclick=function(){copy(no)};
+    $('#dueTxt').innerHTML='입금자명은 주문서에 적은 이름과 같게 해 주세요.<br>입금 기한: '+esc(C.payDue)+'<br>입금 확인 후 주문이 접수됩니다.'})();
+  $('#t2').innerHTML='배송비 '+won(C.shipping)+'원 (주문 1건당)<br>'+esc(C.shipInfo)+'<br>'+esc(C.refund);
   if(C.kakao&&C.kakao.indexOf('_채널ID')<0){$('#kakao').href=C.kakao;$('#ask').style.display=''}else $('#ask').style.display='none';
   var L=$('#left'); if(C.open&&C.left!=null){L.innerHTML='남은 수량<b>'+C.left+'</b>개';L.classList.add('on')}else L.classList.remove('on');
   if(!C.open){$('#form').innerHTML='<div class="card closed"><div class="k">CLOSED</div>'+esc(C.closedMsg)+'</div>';$('#bar').style.display='none';return}
@@ -314,7 +336,7 @@ function done(r){
   '<div class="r"><span>배송</span><b>'+esc(C.shipInfo)+'</b></div></div>'+
   '<button type="button" class="btn sub" id="copyBank">계좌번호 복사</button>';
   window.scrollTo(0,0);
-  $('#copyBank').onclick=function(){copy(C.bank.replace(/\(.*?\)/g,'').trim())};
+  $('#copyBank').onclick=function(){var m=String(C.bank).match(/[\d][\d-]{6,}/);copy(m?m[0]:C.bank)};
 }
 function copy(text){
   function fb(){var t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(t)}
