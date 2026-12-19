@@ -45,7 +45,7 @@ button,input,textarea{font-family:inherit;color:inherit}
 .notes{margin-top:12px;text-align:center;font-size:13px;line-height:2;color:var(--mut)}
 .notes span{display:inline-block;min-width:58px;font-size:11px;letter-spacing:.18em;font-weight:700;color:var(--ink);text-align:right;margin-right:6px}
 .art{display:block;width:100%;height:auto;margin:30px 0 0;opacity:.85}
-.how{margin:26px 0 0;border:1px solid var(--line2);padding:20px 18px 18px}
+
 .how h3{font-family:var(--ko);font-size:18px;font-weight:700;text-align:center;margin-bottom:14px}
 .how ol{list-style:none;counter-reset:s;font-size:15px;line-height:1.5}
 .how li{counter-increment:s;display:flex;gap:12px;padding:6px 0;align-items:baseline}
@@ -57,6 +57,23 @@ button,input,textarea{font-family:inherit;color:inherit}
 .acct .nm{font-size:14px;color:var(--mut)}
 .acct button{margin-top:12px;height:42px;padding:0 18px;border:1px solid var(--line2);background:transparent;font-size:14px;cursor:pointer}
 .how .due{margin-top:12px;font-size:13px;color:var(--mut);text-align:center;line-height:1.7}
+.steps{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--mut)}
+.steps span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.steps i{font-style:normal;width:20px;height:20px;border:1px solid var(--line2);border-radius:50%;font-size:11px;text-align:center;line-height:18px}
+.steps em{flex:1;max-width:24px;border-top:1px solid var(--line2)}
+.how{margin:22px 0 0;border:0;padding:0}
+.acct{margin-top:14px;padding:14px 16px}
+.acct .no{font-size:22px}
+.acct button{margin-top:8px;height:38px}
+#sheet{display:none;position:fixed;inset:0;z-index:15;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#3F3C39 url(concrete.jpg) center/cover}
+#sheet.on{display:block}
+#sheet .sin{max-width:460px;margin:0 auto;padding:0 24px calc(120px + env(safe-area-inset-bottom))}
+.shead{display:flex;align-items:center;justify-content:space-between;margin:0 -24px;padding:16px 24px 10px;position:sticky;top:0;background:#4a4743;border-bottom:1px solid var(--line2);z-index:2}
+.shead b{font-family:var(--ko);font-size:22px;font-weight:700}
+.shead button{width:44px;height:44px;margin-right:-12px;border:0;background:transparent;font-size:30px;line-height:1;cursor:pointer;color:var(--ink)}
+#sheet .card:first-of-type{padding-top:14px}
+body.lock{overflow:hidden}
+.bar{z-index:20}.busy{z-index:30}.toast{z-index:40}#post{z-index:25}
 .notice{margin:26px 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;text-align:center;font-size:14px;color:var(--mut);line-height:1.7}
 .notice b{color:var(--ink);font-weight:500}
 .left{display:none;margin-top:6px;font-size:14px;color:var(--mut)}
@@ -152,30 +169,35 @@ input[type=checkbox]:checked:after{content:'';position:absolute;left:7px;top:3px
   <div class="scent"><div class="k">소노펫 시그니처 향<b>HAEVEN</b></div><div class="s"><b>SCENT</b><i>|</i>CITRUS FLORAL MUSK</div></div>
   <p class="story">‘나의 펫과 함께하는 곳이 집이고, 천국’</p>
   <div class="notes"><span>TOP</span> 오렌지 · 만다린 · 네롤리<br><span>MIDDLE</span> 프리지어 · 로즈 · 재스민<br><span>BASE</span> 베티베르 · 머스크</div>
-  <img class="art" src="lineart-w.png" alt="">
   <div class="how">
-    <h3>주문·입금 방법</h3>
-    <ol><li><span><b>상품과 수량</b>을 고릅니다</span></li><li><span><b>주문자·배송지</b>를 입력하고 주문합니다</span></li><li><span>아래 계좌로 <b>입금</b>합니다</span></li></ol>
+    <div class="steps"><span><i>1</i>상품 선택</span><em></em><span><i>2</i>정보 입력</span><em></em><span><i>3</i>계좌 입금</span></div>
     <div class="acct"><small>입금 계좌</small><div class="no" id="acctNo"></div><div class="nm" id="acctNm"></div><button type="button" id="acctCopy">계좌번호 복사</button></div>
-    <div class="due" id="dueTxt"></div>
   </div>
   <div class="notice"><b>선착순 100개 한정</b> · 1월 31일까지 접수<br>입금 확인 후 2월 초 일괄 배송합니다<div class="left" id="left"></div></div>
 </div>
 <form id="form" novalidate>
   <div class="card">
-    <div class="lb"><span class="n">01</span><b>상품 선택</b><small>가격 단위: 원</small></div>
+    <div class="lb"><b>상품 선택</b><small>가격 단위: 원</small></div>
     <div id="items"></div>
   </div>
 
+  <div id="sheet"><div class="sin">
+    <div class="shead"><b>주문자 정보</b><button type="button" id="sheetX" aria-label="닫기">×</button></div>
+  <div class="card sum">
+    <div class="lb"><b>주문 내용</b></div>
+    <div id="lines"></div>
+    <div class="l"><span>배송비</span><b id="ship">0</b></div>
+    <div class="t"><span>입금하실 금액</span><b id="total">0<small>원</small></b></div>
+  </div>
   <div class="card">
-    <div class="lb"><span class="n">02</span><b>주문자</b></div>
+    <div class="lb"><span class="n">01</span><b>주문자</b></div>
     <div class="f" data-k="name"><label for="i_name">이름</label><input id="i_name" name="name" autocomplete="name" maxlength="20" placeholder="예) 김소노"><div class="er">이름을 입력해 주세요.</div></div>
     <div class="f" data-k="phone"><label for="i_phone">휴대폰 번호</label><input id="i_phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" maxlength="13"><div class="er">휴대폰 번호를 확인해 주세요.</div></div>
     <div class="f" data-k="payer"><label for="i_payer">입금자명</label><input id="i_payer" name="payer" maxlength="20" placeholder="실제 입금하실 이름"><div class="er">입금자명을 입력해 주세요.</div></div>
   </div>
 
   <div class="card">
-    <div class="lb"><span class="n">03</span><b>배송지</b></div>
+    <div class="lb"><span class="n">02</span><b>배송지</b></div>
     <label class="same"><input type="checkbox" id="same" checked> 주문자와 받는 분이 같습니다</label>
     <div id="rcv" style="display:none">
       <div class="f" data-k="rname"><label>받는 분 이름</label><input name="rname" maxlength="20"><div class="er">받는 분 이름을 입력해 주세요.</div></div>
@@ -191,17 +213,12 @@ input[type=checkbox]:checked:after{content:'';position:absolute;left:7px;top:3px
   </div>
 
   <div class="card">
-    <div class="lb"><span class="n">04</span><b>확인 및 동의</b></div>
+    <div class="lb"><span class="n">03</span><b>확인 및 동의</b></div>
     <label class="agree"><input type="checkbox" name="agree2"><span><b>주문·입금·배송 안내</b><br><span id="t2"></span></span></label>
     <label class="agree"><input type="checkbox" name="agree1"><span><b>개인정보 수집·이용 동의</b><br>이름·휴대폰 번호·입금자명·배송지는 주문 확인과 배송에만 사용하며, <span class="keep">배송 완료 후 6개월</span>이 지나면 파기합니다.</span></label>
   </div>
 
-  <div class="card sum">
-    <div class="lb"><span class="n">05</span><b>입금 금액</b></div>
-    <div id="lines"></div>
-    <div class="l"><span>배송비</span><b id="ship">0</b></div>
-    <div class="t"><span>입금하실 금액</span><b id="total">0<small>원</small></b></div>
-  </div>
+  </div></div>
 </form>
 
 <div class="card" id="done"></div>
@@ -248,7 +265,7 @@ function render(){
   (function(){var m=String(C.bank||'').match(/[\d][\d-]{6,}/),no=m?m[0]:'',bk=String(C.bank||'').replace(no,'').replace(/\(.*?\)/,'').trim(),ow=(String(C.bank||'').match(/\((?:예금주[:\s]*)?(.*?)\)/)||[])[1]||'';
     $('#acctNo').textContent=no||C.bank;$('#acctNm').textContent=(bk?bk+' · ':'')+(ow?'예금주 '+ow:'');
     $('#acctCopy').style.display=no?'':'none';$('#acctCopy').onclick=function(){copy(no)};
-    $('#dueTxt').innerHTML='입금자명은 주문서에 적은 이름과 같게 해 주세요.<br>입금 기한: '+esc(C.payDue)+'<br>입금 확인 후 주문이 접수됩니다.'})();
+})();
   $('#t2').innerHTML='배송비 '+won(C.shipping)+'원 (주문 1건당)<br>'+esc(C.shipInfo)+'<br>'+esc(C.refund);
   if(C.kakao&&C.kakao.indexOf('_채널ID')<0){$('#kakao').href=C.kakao;$('#ask').style.display=''}else $('#ask').style.display='none';
   var L=$('#left'); if(C.open&&C.left!=null){L.innerHTML='남은 수량<b>'+C.left+'</b>개';L.classList.add('on')}else L.classList.remove('on');
@@ -269,7 +286,7 @@ function calc(){
   var ship=n?C.shipping:0;
   $('#lines').innerHTML=lines||'<div class="l"><span>선택한 상품이 없습니다</span><b>0</b></div>';
   $('#ship').textContent=won(ship); $('#total').innerHTML=won(sub+ship)+'<small>원</small>';
-  var b=$('#submit'); b.disabled=!n; b.textContent=n?won(sub+ship)+'원 · 주문하기':'상품을 선택해 주세요';
+  var b=$('#submit'); b.disabled=!n; b.textContent=n?won(sub+ship)+'원 · '+(sheetOn()?'주문 완료':'주문하기'):'상품을 선택해 주세요';
 }
 document.addEventListener('click',function(e){
   var b=e.target.closest('.step button'); if(!b)return;
@@ -310,7 +327,12 @@ function check(){
   if(!F.agree1.checked||!F.agree2.checked){toast('확인 및 동의에 체크해 주세요');F.agree2.closest('.card').scrollIntoView({behavior:'smooth',block:'center'});return false}
   return true;
 }
+function sheetOn(){return $('#sheet').classList.contains('on')}
+function openSheet(){$('#sheet').classList.add('on');document.body.classList.add('lock');$('#sheet').scrollTop=0;calc()}
+function closeSheet(){$('#sheet').classList.remove('on');document.body.classList.remove('lock');calc()}
+$('#sheetX').onclick=closeSheet;
 $('#submit').onclick=function(){
+  if(!sheetOn()){openSheet();return}
   if(!check())return;
   var F=$('#form'),same=$('#same').checked,btn=this;
   var data={name:F.name.value.trim(),phone:F.phone.value.trim(),payer:F.payer.value.trim(),
@@ -324,7 +346,7 @@ $('#submit').onclick=function(){
   }).catch(function(e){$('#busy').style.display='none';btn.disabled=false;calc();toast(e.message&&e.message.length<40?e.message:'접수하지 못했습니다. 다시 눌러 주세요')});
 };
 function done(r){
-  $('#bar').style.display='none'; $('#form').style.display='none'; $('#left').classList.remove('on');
+  closeSheet(); $('#bar').style.display='none'; $('#form').style.display='none'; $('#left').classList.remove('on');
   var d=$('#done'); d.style.display='block';
   d.innerHTML='<div class="k">THANK YOU</div><h2>주문서가 접수되었습니다</h2><p>아래 계좌로 입금하면 주문이 확정됩니다.<br>이 화면을 캡처해 두세요.</p>'+
   '<div class="no">주문번호 <b>'+esc(r.no)+'</b></div>'+
