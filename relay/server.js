@@ -49,6 +49,7 @@ http.createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/health') return send(res, 200, { ok: true, board: board.orders.size, boardAge: board.at ? Math.round((Date.now() - board.at) / 1000) : null, menuAge: menu.at ? Math.round((Date.now() - menu.at) / 1000) : null });
   if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
   if (req.method === 'GET' && req.url.indexOf('/api/') === 0) return edgeGet(req, res);
+  if (req.method === 'POST' && req.url.indexOf('/kakao/diffuser') === 0) return kakaoDiffuser(req, res);
   if (req.method !== 'POST') return send(res, 404, { ok: false, error: 'not found' });
   if (!E.RELAY_KEY || req.headers['x-relay-key'] !== E.RELAY_KEY) { console.log('401 ' + req.url); return send(res, 401, { ok: false, error: 'unauthorized' }); }
   let raw = '';
@@ -206,3 +207,36 @@ async function edgeGet(req, res) {
 refreshBoard(); refreshMenu();
 setInterval(() => { if (inHours()) refreshBoard(); }, 20 * 1000);
 setInterval(() => { if (inHours()) refreshMenu(); }, 60 * 1000);
+
+/* ───────────── 카카오 챗봇 스킬: 디퓨저 주문 조회 ─────────────
+   카카오 오픈빌더 스킬 서버로 쓴다(주소 끝에 ?k=KAKAO_SKILL_KEY). 고객이 보낸 말을 디퓨저 시트 스크립트에 그대로 넘기고,
+   주문번호+휴대폰 뒤 4자리가 맞을 때만 상태 문구를 돌려받아 답한다. 카카오 응답 제한(5초)에 맞춰 4초 안에 못 받으면 안내만 보낸다. */
+const KAKAO_GAS = E.DIFFUSER_GAS_URL || '';
+function kakaoText(text) {
+  return { version: '2.0', template: { outputs: [{ simpleText: { text: String(text).slice(0, 1000) } }],
+    quickReplies: [{ label: '주문 확인하기', action: 'message', messageText: '주문 확인' }, { label: '배송 일정', action: 'message', messageText: '디퓨저 배송 일정' }] } };
+}
+function kakaoDiffuser(req, res) {
+  const u = new URL(req.url, 'http://x');
+  const want = E.KAKAO_SKILL_KEY || '';
+  const k = String(u.searchParams.get('k') || '');
+  if (!want || k.length !== want.length || !crypto.timingSafeEqual(Buffer.from(k), Buffer.from(want))) return send(res, 401, { ok: false });
+  let raw = '';
+  req.on('data', (c) => { raw += c; if (raw.length > 20000) req.destroy(); });
+  req.on('end', async () => {
+    let b = {};
+    try { b = JSON.parse(raw); } catch (e) { return sendJ(res, 200, kakaoText('잠시 후 다시 시도해 주세요.')); }
+    const utter = String((b.userRequest && b.userRequest.utterance) || '').slice(0, 80);
+    if (!KAKAO_GAS || !E.DIFFUSER_BOT_KEY) return sendJ(res, 200, kakaoText('주문 조회 기능을 준비 중입니다. 이 대화에 문의 내용을 남겨 주세요.'));
+    try {
+      const r = await fetch(KAKAO_GAS, { method: 'POST', redirect: 'follow', signal: AbortSignal.timeout(4000),
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: 'botLookup', key: E.DIFFUSER_BOT_KEY, text: utter }) });
+      const j = await r.json();
+      // 폴백 블록(?m=fb)에서 주문 조회 형식이 아닌 말이 오면 조회 안내 대신 문의 접수 안내만 보낸다.
+      if (u.searchParams.get('m') === 'fb' && j && j.ask) return sendJ(res, 200, kakaoText('문의 내용을 남겨 주셨습니다. 직원이 확인 후 답변드립니다.\n디퓨저 주문 확인은 아래 \'주문 확인하기\'를 눌러 주세요.'));
+      return sendJ(res, 200, kakaoText(j && j.text ? j.text : '주문을 확인하지 못했습니다. 이 대화에 문의 내용을 남겨 주세요.'));
+    } catch (e) {
+      return sendJ(res, 200, kakaoText('지금 확인이 지연되고 있습니다. 잠시 후 다시 보내 주시거나, 이 대화에 문의 내용을 남겨 주세요.'));
+    }
+  });
+}
