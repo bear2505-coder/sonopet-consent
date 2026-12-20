@@ -5,10 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3F3C39">
 <meta name="robots" content="noindex">
-<title>소노펫 디퓨저 주문서</title>
-<meta property="og:title" content="소노펫 디퓨저 주문서">
-<meta property="og:description" content="소노펫 시그니처 향 HAEVEN · 선착순 100개 · 1월 31일까지 접수">
-<meta property="og:image" content="hero.jpg">
+<title>소노펫 디퓨저 주문</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SONO PET">
+<meta property="og:title" content="소노펫 디퓨저 주문">
+<meta property="og:description" content="소노펫 시그니처 향 HAEVEN · 1월 31일까지 접수">
+<meta property="og:image" content="https://bear2505-coder.github.io/sonopet-consent/diffuser/hero.jpg">
+<meta property="og:url" content="https://bear2505-coder.github.io/sonopet-consent/diffuser/">
+<meta name="description" content="소노펫 시그니처 향 HAEVEN · 1월 31일까지 접수">
+<meta name="apple-mobile-web-app-title" content="소노펫 디퓨저 주문">
 <link rel="icon" href="data:,">
 <link rel="preload" href="concrete.jpg" as="image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -292,7 +297,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},1800)}
 
 function render(){
-  $('#title').textContent=C.title; document.title=C.title;
+  $('#title').textContent=C.title;
   document.querySelectorAll('.keep').forEach(function(e){e.textContent=C.keep});
   (function(){var m=String(C.bank||'').match(/[\d][\d-]{6,}/),no=m?m[0]:'',bk=String(C.bank||'').replace(no,'').replace(/\(.*?\)/,'').trim(),ow=(String(C.bank||'').match(/\((?:예금주[:\s]*)?(.*?)\)/)||[])[1]||'';
     $('#acctNo').textContent=no||C.bank;$('#acctNm').textContent=(bk?bk+' · ':'')+(ow?'예금주 '+ow:'');
