@@ -76,15 +76,17 @@ body{margin:0;background:#FCF1E4;color:var(--ink);font-family:'Pretendard','Appl
 .bar2{height:6px;background:var(--m2);border-radius:3px;margin-top:3px}.bar2 i{display:block;height:6px;background:var(--m);border-radius:3px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:11px 18px;border-radius:20px;display:none;z-index:30}
 @media print{.top,.tabs,.grid,.noprint{display:none!important}.modal{position:static;display:block;background:none}.box{width:100%;max-height:none}}
+.ft .bx{flex:1 1 40%!important;background:none;border:1px solid var(--line);color:var(--mut);font-size:13px;min-height:36px;padding:6px}
+.bh{background:none;border:1px solid var(--line);border-radius:6px;color:var(--mut);font-size:13px;padding:6px 10px}
 </style></head>
 <body>
-<div id="login" class="pin"><div style="font-size:12px;letter-spacing:2px;color:var(--m)">SONO PET · Thinking Dog</div><h2 style="color:var(--g);margin:6px 0 0">돔 주문 접수</h2>
+<div id="login" class="pin"><div style="font-size:12px;letter-spacing:2px;color:var(--m)">SONO PET · Thinking Dog</div><h2 style="color:var(--g);margin:6px 0 0">모바일 주문 접수</h2>
 <input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="비밀번호" onkeydown="if(event.key==='Enter')login()"><div class="err" id="perr"></div><button onclick="login()">시작</button>
 <div style="font-size:12px;color:var(--mut);margin-top:12px">시작을 누르면 알림음이 켜집니다. 새 주문은 [접수 완료]를 누를 때까지 6초마다 울립니다.</div></div>
 <div id="main" style="display:none">
-<div class="top"><div><div class="brand">SONO PET · Thinking Dog</div><h1>윈터돔 주문 접수</h1></div>
+<div class="top"><div><div class="brand">SONO PET · Thinking Dog</div><h1>모바일 주문 접수</h1></div>
 <div class="cnt"><span>새 주문<b id="c0">0</b></span><span>준비 중<b id="c1">0</b></span><span>픽업 대기<b id="c2">0</b></span></div>
-<div class="sp"></div><label style="font-size:13px;color:var(--m2);display:flex;gap:4px;align-items:center"><input type="checkbox" id="mute">알림음 끄기</label><span class="clock" id="clock"></span><select id="delay" onchange="setDelay(this.value)" title="고객 화면에 지연 안내 표시" style="font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid #ccc"><option value="0">지연 안내 끔</option><option value="10">약 10분 지연</option><option value="20">약 20분 지연</option><option value="30">약 30분 지연</option></select><button onclick="openMenu()">품절 관리</button><button onclick="openQr()">돔 QR 인쇄</button></div>
+<div class="sp"></div><label style="font-size:13px;color:var(--m2);display:flex;gap:4px;align-items:center"><input type="checkbox" id="mute">알림음 끄기</label><span class="clock" id="clock"></span><select id="delay" onchange="setDelay(this.value)" title="고객 화면에 지연 안내 표시" style="font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid #ccc"><option value="0">지연 안내 끔</option><option value="10">약 10분 지연</option><option value="20">약 20분 지연</option><option value="30">약 30분 지연</option></select><button onclick="openMenu()">품절 관리</button><button onclick="openQr()">QR 인쇄</button></div>
 <div class="tabs"><button id="t0" class="on" onclick="setTab(0)">진행 중</button><button id="t1" onclick="setTab(1)">완료·취소</button><button id="t2" onclick="setTab(2)">주문 내역·집계</button><span style="flex:1"></span><span id="sms" style="font-size:13px;color:var(--mut);align-self:center"></span></div>
 <div class="grid" id="grid"></div><div id="hist" style="display:none"></div></div>
 <div class="modal" id="modal" onclick="if(event.target===this)closeM()"><div class="box" id="box"></div></div>
@@ -94,7 +96,7 @@ body{margin:0;background:#FCF1E4;color:var(--ink);font-family:'Pretendard','Appl
 var API = 'https://script.google.com/macros/s/AKfycbyyUqQ71oaUqdOKIEmjDuSkFfyZcG2Imois04hKPX2q-QxrWBlcs2g8uMhVyc4M1Gy4/exec';
 var CFG = { sms: false, domes: ['5','6','7','8','9'], url: 'https://bear2505-coder.github.io/sonopet-consent/dome/' };
 var PIN='',TAB=0,ORD=[],SEEN=null,NOW='',SMSOK=false,actx=null;
-var SC={'접수':0,'준비중':1,'준비완료':2,'픽업완료':3,'취소':4};
+var SC={'접수':0,'준비중':1,'준비완료':2,'픽업완료':3,'취소':4,'삭제':5};
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function won(n){return Number(n).toLocaleString('ko-KR')+'원'}
@@ -107,7 +109,7 @@ function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioConte
 var ALARM=null,WL=null;
 function keepAwake(){try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){WL=l}).catch(function(){})}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')keepAwake()});
-function alarmTick(q){var n=ORD.filter(function(o){return o.status==='접수'}).length;document.title=n?(document.title.indexOf('●')===0?'○ 새 주문 '+n+'건':'● 새 주문 '+n+'건'):'돔 주문 접수(띵킹독)';if(n&&!q&&$('mute').checked===false)beep()}
+function alarmTick(q){var n=ORD.filter(function(o){return o.status==='접수'}).length;document.title=n?(document.title.indexOf('●')===0?'○ 새 주문 '+n+'건':'● 새 주문 '+n+'건'):'모바일 주문 접수(띵킹독)';if(n&&!q&&$('mute').checked===false)beep()}
 var DHOLD=0;
 function showDelay(n,force){var e=$('delay');if(!e||document.activeElement===e||(!force&&Date.now()<DHOLD))return;e.value=String(Number(n)||0);e.style.background=Number(n)?'#FFE2C2':'';e.style.fontWeight=Number(n)?'700':''}
 function setDelay(v){var e=$('delay');e.blur();DHOLD=Date.now()+30000;run('staffDelay',[PIN,Number(v)],function(r){if(!r.ok){DHOLD=0;toast(r.error);return}DHOLD=Date.now()+20000;showDelay(r.delay,true);toast(r.delay?'고객 화면에 약 '+r.delay+'분 지연 안내를 띄웠습니다':'지연 안내를 껐습니다')})}
@@ -131,7 +133,7 @@ function setTab(t){TAB=t;[0,1,2].forEach(function(i){$('t'+i).className=i===t?'o
 function draw(fresh){
   $('clock').textContent=NOW;
   var c=[0,0,0];ORD.forEach(function(o){var s=SC[o.status];if(s<3)c[s]++});$('c0').textContent=c[0];$('c1').textContent=c[1];$('c2').textContent=c[2];
-  $('sms').textContent='준비 완료 시 고객에게 전화';
+  $('sms').textContent='객실 주문은 알림톡 자동 발송 · 돔 주문은 전화';
   if(TAB===2)return;
   var list=ORD.filter(function(o){return TAB?SC[o.status]>=3:SC[o.status]<3});
   list.sort(function(a,b){return TAB?b.ts-a.ts:(SC[a.status]===2)-(SC[b.status]===2)||a.ts-b.ts});
@@ -150,6 +152,9 @@ function draw(fresh){
     if(s===2&&o.tel)h+='<button class="b2" style="flex:1 1 100%!important" onclick="called(\''+o.id+'\')">'+(called_?'다시 전화함':'전화함')+'</button>';
     if(s===2)h+='<button class="b0" onclick="setSt(\''+o.id+'\',\'준비중\')">되돌리기</button><button class="b1" onclick="setSt(\''+o.id+'\',\'픽업완료\')">픽업·결제 완료</button>';
     if(s>=3)h+='<button class="b0" style="flex:1!important" onclick="setSt(\''+o.id+'\',\'준비완료\')">픽업 대기로 되돌리기</button>';
+    h+='<i style="flex:0 0 100%;height:0"></i>';
+    if(s===1||s===2||s===3)h+='<button class="bx" onclick="setSt(\''+o.id+'\',\'취소\')">주문 취소</button>';
+    h+='<button class="bx" onclick="setSt(\''+o.id+'\',\'삭제\')">삭제</button>';
     return h+'</div></div>';
   }).join('');
 }
@@ -160,6 +165,7 @@ function copyTxt(id,k){var o=ORD.filter(function(x){return String(x.id)===String
 function called(id){run('staffCalled',[PIN,id],function(r){if(!r.ok){toast(r.error);return}toast('기록되었습니다');load()})}
 function setSt(id,st){
   if(st==='취소'&&!confirm('이 주문을 취소하시겠습니까?'))return;
+  if(st==='삭제'&&!confirm('이 주문을 삭제하시겠습니까? 목록과 매출 집계에서 빠집니다.'))return;
   var prev=null;ORD.forEach(function(o){if(String(o.id)===String(id)){prev=o.status;o.status=st}});alarmTick(true);
   run('staffSet',[PIN,id,st],function(r){if(!r.ok){ORD.forEach(function(o){if(String(o.id)===String(id)&&prev)o.status=prev});toast(r.error);return}
     if(r.sms)toast(r.sms.ok?'준비 완료 문자를 발송했습니다':'문자 실패: '+r.sms.error);load()})}
@@ -197,6 +203,9 @@ function histPreset(p){H.preset=p;var t=dayAdd(0);
   else if(p==='month'){var d=new Date();H.from=ymd(new Date(d.getFullYear(),d.getMonth(),1));H.to=t}histLoad()}
 function histLoad(){$('hist').innerHTML='<div class="empty">불러오는 중…</div>';
   run('staffHistory',[PIN,H.from,H.to],function(r){if(!r.ok){$('hist').innerHTML='<div class="empty">'+esc(r.error==='unknown api'?'구글 서버 새 버전 배포 후 사용할 수 있습니다':r.error)+'</div>';return}H.from=r.from;H.to=r.to;H.orders=r.orders;histDraw()})}
+function histAct(id,st){
+  if(!confirm(st==='삭제'?'이 주문을 삭제하시겠습니까? 목록과 매출 집계에서 빠집니다.':'이 주문을 취소하시겠습니까? 매출에서 빠집니다.'))return;
+  run('staffSet',[PIN,id,st],function(r){if(!r.ok){toast(r.error);return}toast(st==='삭제'?'삭제했습니다':'취소했습니다');CAL.all=null;CAL.scope='month';histLoad();load()})}
 function histSet(k,v){H[k]=v;histDraw()}
 function histRows(){return H.orders.filter(function(o){
   if(H.loc&&o.dome!==H.loc&&!(H.loc==='돔'&&/^\d+$/.test(o.dome))&&!(H.loc==='객실'&&!/^\d+$/.test(o.dome)))return false;
@@ -233,7 +242,7 @@ function histDraw(){
   h+='<div class="hc"><h4>날짜별</h4>'+tb(['날짜','주문','매출'],Object.keys(days).sort().reverse().map(function(d){return '<tr><td>'+d+'</td><td class="n">'+days[d].o+'</td><td class="n">'+won(days[d].s)+'</td></tr>'}).join(''))+'</div>';
   h+='<div class="hc"><h4>시간대별</h4>'+tb(['시간','주문','매출'],Object.keys(hours).sort().map(function(x){return '<tr><td>'+x+'시</td><td class="n">'+hours[x].o+'</td><td class="n">'+won(hours[x].s)+'</td></tr>'}).join(''))+'</div>';
   var lr=rows.filter(function(o){return !H.grp||o.lines.some(lineOk)});
-  h+='<div class="hc" style="grid-column:1/-1"><h4>주문 목록 ('+lr.length+'건)</h4>'+tb(['날짜·시각 / 위치 / 번호','내용','합계'],lr.map(function(o){return '<tr class="'+(o.status==='취소'?'x':'')+'"><td>'+o.date+' '+esc(o.at)+'<br>'+esc(locName(o.dome))+(o.room?' '+esc(o.room)+'호':'')+(o.mode?' · '+esc(o.mode):'')+' #'+o.no+' · '+esc(o.status)+'</td><td>'+o.lines.map(function(l){return esc(l.name)+(l.opt?' <small>'+esc(l.opt)+'</small>':'')+' ×'+l.qty}).join('<br>')+(o.memo?'<br><small>요청: '+esc(o.memo)+'</small>':'')+'</td><td class="n">'+won(o.total)+'</td></tr>'}).join(''))+'</div></div>';
+  h+='<div class="hc" style="grid-column:1/-1"><h4>주문 목록 ('+lr.length+'건)</h4>'+tb(['날짜·시각 / 위치 / 번호','내용','합계'],lr.map(function(o){return '<tr class="'+(o.status==='취소'?'x':'')+'"><td>'+o.date+' '+esc(o.at)+'<br>'+esc(locName(o.dome))+(o.room?' '+esc(o.room)+'호':'')+(o.mode?' · '+esc(o.mode):'')+' #'+o.no+' · '+esc(o.status)+'</td><td>'+o.lines.map(function(l){return esc(l.name)+(l.opt?' <small>'+esc(l.opt)+'</small>':'')+' ×'+l.qty}).join('<br>')+(o.memo?'<br><small>요청: '+esc(o.memo)+'</small>':'')+'</td><td class="n">'+won(o.total)+'<div style="margin-top:6px;white-space:nowrap">'+(o.status==='취소'?'':'<button class="bh" onclick="histAct(\''+o.id+'\',\'취소\')">취소</button> ')+'<button class="bh" onclick="histAct(\''+o.id+'\',\'삭제\')">삭제</button></div></td></tr>'}).join(''))+'</div></div>';
   $('hist').innerHTML=h;
 }
 /* ── 달력 보기 + 판매 분석 ── */

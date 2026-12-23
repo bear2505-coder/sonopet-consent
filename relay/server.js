@@ -217,12 +217,12 @@ async function edgeGet(req, res) {
       let miss = t.filter((x) => !board.orders.has(x));
       if (miss.length && Date.now() - boardTried > 3000) { await refreshBoard(); miss = t.filter((x) => !board.orders.has(x)); }
       if (miss.length) return sendJ(res, 200, await gas({ query: '?api=status&t=' + encodeURIComponent(t.join(',')) }));
-      return sendJ(res, 200, { ok: true, orders: t.map((x) => guestView(board.orders.get(x))), delay: curDelay() });
+      return sendJ(res, 200, { ok: true, orders: t.map((x) => board.orders.get(x)).filter((o) => o.status !== '삭제').map(guestView), delay: curDelay() });
     }
     if (u.pathname === '/api/lookup') {
       const no = parseInt(u.searchParams.get('no'), 10);
       if (!boardFresh()) await refreshBoard();
-      const list = [...board.orders.values()].filter((o) => Number(o.no) === no).sort((a, b) => b.ts - a.ts);
+      const list = [...board.orders.values()].filter((o) => Number(o.no) === no && o.status !== '삭제').sort((a, b) => b.ts - a.ts);
       if (list.length) { const o = list[0]; return sendJ(res, 200, { ok: true, order: { no: o.no, status: o.status, at: o.at, total: o.total, lines: o.lines } }); }
       return sendJ(res, 200, await gas({ query: '?api=lookup&no=' + encodeURIComponent(String(u.searchParams.get('no') || '')) }));
     }
@@ -232,7 +232,7 @@ async function edgeGet(req, res) {
       if (!E.RELAY_KEY || k.length !== want.length || !crypto.timingSafeEqual(Buffer.from(k), Buffer.from(want))) return sendJ(res, 401, { ok: false, error: 'edge key' });
       if (!boardFresh()) await refreshBoard();
       if (!board.at) return sendJ(res, 503, { ok: false, error: 'board not ready' });
-      const orders = [...board.orders.values()].sort((a, b) => a.ts - b.ts).map((o) => Object.assign({}, o, { hasPhone: !!o.tel, phone: !!o.tel }));
+      const orders = [...board.orders.values()].filter((o) => o.status !== '삭제').sort((a, b) => a.ts - b.ts).map((o) => Object.assign({}, o, { hasPhone: !!o.tel, phone: !!o.tel }));
       return sendJ(res, 200, { ok: true, orders, now: hmKst(), edge: k, delay: curDelay() });
     }
     return sendJ(res, 404, { ok: false, error: 'not found' });
