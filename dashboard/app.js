@@ -211,8 +211,8 @@ function viewToday() {
   h += '<section class="panel"><h2>다가오는 일정 <a href="' + to('notes') + '">월간 특이사항 보기</a></h2>';
   if (nt) {
     var up = nt.filter(function (x) { return x.a !== null && x.a >= n.day && x.a <= n.day + 14; }), run = nt.filter(function (x) { return x.a !== null && x.a < n.day && x.b >= n.day; });
-    h += up.length ? '<ul class="up">' + up.slice(0, 6).map(function (x) { return '<li><time' + (x.a === n.day ? ' class="t"' : '') + '>' + (x.a === n.day ? '오늘' : mdw(x.a)) + '</time><span>' + esc(x.t) + '</span></li>'; }).join('') + '</ul>' : '<p>2주 안에 예정된 일정이 없습니다.</p>';
-    if (up.length > 6 || run.length) h += '<p class="off">' + [up.length > 6 ? '이 밖에 예정 ' + (up.length - 6) + '건' : '', run.length ? '기간 진행 중 ' + run.length + '건: ' + run.map(function (x) { return esc(x.t); }).join(', ') : ''].filter(Boolean).join('. ') + '</p>';
+    h += up.length ? '<ul class="up">' + up.slice(0, 8).map(function (x) { return '<li><time' + (x.a === n.day ? ' class="t"' : '') + '>' + (x.a === n.day ? '오늘' : mdw(x.a)) + '</time><span>' + esc(x.t) + '</span></li>'; }).join('') + '</ul>' : '<p>2주 안에 예정된 일정이 없습니다.</p>';
+    if (up.length > 8 || run.length) h += '<p class="off">' + [up.length > 8 ? '이 밖에 예정 ' + (up.length - 8) + '건' : '', run.length ? '기간 진행 중 ' + run.length + '건: ' + run.map(function (x) { return esc(x.t); }).join(', ') : ''].filter(Boolean).join('. ') + '</p>';
   } else h += missing('notes', '특이사항');
   h += '</section>';
 
@@ -221,7 +221,7 @@ function viewToday() {
     h += '<div class="week7">';
     for (var i = fi; i < Math.min(fi + 7, fc.days.length); i++) {
       var v = fc.total.v[i], over = v > fc.total.cap;
-      h += '<div class="' + (i === fi ? 'now' : '') + (over ? ' full' : '') + '"><div class="b"><i style="height:' + Math.min(v / fc.total.cap * 100, 100) + '%"></i></div><em>' + v + '실</em><small>' + (i === fi ? '오늘' : mdw(fc.days[i]).replace(' ', '')) + '</small></div>';
+      h += '<div class="' + (i === fi ? 'now' : '') + (over ? ' full' : '') + '"><div class="b"><i style="height:' + Math.min(v / fc.total.cap * 100, 100) + '%"></i></div><em>' + v + '실</em><small>' + (i === fi ? '오늘' : '<span>' + mdw(fc.days[i]).replace(' ', '</span><wbr><span>') + '</span>') + '</small></div>';
     }
     h += '</div><p class="off">운영 객실 ' + comma(fc.total.cap) + '실 기준</p>';
   } else h += fc ? '<p>오늘 날짜가 포함된 포케스팅 자료가 없습니다.</p>' : missing('forecast', '포케스팅');
@@ -330,10 +330,11 @@ function viewNotes() {
   var sel = +S.ntMonth, y = Math.floor(sel / 12), m = sel % 12 + 1, first = dayOf(y, m, 1), last = first + new Date(Date.UTC(y, m, 0)).getUTCDate() - 1;
   var kinds = uniq(nt.map(function (x) { return x.kind; }));
   var list = nt.filter(function (x) { return (x.a === null ? sel === cur : x.a <= last && x.b >= first) && (!S.ntKind || x.kind === S.ntKind); });
+  var onCal = nt.filter(function (x) { return !S.ntKind || x.kind === S.ntKind; });
   var h = '<div class="head"><h1>' + y + '년 ' + m + '월 특이사항</h1></div><div class="notes"><div class="cal-wrap"><div class="cal">' + DOW.map(function (d) { return '<div class="wd">' + d + '</div>'; }).join('');
   for (var d = first - parts(first).w, end = last + 6 - parts(last).w; d <= end; d++) {
     var out = d < first || d > last;
-    h += '<div class="d' + (out ? ' x' : '') + (d === n.day ? ' now' : '') + '"><b>' + parts(d).d + '</b>' + (out ? '' : list.filter(function (x) { return x.a === d; }).map(function (x) { return '<p' + (x.b > x.a ? ' class="r"' : '') + '>' + esc(x.t) + (x.b > x.a ? ' ~' + md(x.b) : '') + '</p>'; }).join('')) + '</div>';
+    h += '<div class="d' + (out ? ' x' : '') + (d === n.day ? ' now' : '') + '"><b>' + parts(d).d + '</b>' + onCal.filter(function (x) { return x.a === d; }).map(function (x) { return '<p' + (x.b > x.a ? ' class="r"' : '') + '>' + esc(x.t) + (x.b > x.a ? ' ~' + md(x.b) : '') + ((x.d.match(/^\d{1,2}:\d{2}(~\d{1,2}:\d{2})?/) || [''])[0].replace(/^(?=.)/, ' ')) + '</p>'; }).join('') + '</div>';
   }
   h += '</div><div class="key"><span><i style="background:var(--yel)"></i>기간 일정은 시작일에 표시</span></div></div><div class="stack">';
   var groups = [['예정', list.filter(function (x) { return x.a === null || x.a > n.day; })], ['진행 중', list.filter(function (x) { return x.a !== null && x.a <= n.day && x.b >= n.day; })], ['지난 일', list.filter(function (x) { return x.a !== null && x.b < n.day; })]];
