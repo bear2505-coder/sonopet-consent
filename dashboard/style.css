@@ -107,6 +107,7 @@ h1{font-size:24px;line-height:1.3;font-weight:700}
 
 /* 회의록 */
 .mt-cols{display:grid;gap:14px;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));align-items:start}
+.mt-cols>.panel{margin-top:0}
 .mt h2{border-bottom:2px solid var(--ci-l);padding-bottom:9px;margin-bottom:0}
 .mt.cur h2{border-color:var(--yel)}
 .mt h2 small{font-size:14px;font-weight:400;color:var(--ink2);font-variant-numeric:tabular-nums}
@@ -117,14 +118,21 @@ h1{font-size:24px;line-height:1.3;font-weight:700}
 .mt .it b span{font-weight:400;font-size:13px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
 .mt .it p{color:var(--ink2);font-size:14px;line-height:1.6;padding-left:12px;text-indent:0}
 .mt .when{font-size:13px;color:var(--ink2)}
-.past .meta{display:flex;flex-wrap:wrap;gap:4px 24px;padding:11px 0 2px;font-size:14px}
-.past .meta div{display:flex;gap:8px}
-.past .meta dt{color:var(--ink2);flex:none}
-.past .flow{columns:2 400px;column-gap:36px}
-.past .flow section{break-inside:avoid;padding-top:16px}
-.past .flow h3{margin:0 0 3px}
-.past .it b{font-weight:400}
-.past .it b span{white-space:normal;text-align:right;flex:0 0 auto;max-width:36%}
+.mt .meta{display:flex;flex-wrap:wrap;gap:4px 24px;padding:9px 0 0;font-size:14px;color:var(--ink2)}
+.mt .meta div{display:flex;gap:8px}
+.mt .meta dt{flex:none}
+.mt .meta dd{color:var(--ink)}
+.mt .min{margin:7px 0 2px 12px;background:var(--soft);border-radius:4px;padding:8px 12px;font-size:14px;line-height:1.55}
+.mt .min strong{display:block;font-size:13px;color:var(--brn)}
+.mt .min p{padding:0}
+.mt .min li{display:flex;justify-content:space-between;gap:14px;padding:3px 0}
+.mt .min small{flex:0 0 auto;max-width:36%;text-align:right;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.mt h3.ex{margin-top:20px;padding-top:14px;border-top:2px solid var(--ci-l);color:var(--ink);font-size:15px}
+.mt h4{font-size:14px;color:var(--brn);margin:12px 0 0}
+.mt .xp .it b{font-weight:400}
+.mt .xp .it b span{white-space:normal;text-align:right;flex:0 0 auto;max-width:36%}
+.mt .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px;align-items:start}
+.mt .two h3.ex{margin-top:16px;padding-top:0;border-top:0}
 
 /* 스케줄 */
 .daynav{display:flex;gap:6px;align-items:center}
@@ -273,7 +281,8 @@ thead th span.sel{box-shadow:0 3px 0 var(--yel)}
   .dim{display:block;position:fixed;inset:0;background:rgba(47,43,39,.45);z-index:29}
   .has-detail{overflow:hidden}
   .today{grid-template-columns:minmax(0,1fr)}
-  .mt-cols{grid-template-columns:minmax(0,1fr)}
+  .mt-cols,.mt .two{grid-template-columns:minmax(0,1fr)}
+  .mt .two h3.ex{margin-top:20px;padding-top:14px;border-top:2px solid var(--ci-l)}
   .mt.cur{order:-1}
   :root{--side:216px}
   .clock{display:none}
