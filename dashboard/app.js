@@ -63,7 +63,7 @@ function fetchRange(src) {
 }
 function load() {
   if (loading) return;
-  if (!KEY) { $('main').innerHTML = state('이 주소만으로는 내용을 볼 수 없습니다. 전달받은 링크를 다시 눌러 들어와 주세요.'); return; }
+  if (!KEY) { $('main').innerHTML = state('이 주소만으로는 내용 확인 불가. 전달받은 링크로 다시 접속'); return; }
   loading = true; $('stamp').textContent = '불러오는 중';
   var keys = Object.keys(SOURCES);
   Promise.all(keys.map(function (k) {
@@ -71,7 +71,7 @@ function load() {
   })).then(function () {
     loading = false; loadedAt = Date.now();
     var n = kst(), bad = Object.keys(ERR).length;
-    $('stamp').textContent = bad ? '일부 내용을 불러오지 못했습니다. 새로고침을 눌러 주세요.' : n.m + '/' + n.d + ' ' + two(n.hh) + ':' + two(n.mm) + ' 기준';
+    $('stamp').textContent = bad ? '일부 내용 불러오기 실패. 새로고침 필요' : n.m + '/' + n.d + ' ' + two(n.hh) + ':' + two(n.mm) + ' 기준';
     render();
   });
 }
@@ -140,14 +140,14 @@ function dayStaff(sc, d) {
 function forecast() {
   var rows = D.forecast; if (!rows || rows.length < 2) return null;
   var head = rows[0], n = 0; while (typeof head[8 + n] === 'number') n++;
-  if (!n) return { error: '붙여 넣은 표에서 날짜 줄을 찾지 못했습니다.' };
+  if (!n) return { error: '붙여 넣은 표에 날짜 줄 없음. 편집용 시트 Forecast 탭 확인 필요' };
   var start = cellDay(one('fcStart')), warn = '', today = kst().day;
   if (start === null || parts(start).d !== head[8]) {
     var g = today; while (parts(g).d !== head[8]) g--;
-    start = g; warn = '편집용 시트의 조회 시작일이 표의 첫 날짜(' + head[8] + '일)와 다릅니다. ' + md(g) + '부터로 보고 표시했습니다.';
+    start = g; warn = '편집용 시트의 조회 시작일과 표의 첫 날짜(' + head[8] + '일)가 다름. ' + md(g) + '부터로 보고 표시함';
   }
   var days = []; for (var i = 0; i < n; i++) days.push(start + i);
-  if (days.some(function (d, i) { return parts(d).d !== head[8 + i]; })) warn = '표의 날짜가 이어지지 않습니다. 편집용 시트를 확인해 주세요.';
+  if (days.some(function (d, i) { return parts(d).d !== head[8 + i]; })) warn = '표의 날짜가 이어지지 않음. 편집용 시트 확인 필요';
   var types = [], total = null;
   rows.slice(1).forEach(function (r) {
     var v = r.slice(8, 8 + n).map(function (x) { return +x || 0; });
@@ -168,7 +168,7 @@ function span(n) { return n.a === null ? '날짜 미정' : n.b > n.a ? md(n.a) +
 
 /* ---------- 조각 ---------- */
 function state(msg) { return '<p class="state">' + msg + '</p>'; }
-function missing(key, what) { return ERR[key] ? state(what + '을 불러오지 못했습니다. 아래 새로고침을 눌러 주세요.') : state('내용을 불러오는 중입니다.'); }
+function missing(key, what) { return ERR[key] ? state(what + ' 불러오기 실패. 아래 새로고침 필요') : state('내용 불러오는 중'); }
 function opts(key, list, one) {
   return '<div class="opts' + (one ? ' one' : '') + '">' + list.map(function (o) {
     return '<button type="button" data-set="' + key + '" data-v="' + esc(o[0]) + '" aria-pressed="' + (String(S[key]) === String(o[0])) + '">' + esc(o[1]) + '</button>';
@@ -205,13 +205,13 @@ function viewToday() {
   if (fi >= 0) sum.push('예약 객실 <b>' + fc.total.v[fi] + '실</b> (점유율 ' + pct(fc.total.v[fi], fc.total.cap) + ')');
   h += '<div class="today"><section class="hero"><img src="sonyar.png" alt="" width="72" height="104"><div class="hero-top"><div><h1>' + n.m + '월 ' + n.d + '일 ' + DOW[n.w] + '요일</h1><p class="sum">' + sum.join(', ') + '</p></div></div>';
   if (st) h += gantt(st.on, true) + offLine(st.off);
-  else h += sc ? '<p class="warn" style="margin-top:16px">이번 달 스케줄을 찾지 못했습니다. 편집용 시트의 설정 탭에서 스케줄 탭 이름을 확인해 주세요.</p>' : missing('schedule', '스케줄');
+  else h += sc ? '<p class="warn" style="margin-top:16px">이번 달 스케줄 없음. 편집용 시트 설정 탭에서 스케줄 탭 이름 확인 필요</p>' : missing('schedule', '스케줄');
   h += '</section><div class="stack">';
 
   h += '<section class="panel"><h2>다가오는 일정 <a href="' + to('notes') + '">월간 특이사항 보기</a></h2>';
   if (nt) {
     var up = nt.filter(function (x) { return x.a !== null && x.a >= n.day && x.a <= n.day + 14; }), run = nt.filter(function (x) { return x.a !== null && x.a < n.day && x.b >= n.day; });
-    h += up.length ? '<ul class="up">' + up.slice(0, 8).map(function (x) { return '<li><time' + (x.a === n.day ? ' class="t"' : '') + '>' + (x.a === n.day ? '오늘' : mdw(x.a)) + '</time><span>' + esc(x.t) + '</span></li>'; }).join('') + '</ul>' : '<p>2주 안에 예정된 일정이 없습니다.</p>';
+    h += up.length ? '<ul class="up">' + up.slice(0, 8).map(function (x) { return '<li><time' + (x.a === n.day ? ' class="t"' : '') + '>' + (x.a === n.day ? '오늘' : mdw(x.a)) + '</time><span>' + esc(x.t) + '</span></li>'; }).join('') + '</ul>' : '<p>2주 내 예정된 일정 없음</p>';
     if (up.length > 8 || run.length) h += '<p class="off">' + [up.length > 8 ? '이 밖에 예정 ' + (up.length - 8) + '건' : '', run.length ? '기간 진행 중 ' + run.length + '건: ' + run.map(function (x) { return esc(x.t); }).join(', ') : ''].filter(Boolean).join('. ') + '</p>';
   } else h += missing('notes', '특이사항');
   h += '</section>';
@@ -224,14 +224,14 @@ function viewToday() {
       h += '<div class="' + (i === fi ? 'now' : '') + (over ? ' full' : '') + '"><div class="b"><i style="height:' + Math.min(v / fc.total.cap * 100, 100) + '%"></i></div><em>' + v + '실</em><small>' + (i === fi ? '오늘' : '<span>' + mdw(fc.days[i]).replace(' ', '</span><wbr><span>') + '</span>') + '</small></div>';
     }
     h += '</div><p class="off">운영 객실 ' + comma(fc.total.cap) + '실 기준</p>';
-  } else h += fc ? '<p>오늘 날짜가 포함된 포케스팅 자료가 없습니다.</p>' : missing('forecast', '포케스팅');
+  } else h += fc ? '<p>오늘 날짜가 포함된 포케스팅 자료 없음</p>' : missing('forecast', '포케스팅');
   h += '</section>';
 
   h += '<section class="panel"><h2>이번 주 회의 내용 <a href="' + to('meeting') + '">회의록 보기</a></h2>';
   if (mt && mt.cols) {
     var cur = mt.cols.filter(function (c) { return c.cur; })[0];
-    h += cur && cur.parts.length ? '<dl class="brief">' + cur.parts.map(function (p) { return '<dt>' + esc(p.name) + '</dt>' + p.items.map(function (it) { return '<dd>' + esc(it.t) + (it.when ? ' <span>' + esc(it.when) + '</span>' : '') + '</dd>'; }).join(''); }).join('') + '</dl>' : '<p>이번 주 회의록이 아직 올라오지 않았습니다.</p>';
-  } else h += mt ? '<p>' + esc(mt.error || '회의록을 읽지 못했습니다.') + '</p>' : missing('meeting', '회의록');
+    h += cur && cur.parts.length ? '<dl class="brief">' + cur.parts.map(function (p) { return '<dt>' + esc(p.name) + '</dt>' + p.items.map(function (it) { return '<dd>' + esc(it.t) + (it.when ? ' <span>' + esc(it.when) + '</span>' : '') + '</dd>'; }).join(''); }).join('') + '</dl>' : '<p>이번 주 회의록 등록 전</p>';
+  } else h += mt ? '<p>' + esc(mt.error || '회의록 읽기 실패') + '</p>' : missing('meeting', '회의록');
   return { main: h + '</section></div></div>' };
 }
 
@@ -239,36 +239,36 @@ function viewToday() {
 function viewMeeting() {
   var mt = meeting(); if (!mt) return { main: missing('meeting', '회의록') };
   var link = srcLink('meetingId', '원본 시트에서 지난 회의록 보기');
-  if (!mt.cols) return { main: state(esc(mt.error || '회의록을 읽지 못했습니다.')), side: '<section>' + link + '</section>' };
+  if (!mt.cols) return { main: state(esc(mt.error || '회의록 읽기 실패')), side: '<section>' + link + '</section>' };
   var names = [], hasCur = mt.cols.some(function (c) { return c.cur; });
   mt.cols.forEach(function (c) { c.parts.forEach(function (p) { if (names.indexOf(p.name) < 0) names.push(p.name); }); });
   if (S.mtWeek !== 'all' && !mt.cols.some(function (c) { return String(c.a) === S.mtWeek; })) S.mtWeek = 'all';
   var show = mt.cols.filter(function (c) { return S.mtWeek === 'all' || String(c.a) === S.mtWeek; });
-  var h = '<div class="head"><h1>주간회의록</h1></div>' + (hasCur ? '' : '<p class="warn">이번 주 회의록이 아직 올라오지 않아 가장 최근 회의록을 보여 줍니다.</p>');
+  var h = '<div class="head"><h1>주간회의록</h1></div>' + (hasCur ? '' : '<p class="warn">이번 주 회의록 등록 전. 가장 최근 회의록 표시 중</p>');
   h += '<div class="mt-cols" style="--n:' + show.length + '">' + show.map(function (c) {
     var ps = c.parts.filter(function (p) { return !S.mtPart || p.name === S.mtPart; });
     return '<section class="panel mt' + (c.cur ? ' cur' : '') + '" style="margin:0"><h2>' + c.name + ' <small>' + md(c.a) + '~' + md(c.b) + '</small></h2>' + (ps.length ? ps.map(function (p) {
       return '<h3>' + esc(p.name) + '</h3>' + (p.when.length ? '<p class="when">일정 ' + p.when.map(esc).join(', ') + '</p>' : '') + p.items.map(function (it) {
         return '<div class="it"><b>' + esc(it.t) + (it.when ? '<span>' + esc(it.when) + '</span>' : '') + '</b>' + it.d.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') + '</div>';
       }).join('');
-    }).join('') : '<p class="state">적힌 내용이 없습니다.</p>') + '</section>';
+    }).join('') : '<p class="state">등록된 내용 없음</p>') + '</section>';
   }).join('') + '</div>';
-  return { main: h, side: '<section><h2>구분</h2>' + opts('mtPart', [['', '전체']].concat(names.map(function (n) { return [n, n]; }))) + '</section><section><h2>주차</h2>' + opts('mtWeek', [['all', '전체']].concat(mt.cols.map(function (c) { return [c.a, c.name + ' ' + md(c.a) + '~' + md(c.b)]; })), 1) + '</section><section class="memo"><p>원본 시트를 고치면 이 화면에도 반영됩니다.</p>' + link + '</section>' };
+  return { main: h, side: '<section><h2>구분</h2>' + opts('mtPart', [['', '전체']].concat(names.map(function (n) { return [n, n]; }))) + '</section><section><h2>주차</h2>' + opts('mtWeek', [['all', '전체']].concat(mt.cols.map(function (c) { return [c.a, c.name + ' ' + md(c.a) + '~' + md(c.b)]; })), 1) + '</section><section class="memo"><p>원본 시트 수정 시 이 화면에도 반영</p>' + link + '</section>' };
 }
 
 /* ---------- 스케줄 ---------- */
 function viewSchedule() {
   var sc = schedule(), n = kst(); if (!sc) return { main: missing('schedule', '스케줄') };
   var link = srcLink('schedId', '스케줄 원본 시트 열기');
-  if (sc.error) return { main: state('이번 달 스케줄을 찾지 못했습니다. 편집용 시트의 설정 탭에서 스케줄 탭 이름을 확인해 주세요.'), side: '<section>' + link + '</section>' };
+  if (sc.error) return { main: state('이번 달 스케줄 없음. 편집용 시트 설정 탭에서 스케줄 탭 이름 확인 필요'), side: '<section>' + link + '</section>' };
   var isNow = sc.y === n.y && sc.m === n.m;
   if (!S.scDay || S.scDay > sc.len) S.scDay = isNow ? n.d : 1;
   var q = S.scName.trim(), pass = function (p) { return (!S.scPart || p.part === S.scPart) && (!q || p.name.indexOf(q) >= 0); };
-  var h = isNow ? '' : '<p class="warn">불러온 스케줄이 ' + sc.y + '년 ' + sc.m + '월입니다. 편집용 시트의 설정 탭을 확인해 주세요.</p>';
+  var h = isNow ? '' : '<p class="warn">불러온 스케줄이 ' + sc.y + '년 ' + sc.m + '월분임. 편집용 시트 설정 탭 확인 필요</p>';
   if (S.scMode === 'day') {
     var st = dayStaff(sc, S.scDay), dn = dayOf(sc.y, sc.m, S.scDay), on = st.on.filter(function (x) { return pass(x.p); }), off = st.off.filter(function (x) { return pass(x.p); });
     h += '<div class="head"><div><h1>' + sc.m + '월 ' + S.scDay + '일 ' + DOW[parts(dn).w] + '요일</h1><p>근무 ' + on.length + '명, 휴무 ' + off.length + '명</p></div><div class="daynav"><button type="button" data-day="-1"' + (S.scDay < 2 ? ' disabled' : '') + '>전날</button>' + (isNow ? '<button type="button" data-day="0">오늘</button>' : '') + '<button type="button" data-day="1"' + (S.scDay >= sc.len ? ' disabled' : '') + '>다음 날</button></div></div>';
-    h += '<section class="panel">' + (on.length ? gantt(on, isNow && S.scDay === n.d).replace('class="gantt"', 'class="gantt" style="margin-top:0"') : state('조건에 맞는 근무자가 없습니다.')) + offLine(off) + '</section>';
+    h += '<section class="panel">' + (on.length ? gantt(on, isNow && S.scDay === n.d).replace('class="gantt"', 'class="gantt" style="margin-top:0"') : state('조건에 맞는 근무자 없음')) + offLine(off) + '</section>';
   } else {
     h += '<div class="head"><h1>' + sc.y + '년 ' + sc.m + '월 근무표</h1></div><div class="scroll"><table class="month"><thead><tr><th scope="col">이름</th>';
     for (var d = 1; d <= sc.len; d++) { var w = parts(dayOf(sc.y, sc.m, d)).w; h += '<th scope="col" class="' + (isNow && d === n.d ? 'td' : w === 0 || w === 6 ? 'we' : '') + '">' + d + '<small>' + DOW[w] + '</small></th>'; }
@@ -288,18 +288,18 @@ function viewSchedule() {
     });
     h += '</tbody></table></div><div class="key"><span><i style="background:#F4F3F2"></i>10시 전 출근</span><span><i style="background:#E1DFDD"></i>10시~11시 30분 출근</span><span><i style="background:#C9C5C0"></i>12시 이후 출근</span></div>';
   }
-  return { main: h, side: '<section><h2>보기</h2>' + opts('scMode', [['day', '하루'], ['month', '한 달']]) + '</section><section><h2>파트</h2>' + opts('scPart', [['', '전체']].concat(sc.partNames.map(function (p) { return [p, p]; }))) + '</section><section><h2><label for="nm">이름 찾기</label></h2><input id="nm" type="search" autocomplete="off" value="' + esc(S.scName) + '"></section><section class="memo"><p>연차, 주휴 등은 모두 휴무로 표시합니다. \'근무코드\'로 보이는 칸은 시간이 등록되지 않은 코드입니다.</p>' + link + '</section>' };
+  return { main: h, side: '<section><h2>보기</h2>' + opts('scMode', [['day', '하루'], ['month', '한 달']]) + '</section><section><h2>파트</h2>' + opts('scPart', [['', '전체']].concat(sc.partNames.map(function (p) { return [p, p]; }))) + '</section><section><h2><label for="nm">이름 찾기</label></h2><input id="nm" type="search" autocomplete="off" value="' + esc(S.scName) + '"></section><section class="memo"><p>연차, 주휴 등은 모두 휴무로 표시. \'근무코드\'로 보이는 칸은 시간 미등록 코드</p>' + link + '</section>' };
 }
 
 /* ---------- 포케스팅 ---------- */
 function viewForecast() {
-  var fc = forecast(); if (!fc) return { main: D.forecast ? state('아직 붙여 넣은 포케스팅 자료가 없습니다.') : missing('forecast', '포케스팅') };
+  var fc = forecast(); if (!fc) return { main: D.forecast ? state('등록된 포케스팅 자료 없음') : missing('forecast', '포케스팅') };
   if (fc.error) return { main: state(esc(fc.error)) };
   var n = kst(), key = function (d) { var p = parts(d); return p.y + '-' + p.m; }, ms = uniq(fc.days.map(key)), cap = fc.total.cap;
   if (S.fcMonth && ms.indexOf(S.fcMonth) < 0) S.fcMonth = '';
   var idx = fc.days.map(function (_, i) { return i; }).filter(function (i) { return !S.fcMonth || key(fc.days[i]) === S.fcMonth; });
   var h = '<div class="head"><div><h1>포케스팅</h1><p>' + mdw(fc.start) + ' 조회 자료, 운영 객실 ' + comma(cap) + '실 기준</p></div></div>' + (fc.warn ? '<p class="warn">' + esc(fc.warn) + '</p>' : '');
-  if (n.day - fc.start > 7) h += '<p class="warn">조회한 지 ' + (n.day - fc.start) + '일 지난 자료입니다.</p>';
+  if (n.day - fc.start > 7) h += '<p class="warn">조회한 지 ' + (n.day - fc.start) + '일 지난 자료</p>';
   h += '<section class="panel"><div class="months">' + ms.map(function (m) {
     var ii = fc.days.map(function (_, i) { return i; }).filter(function (i) { return key(fc.days[i]) === m; }), s = ii.reduce(function (a, i) { return a + fc.total.v[i]; }, 0);
     return '<div><span>' + m.split('-')[1] + '월 평균 점유율</span><b>' + pct(s, cap * ii.length) + '</b><small>' + md(fc.days[ii[0]]) + '~' + md(fc.days[ii[ii.length - 1]]) + ', 예약 ' + comma(s) + '실</small></div>';
@@ -319,7 +319,7 @@ function viewForecast() {
     h += '<tr class="tot"><th scope="row">전체</th>' + idx.map(function (i) { return '<td class="' + (fc.total.v[i] > cap ? 'over' : '') + '">' + fc.total.v[i] + '</td>'; }).join('') + '</tr><tr class="tot"><th scope="row">점유율(%)</th>' + idx.map(function (i) { return '<td>' + Math.round(fc.total.v[i] / cap * 100) + '</td>'; }).join('') + '</tr>';
   }
   h += types.map(function (t) { return '<tr><th scope="row">' + esc(t.size + ' ' + t.name) + '</th>' + idx.map(function (i) { return '<td class="' + (t.v[i] ? '' : 'z') + '">' + t.v[i] + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
-  return { main: h, side: '<section><h2>월</h2>' + opts('fcMonth', [['', '전체']].concat(ms.map(function (m) { return [m, m.split('-')[1] + '월']; }))) + '</section><section><h2>평형 (아래 표)</h2>' + opts('fcSize', [['', '전체']].concat(sizes.map(function (s) { return [s, s]; }))) + '</section><section class="memo"><p>사내 시스템 Forecasting현황의 예약 객실 수입니다. 점유율은 예약 객실을 총운영수로 나눈 값입니다.</p></section>' };
+  return { main: h, side: '<section><h2>월</h2>' + opts('fcMonth', [['', '전체']].concat(ms.map(function (m) { return [m, m.split('-')[1] + '월']; }))) + '</section><section><h2>평형 (아래 표)</h2>' + opts('fcSize', [['', '전체']].concat(sizes.map(function (s) { return [s, s]; }))) + '</section><section class="memo"><p>사내 시스템 Forecasting현황의 예약 객실 수 기준. 점유율은 총운영수 대비 예약 객실 비율</p></section>' };
 }
 
 /* ---------- 월간 특이사항 ---------- */
@@ -338,7 +338,7 @@ function viewNotes() {
   }
   h += '</div><div class="key"><span><i style="background:var(--yel)"></i>기간 일정은 시작일에 표시</span></div></div><div class="stack">';
   var groups = [['예정', list.filter(function (x) { return x.a === null || x.a > n.day; })], ['진행 중', list.filter(function (x) { return x.a !== null && x.a <= n.day && x.b >= n.day; })], ['지난 일', list.filter(function (x) { return x.a !== null && x.b < n.day; })]];
-  if (!list.length) h += '<section class="panel">' + state('이 달에 등록된 특이사항이 없습니다.') + '</section>';
+  if (!list.length) h += '<section class="panel">' + state('이 달에 등록된 특이사항 없음') + '</section>';
   groups.forEach(function (g) {
     if (!g[1].length) return;
     h += '<section class="panel list"><h2>' + g[0] + ' ' + g[1].length + '건</h2>' + g[1].map(function (x) {
@@ -355,7 +355,7 @@ function render() {
   if (!loadedAt) return;
   var t = tab(), main = $('main'), side = $('side'), top = main.scrollTop, v;
   var sx = main.querySelector('.scroll'), sl = sx ? sx.scrollLeft : null, st = sx ? sx.scrollTop : 0;
-  try { v = VIEWS[t](); } catch (e) { console.error(e); v = { main: state('시트 내용을 읽는 중 문제가 생겼습니다. 편집용 시트의 표 모양이 바뀌었는지 확인해 주세요.') }; }
+  try { v = VIEWS[t](); } catch (e) { console.error(e); v = { main: state('시트 내용 읽기 오류. 편집용 시트의 표 모양 변경 여부 확인 필요') }; }
   main.innerHTML = v.main; side.hidden = !v.side; side.innerHTML = v.side || '';
   document.querySelectorAll('[data-tab]').forEach(function (a) { a.href = to(a.dataset.tab); if (!a.closest('.tabs')) return; if (a.dataset.tab === t) { a.setAttribute('aria-current', 'page'); if (t !== lastTab) a.scrollIntoView({ block: 'nearest', inline: 'center' }); } else a.removeAttribute('aria-current'); });
   sx = main.querySelector('.scroll');
