@@ -3,17 +3,16 @@
 'use strict';
 // 저장소가 공개라서 시트 ID는 코드에 적지 않는다. 주소의 # 뒤에서 받는다: #<시트 ID>/<화면>
 var KEY = '';
+// 편집하는 사람이 줄을 넣거나 지워도 되도록, 탭 전체를 읽고 제목 글자로 위치를 찾는다.
 var SOURCES = {
-  notice: { gid: 50, range: 'B4:B4' },
-  meetingId: { gid: 50, range: 'B5:B5' },
-  schedId: { gid: 50, range: 'B9:B9' },
-  meeting: { gid: 10, range: 'A4:G23' },
-  schedTab: { gid: 20, range: 'A3:A3' },
-  schedule: { gid: 20, range: 'A5:AH120' },
-  fcStart: { gid: 31, range: 'C3:C3' },
-  forecast: { gid: 31, range: 'A5:CB40' },
-  notes: { gid: 40, range: 'A5:F300' }
+  config: { gid: 50, range: 'A1:B40' },
+  meeting: { gid: 10, range: 'A1:G40' },
+  schedule: { gid: 20, range: 'A1:AH130' },
+  fcStart: { gid: 31, range: 'C1:C4' },
+  forecast: { gid: 31, range: 'A1:CB60' },
+  notes: { gid: 40, range: 'A1:F400' }
 };
+var LABEL = { notice: '화면 상단 공지', meetingId: '주간회의 원본 시트 ID', schedId: '스케줄 원본 시트 ID' };
 var DOW = ['일', '월', '화', '수', '목', '금', '토'];
 var TABS = ['today', 'meeting', 'schedule', 'forecast', 'notes'];
 var D = {}, ERR = {}, loadedAt = 0, loading = false;
@@ -35,7 +34,9 @@ function cellDay(v) { var m = /^Date\((\d+),(\d+),(\d+)/.exec(v || ''); return m
 
 function sheetUrl(id) { return 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(id) + '/edit'; }
 function srcLink(k, text) { var id = one(k); return id ? '<a class="go" href="' + sheetUrl(id) + '" target="_blank" rel="noopener">' + text + '</a>' : ''; }
-function one(k) { return ((D[k] || [])[0] || [])[0] || ''; }
+function one(k) { var r = (D.config || []).filter(function (r) { return String(r[0]).trim() === LABEL[k]; })[0]; return r ? r[1] || '' : ''; }
+function findRow(rows, test) { for (var i = 0; i < rows.length; i++) if (test(rows[i])) return i; return -1; }
+function isHead(r) { return /^구\s*분$/.test(String(r[0]).trim()); }
 function to(t) { return '#' + KEY + '/' + t; }
 function readHash() {
   var p = location.hash.slice(1).split('/');
@@ -79,8 +80,8 @@ function load() {
 /* ---------- 데이터 정리 ---------- */
 function meeting() {
   var rows = D.meeting; if (!rows) return null;
-  var h = -1; rows.forEach(function (r, i) { if (h < 0 && /^구\s*분$/.test(String(r[0]).trim())) h = i; });
-  if (h < 0) return { error: String((rows[0] || [])[0] || '') };
+  var h = findRow(rows, isHead);
+  if (h < 0) { var e = findRow(rows, function (r) { return /^회의록 탭 없음/.test(r[0]); }); return { error: e < 0 ? '' : rows[e][0] }; }
   var today = kst().day, y = kst().y, cols = [];
   rows[h].forEach(function (t, c) {
     var m = /(\d{1,2})\s*\/\s*(\d{1,2})\s*~\s*(\d{1,2})\s*\/\s*(\d{1,2})/.exec(t); if (!m) return;
@@ -115,10 +116,11 @@ function parseItems(text) {
 }
 function schedule() {
   var rows = D.schedule; if (!rows || !rows.length) return null;
-  var m = /(\d{2})년\s*(\d{1,2})월/.exec(one('schedTab'));
-  if (!m || !/구분/.test(rows[0][0])) return { error: 1 };
+  var h = findRow(rows, isHead), t = findRow(rows, function (r) { return /^불러온 탭/.test(r[0]); });
+  var m = t < 0 ? null : /(\d{2})년\s*(\d{1,2})월/.exec(rows[t][0]);
+  if (!m || h < 0) return { error: 1 };
   var y = 2000 + +m[1], mo = +m[2], len = new Date(Date.UTC(y, mo, 0)).getUTCDate(), people = [];
-  rows.slice(2).forEach(function (r) {
+  rows.slice(h + 2).forEach(function (r) {
     var name = String(r[1] || '').trim(); if (!name) return;
     people.push({ part: String(r[0] || '기타').trim(), name: name, days: r.slice(2, 2 + len).map(shift) });
   });
@@ -138,18 +140,20 @@ function dayStaff(sc, d) {
   return { on: on, off: off };
 }
 function forecast() {
-  var rows = D.forecast; if (!rows || rows.length < 2) return null;
-  var head = rows[0], n = 0; while (typeof head[8 + n] === 'number') n++;
+  var rows = D.forecast; if (!rows || !rows.length) return null;
+  var h = findRow(rows, function (r) { return String(r[5]).trim() === '객실타입'; }), head = rows[h] || [], n = 0;
+  while (head[8 + n] >= 1 && head[8 + n] <= 31) n++;
   if (!n) return { error: '붙여 넣은 표에 날짜 줄 없음. 편집용 시트 Forecast 탭 확인 필요' };
-  var start = cellDay(one('fcStart')), warn = '', today = kst().day;
+  var start = null, warn = '', today = kst().day;
+  (D.fcStart || []).forEach(function (r) { if (start === null) start = cellDay(r[0]); });
   if (start === null || parts(start).d !== head[8]) {
-    var g = today; while (parts(g).d !== head[8]) g--;
+    var g = today; for (var k = 0; k < 62 && parts(g).d !== head[8]; k++) g--;
     start = g; warn = '편집용 시트의 조회 시작일과 표의 첫 날짜(' + head[8] + '일)가 다름. ' + md(g) + '부터로 보고 표시함';
   }
   var days = []; for (var i = 0; i < n; i++) days.push(start + i);
   if (days.some(function (d, i) { return parts(d).d !== head[8 + i]; })) warn = '표의 날짜가 이어지지 않음. 편집용 시트 확인 필요';
   var types = [], total = null;
-  rows.slice(1).forEach(function (r) {
+  rows.slice(h + 1).forEach(function (r) {
     var v = r.slice(8, 8 + n).map(function (x) { return +x || 0; });
     if (String(r[3]).trim() === '합계') total = { cap: +r[7] || 0, v: v };
     else if (r[5]) types.push({ size: String(r[4]).replace('평형', '평'), name: String(r[5]).replace(/^Pet Club\s*/, '').replace(/\s*\/\s*/g, ', ').replace(/, 침대$/, ''), rooms: +r[6] || 0, cap: +r[7] || 0, v: v });
@@ -159,7 +163,7 @@ function forecast() {
 }
 function notes() {
   if (!D.notes) return null;
-  return D.notes.filter(function (r) { return r[3]; }).map(function (r) {
+  return D.notes.filter(function (r) { return r[3] && r[3] !== '제목'; }).map(function (r) {
     var a = cellDay(r[0]), b = cellDay(r[1]);
     return { a: a, b: b === null || b < a ? a : b, kind: String(r[2] || '기타'), t: String(r[3]), d: String(r[4] || ''), who: String(r[5] || '') };
   }).sort(function (x, y) { return (x.a === null ? 1e9 : x.a) - (y.a === null ? 1e9 : y.a); });
