@@ -288,7 +288,7 @@ function viewSchedule() {
     });
     h += '</tbody></table></div><div class="key"><span><i style="background:#F4F3F2"></i>10시 전 출근</span><span><i style="background:#E1DFDD"></i>10시~11시 30분 출근</span><span><i style="background:#C9C5C0"></i>12시 이후 출근</span></div>';
   }
-  return { main: h, side: '<section><h2>보기</h2>' + opts('scMode', [['day', '하루'], ['month', '한 달']]) + '</section><section><h2>파트</h2>' + opts('scPart', [['', '전체']].concat(sc.partNames.map(function (p) { return [p, p]; }))) + '</section><section><h2><label for="nm">이름 찾기</label></h2><input id="nm" type="search" autocomplete="off" value="' + esc(S.scName) + '"></section><section class="memo"><p>연차, 주휴 등은 모두 휴무로 표시합니다. 영문 근무코드의 시간은 원본에서 확인합니다.</p>' + link + '</section>' };
+  return { main: h, side: '<section><h2>보기</h2>' + opts('scMode', [['day', '하루'], ['month', '한 달']]) + '</section><section><h2>파트</h2>' + opts('scPart', [['', '전체']].concat(sc.partNames.map(function (p) { return [p, p]; }))) + '</section><section><h2><label for="nm">이름 찾기</label></h2><input id="nm" type="search" autocomplete="off" value="' + esc(S.scName) + '"></section><section class="memo"><p>연차, 주휴 등은 모두 휴무로 표시합니다. \'근무코드\'로 보이는 칸은 시간이 등록되지 않은 코드입니다.</p>' + link + '</section>' };
 }
 
 /* ---------- 포케스팅 ---------- */
