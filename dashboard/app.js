@@ -119,7 +119,13 @@ function weeks() {
   var mt = meeting(), live = (mt && mt.cols) || [], list = live.slice(), rows = D.agenda || [], i;
   var at = function (a) { return list.filter(function (w) { return w.a === a; })[0]; };
   // 같은 주차가 두 탭에 있으면 나중에 만든 탭의 내용을 쓴다.
-  for (i = rows.length - 1; i >= 0; i--) if (isHead(rows[i])) agendaCols(rows, i).forEach(function (w) { if (!at(w.a) && w.parts.length) list.push(w); });
+  for (i = rows.length - 1; i >= 0; i--) if (isHead(rows[i])) agendaCols(rows, i).forEach(function (w) {
+    if (at(w.a) || !w.parts.length) return;
+    list.push(w);
+    // 원본에 다음 주차 탭이 미리 만들어져 있으면 이전 주차가 아니라 주차 버튼에 넣는다.
+    if (live.length && w.a > kst().day) live.push(w);
+  });
+  live.sort(function (x, y) { return x.a - y.a; });
   past().forEach(function (c) {
     // 회의록에 대상 주차가 없으면 회의한 주의 다다음 주로 본다.
     var sp = weekSpan(c.week, c.a) || { a: monday(c.a) + 14, b: monday(c.a) + 20 }, w = at(sp.a);
