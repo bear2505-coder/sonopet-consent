@@ -700,7 +700,12 @@ function render() {
   var f = focusTo && document.querySelector(focusTo) || focusTo && $('dtTitle'); focusTo = ''; if (f) f.focus({ preventScroll: true });
   var msg = String(one('notice')).trim(); $('notice').hidden = !msg; $('notice').textContent = msg;
 }
-function seekToday(sx) { var c = sx && sx.querySelector('thead th.td'), f = sx && sx.querySelector('thead th'); if (c) sx.scrollLeft = c.offsetLeft - f.offsetWidth - 60; }
+function seekToday(sx) {
+  var c = sx && sx.querySelector('thead th.td'), f = sx && sx.querySelector('thead th'), p = c && c.previousElementSibling;
+  if (!p || p === f) return;
+  sx.scrollLeft = 0;
+  sx.scrollLeft = Math.round(p.getBoundingClientRect().left - f.getBoundingClientRect().right);
+}
 function tick() { var n = kst(); $('clock').textContent = n.y + '-' + two(n.m) + '-' + two(n.d) + ' (' + DOW[n.w] + ') ' + two(n.hh) + ':' + two(n.mm); }
 
 document.addEventListener('click', function (e) {
