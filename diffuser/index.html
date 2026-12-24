@@ -194,6 +194,9 @@ html{background:#E9E3D6}
 .bar{background:linear-gradient(rgba(233,227,214,0),rgba(233,227,214,.94) 40%)}
 .btn:disabled{background:rgba(53,48,42,.25);color:rgba(244,240,232,.95)}
 .busy{background:rgba(233,227,214,.88)}
+.was{font-size:13px;color:var(--mut);margin-top:6px;font-variant-numeric:tabular-nums}
+.was s{margin-left:2px}
+.pr .off{display:inline-block;font-size:12px;font-weight:500;color:#fff;background:#676057;padding:2px 7px;margin-left:8px;vertical-align:3px;letter-spacing:.01em}
 </style>
 </head>
 <body>
@@ -298,8 +301,8 @@ var C = {
   kakao: '',
   closedMsg: '이번 주문 접수는 마감되었습니다. 다음 판매 소식은 공식 인스타그램에서 알려 드립니다.',
   products: [
-    {id:'main',  name:'디퓨저 본품', desc:'디퓨저 200ml', price:65000, img:'p_main.jpg'},
-    {id:'refill',name:'디퓨저 리필', desc:'리필 200ml', price:35000, img:'p_refill.jpg'},
+    {id:'main',  name:'디퓨저 본품', desc:'디퓨저 200ml', price:55250, regular:65000, img:'p_main.jpg'},
+    {id:'refill',name:'디퓨저 리필', desc:'리필 200ml', price:29750, regular:35000, img:'p_refill.jpg'},
     {id:'set',   name:'선물세트 (본품 + 리필)', desc:'본품 + 리필 + 리드 스틱 5개 + 전용 박스', price:85000, regular:100000, img:'p_set.jpg'}
   ]
 };
@@ -324,7 +327,8 @@ function render(){
     qty[p.id]=qty[p.id]||0;
     return '<div class="it"><div class="fr"><div class="mat"><div class="ph"'+(p.img?' style="background-image:url(\''+esc(p.img)+'\')"':'')+'>'+(p.img?'':'SONO')+'</div></div></div><div class="ib">'+
       '<div class="nm">'+esc(p.name)+'</div>'+(p.desc?'<div class="ds">'+esc(p.desc)+'</div>':'')+
-      '<div class="pr">'+won(p.price)+'<small>원</small>'+(p.regular?'<s>'+won(p.regular)+'</s>':'')+'</div>'+
+      (p.regular>p.price?'<div class="was">'+(p.id==='set'?'정가 합계 ':'정가 ')+'<s>'+won(p.regular)+'원</s></div>':'')+
+      '<div class="pr">'+won(p.price)+'<small>원</small>'+(p.regular>p.price&&p.id!=='set'?'<span class="off">'+Math.round((1-p.price/p.regular)*100)+'% 프로모션</span>':'')+'</div>'+
       '<div class="step"><button type="button" data-id="'+p.id+'" data-d="-1" aria-label="빼기">−</button><span id="q_'+p.id+'">'+qty[p.id]+'</span><button type="button" data-id="'+p.id+'" data-d="1" aria-label="더하기">+</button></div>'+
       '</div></div>'}).join('');
   calc();
