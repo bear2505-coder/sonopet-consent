@@ -190,7 +190,11 @@ function shift(v) {
   v = String(v || '').trim(); if (!v) return null;
   if (v === '휴무') return { off: 1 };
   var m = /^(\d{2}):(\d{2})~(\d{2}):(\d{2})$/.exec(v);
-  if (m) return { a: +m[1] + m[2] / 60, b: +m[3] + m[4] / 60, t: v };
+  if (m) {
+    var min = ((+m[3] * 60 + +m[4]) - (+m[1] * 60 + +m[2]) + 1440) % 1440;
+    // 휴게시간 포함 9시간이 정상 근무. 10시간은 탄력근무, 10시간 초과는 연장 근무
+    return { a: +m[1] + m[2] / 60, b: +m[3] + m[4] / 60, t: v, x: min > 600 ? 'x2' : min === 600 ? 'x1' : '' };
+  }
   return { etc: /^(교육|출장|반차)$/.test(v) ? v : '근무코드 ' + v, raw: v };
 }
 function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
@@ -535,18 +539,18 @@ function detailDay(v) {
 function detailPerson(part, name) {
   var sc = schedule(); if (!sc || sc.error) return null;
   var p = sc.people.filter(function (q) { return q.part === part && q.name === name; })[0]; if (!p) return null;
-  var n = kst(), isNow = sc.y === n.y && sc.m === n.m, on = 0, off = 0, blank = 0, kinds = {}, h = '';
-  for (var d = 0; d < sc.len; d++) { var s = p.days[d]; if (!s) blank++; else if (s.off) off++; else { on++; var k = s.t ? s.t.replace('~', ' ~ ') : s.etc; kinds[k] = (kinds[k] || 0) + 1; } }
+  var n = kst(), isNow = sc.y === n.y && sc.m === n.m, on = 0, off = 0, blank = 0, long = { x1: 0, x2: 0 }, kinds = {}, h = '';
+  for (var d = 0; d < sc.len; d++) { var s = p.days[d]; if (!s) blank++; else if (s.off) off++; else { on++; if (s.x) long[s.x]++; var k = s.t ? s.t.replace('~', ' ~ ') : s.etc; kinds[k] = (kinds[k] || 0) + 1; } }
   var say = function (s) { return !s ? '미등록' : s.off ? '휴무' : s.t ? s.t.replace('~', ' ~ ') : esc(s.etc); }, nextOff = -1;
   if (isNow) for (d = n.d; d < sc.len && nextOff < 0; d++) if (p.days[d] && p.days[d].off) nextOff = d + 1;
-  var b = sec('', facts([['오늘', isNow ? say(p.days[n.d - 1]) : ''], ['내일', isNow && n.d < sc.len ? say(p.days[n.d]) : ''], ['다음 휴무', nextOff > 0 ? mdw(dayOf(sc.y, sc.m, nextOff)) : ''], [sc.m + '월', '근무 ' + on + '일, 휴무 ' + off + '일' + (blank ? ', 미등록 ' + blank + '일' : '')]]));
+  var b = sec('', facts([['오늘', isNow ? say(p.days[n.d - 1]) : ''], ['내일', isNow && n.d < sc.len ? say(p.days[n.d]) : ''], ['다음 휴무', nextOff > 0 ? mdw(dayOf(sc.y, sc.m, nextOff)) : ''], [sc.m + '월', '근무 ' + on + '일, 휴무 ' + off + '일' + (blank ? ', 미등록 ' + blank + '일' : '')], ['탄력근무', long.x1 + '일'], ['연장근무', long.x2 + '일']]));
   var first = dayOf(sc.y, sc.m, 1), g = '<div class="mcal">' + DOW.map(function (w) { return '<b>' + w + '</b>'; }).join('');
   for (d = 0; d < parts(first).w; d++) g += '<span></span>';
   for (d = 1; d <= sc.len; d++) {
     s = p.days[d - 1];
-    g += '<div class="' + (!s ? '' : s.off ? 'o' : !s.t ? 's2' : s.a < 10 ? 's1' : s.a < 12 ? 's2' : 's3') + (isNow && d === n.d ? ' now' : '') + '"' + pick('day', first + d - 1) + '><em>' + d + '</em>' + (!s ? '' : s.off ? '휴무' : s.t ? s.t.slice(0, 5) + '<br>' + s.t.slice(6) : esc(s.raw)) + '</div>';
+    g += '<div class="' + (!s ? '' : s.off ? 'o' : !s.t ? 's2' : s.x ? s.x : s.a < 10 ? 's1' : s.a < 12 ? 's2' : 's3') + (isNow && d === n.d ? ' now' : '') + '"' + pick('day', first + d - 1) + '><em>' + d + '</em>' + (!s ? '' : s.off ? '휴무' : s.t ? s.t.slice(0, 5) + '<br>' + s.t.slice(6) : esc(s.raw)) + '</div>';
   }
-  h += sec(sc.m + '월 근무', g + '</div>');
+  h += sec(sc.m + '월 근무', g + '</div><p class="mkey"><span><i class="x1"></i>탄력근무 (10시간)</span><span><i class="x2"></i>연장근무 (10시간 초과)</span></p>');
   var ks = Object.keys(kinds).sort(function (a, b) { return kinds[b] - kinds[a]; });
   if (ks.length) b += sec('근무 시간별 일수', '<ul class="rows">' + ks.map(function (k) { return '<li><span>' + esc(k) + '</span><small>' + kinds[k] + '일</small></li>'; }).join('') + '</ul>');
   var a = around(sc.people, sc.people.indexOf(p), function (q) { return dref('person', q.part, q.name); });

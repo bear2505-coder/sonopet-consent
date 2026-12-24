@@ -289,7 +289,14 @@ th span[data-d]{display:block}
 .mcal em{display:block;font-style:normal;color:var(--ink2);font-size:14px;margin-bottom:3px}
 .mcal .o{background:none;color:var(--ink3);box-shadow:inset 0 0 0 1px var(--ci-l)}
 .mcal .s2{background:#E1DFDD}.mcal .s3{background:#C9C5C0}
+.mcal .x1,.mkey .x1{background:#F8DC95}
+.mcal .x2,.mkey .x2{background:var(--brn)}
+.mcal .x2,.mcal .x2 em{color:#fff}
 .mcal .now{box-shadow:inset 0 0 0 2px var(--yel)}
+.mcal .x1.now,.mcal .x2.now{box-shadow:inset 0 0 0 2px var(--ci-d)}
+.mkey{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;font-size:14px;color:var(--ink2)}
+.mkey span{display:flex;align-items:center;gap:6px}
+.mkey i{width:14px;height:14px;border-radius:2px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .mcal div:hover em{text-decoration:underline}
 .spark{display:flex;height:220px;gap:2px;margin-top:8px;border-bottom:1px solid var(--ci-m)}
 .spark span{flex:1;display:flex;align-items:flex-end}
