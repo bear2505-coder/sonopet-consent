@@ -196,7 +196,10 @@ function schedule() {
     var name = String(r[1] || '').trim(); if (!name) return;
     people.push({ part: String(r[0] || '기타').trim(), name: name, days: r.slice(2, 2 + len).map(shift) });
   });
-  return { y: y, m: mo, len: len, people: people, partNames: uniq(people.map(function (p) { return p.part; })) };
+  // 원본 스케줄표는 팀의 선임 순서다. 시간이나 이름으로 다시 정렬하지 않고, 떨어져 있는 같은 파트만 모은다.
+  var names = uniq(people.map(function (p) { return p.part; }));
+  people = [].concat.apply([], names.map(function (t) { return people.filter(function (p) { return p.part === t; }); }));
+  return { y: y, m: mo, len: len, people: people, partNames: names };
 }
 function shift(v) {
   v = String(v || '').trim(); if (!v) return null;
@@ -276,12 +279,23 @@ function dayPick(y, m, at) {
   return h + '</div>';
 }
 function dayRef(n) { var r = dref('day', n); return { attr: 'data-d="' + r + '"', on: r === SEL }; }
+// 파트마다 근무자와 시간만 두 줄로 놓는다. 시간 막대는 파트를 골랐을 때 나온다.
+function roster(sc, on, off, live) {
+  var n = kst();
+  return sc.partNames.map(function (part) {
+    var mine = function (x) { return x.p.part === part; }, a = on.filter(mine), b = off.filter(mine); if (!a.length && !b.length) return '';
+    return group(part, '근무 ' + a.length + '명', (a.length ? '<ul class="who">' + a.map(function (x) {
+      var s = x.s, now = live && s.t && s.a <= n.h && n.h < s.b;
+      return '<li' + (now ? ' class="on"' : '') + pick('person', part, x.p.name) + '><span>' + esc(x.p.name) + '</span><small>' + (s.t ? s.t.replace('~', ' ~ ') : esc(s.etc)) + '</small></li>';
+    }).join('') + '</ul>' : '') + (b.length ? '<p class="rest"><b>휴무</b>' + b.map(function (x) { return '<span' + pick('person', part, x.p.name) + '>' + esc(x.p.name) + '</span>'; }).join(', ') + '</p>' : ''));
+  }).join('');
+}
 function gantt(list, live) {
   var n = kst(), A = 8, B = 23, W = B - A, h = '<div class="gantt"><div class="g-axis"><div>';
   for (var t = A; t <= B; t += 1) if ((t - A) % 2 === 0 || t === B) h += '<i style="left:' + (t - A) / W * 100 + '%">' + (t === B ? '' : t + '시') + '</i>';
   h += '</div></div>';
   uniq(list.map(function (x) { return x.p.part; })).forEach(function (part) {
-    var g = list.filter(function (x) { return x.p.part === part; }).sort(function (x, y) { return (x.s.a || 99) - (y.s.a || 99) || (x.s.b || 99) - (y.s.b || 99); });
+    var g = list.filter(function (x) { return x.p.part === part; });
     h += '<div class="g-part">' + esc(part) + ' <span>' + g.length + '명</span></div>';
     g.forEach(function (x) {
       var s = x.s, on = live && s.t && s.a <= n.h && n.h < s.b;
@@ -415,10 +429,9 @@ function meetSide(ws, names, one, last) {
   }
   if (names.length) {
     var all = weekItems(one), of = function (n) { return all.filter(function (y) { return n === EXTRA ? y.extra : !y.extra && y.part === n; }); };
-    var head = function (v, name, n) { return '<button type="button" data-set="mtPart" data-v="' + esc(v) + '" aria-pressed="' + (S.mtPart === v) + '"><span>' + esc(name) + '</span><small>' + n + '</small></button>'; };
     // 전체일 때는 모든 구분을 펼치고, 구분을 고르면 그 구분의 안건만 펼친다.
-    h += '<section class="ags"><h2>안건</h2><div class="opts-x"><div class="ag">' + head('', '전체', all.length) + '</div>' + names.map(function (n) {
-      return '<div class="ag">' + head(n, n === EXTRA ? extraName(one) : n, of(n).length) + (!S.mtPart || S.mtPart === n ? picks('line', of(n).map(function (y) { return [y.ref, y.t]; })) : '') + '</div>';
+    h += '<section class="ags"><h2>안건</h2><div class="opts-x"><div class="ag">' + agHead('mtPart', '', '전체', all.length) + '</div>' + names.map(function (n) {
+      return '<div class="ag">' + agHead('mtPart', n, n === EXTRA ? extraName(one) : n, of(n).length) + (!S.mtPart || S.mtPart === n ? picks('line', of(n).map(function (y) { return [y.ref, y.t]; })) : '') + '</div>';
     }).join('') + '</div></section>';
   }
   if (ERR.past || ERR.agenda) h += '<section><h2>알림</h2><p>일부 내용 불러오기 실패. 새로고침 필요</p></section>';
@@ -436,9 +449,9 @@ function viewSchedule() {
   var pass = function (p) { return !S.scPart || p.part === S.scPart; };
   var h = isNow ? '' : '<p class="warn">불러온 스케줄이 ' + sc.y + '년 ' + sc.m + '월분임. 편집용 시트 설정 탭 확인 필요</p>';
   if (S.scMode === 'day') {
-    var st = dayStaff(sc, S.scDay), dn = dayOf(sc.y, sc.m, S.scDay), on = st.on.filter(function (x) { return pass(x.p); }), off = st.off.filter(function (x) { return pass(x.p); });
-    h += '<div class="head"><div><h1>' + sc.m + '월 ' + S.scDay + '일 ' + DOW[parts(dn).w] + '요일</h1><p>근무 ' + on.length + '명, 휴무 ' + off.length + '명. 이름을 누르면 그 사람의 한 달 근무 표시</p></div><div class="daynav"><button type="button" data-day="-1"' + (S.scDay < 2 ? ' disabled' : '') + '>전날</button>' + (isNow ? '<button type="button" data-day="0">오늘</button>' : '') + '<button type="button" data-day="1"' + (S.scDay >= sc.len ? ' disabled' : '') + '>다음 날</button></div></div>';
-    h += '<section class="panel">' + (on.length ? gantt(on, isNow && S.scDay === n.d).replace('class="gantt"', 'class="gantt" style="margin-top:0"') : state('조건에 맞는 근무자 없음')) + offLine(off) + '</section>';
+    var st = dayStaff(sc, S.scDay), dn = dayOf(sc.y, sc.m, S.scDay), on = st.on.filter(function (x) { return pass(x.p); }), off = st.off.filter(function (x) { return pass(x.p); }), live = isNow && S.scDay === n.d;
+    h += '<div class="head"><div><h1>' + sc.m + '월 ' + S.scDay + '일 ' + DOW[parts(dn).w] + '요일</h1><p>근무 ' + on.length + '명, 휴무 ' + off.length + '명' + (live ? ', <span class="nowkey">지금 근무 중 ' + on.filter(function (x) { return x.s.t && x.s.a <= n.h && n.h < x.s.b; }).length + '명</span>' : '') + '</p></div><div class="daynav"><button type="button" data-day="-1"' + (S.scDay < 2 ? ' disabled' : '') + '>전날</button>' + (isNow ? '<button type="button" data-day="0">오늘</button>' : '') + '<button type="button" data-day="1"' + (S.scDay >= sc.len ? ' disabled' : '') + '>다음 날</button></div></div>';
+    h += !S.scPart && on.length ? '<section class="panel mt one day">' + roster(sc, on, off, live) + '</section>' : '<section class="panel">' + (on.length ? gantt(on, live).replace('class="gantt"', 'class="gantt" style="margin-top:0"') : state('조건에 맞는 근무자 없음')) + offLine(off) + '</section>';
   } else {
     h += '<div class="head"><div><h1>' + sc.y + '년 ' + sc.m + '월 근무표</h1><p>이름을 누르면 개인별 근무, 날짜를 누르면 그날 근무자 표시</p></div></div><div class="scroll"><table class="month"><thead><tr><th scope="col">이름</th>';
     for (var d = 1; d <= sc.len; d++) { var w = parts(dayOf(sc.y, sc.m, d)).w; h += '<th scope="col" class="' + (isNow && d === n.d ? 'td' : w === 0 || w === 6 ? 'we' : '') + '"><span' + pick('day', dayOf(sc.y, sc.m, d)) + '>' + d + '<small>' + DOW[w] + '</small></span></th>'; }
@@ -460,8 +473,12 @@ function viewSchedule() {
   }
   var side = '<section><h2>보기</h2>' + opts('scMode', [['day', '하루'], ['month', '한 달']], 0, SEL ? '' : S.scMode) + '</section>';
   side += '<section><h2>' + sc.m + '월</h2>' + dayPick(sc.y, sc.m, function (k) { var d = parts(k).d; return { attr: 'data-set="scDay" data-v="' + d + '"', on: !SEL && S.scMode === 'day' && S.scDay === d }; }) + '</section>';
-  side += '<section><h2>파트</h2>' + opts('scPart', [['', '전체']].concat(sc.partNames.map(function (p) { return [p, p]; })), 'c3') + '</section>';
-  side += '<section><h2>이름</h2>' + picks('c3 line', sc.people.filter(pass).map(function (p) { return [dref('person', p.part, p.name), p.name]; })) + '</section>';
+  // 이름은 파트를 골랐을 때만 펼친다. 전체 보기에서 사람을 고르면 그 사람의 파트를 펼친다.
+  var open = S.scPart || (who[0] === 'person' ? who[1] : '');
+  side += '<section class="ags"><h2>파트</h2><div class="opts-x"><div class="ag">' + agHead('scPart', '', '전체', sc.people.length + '명') + '</div>' + sc.partNames.map(function (t) {
+    var ps = sc.people.filter(function (p) { return p.part === t; });
+    return '<div class="ag">' + agHead('scPart', t, t, ps.length + '명') + (t === open ? picks('line duo', ps.map(function (p) { return [dref('person', p.part, p.name), p.name]; })) : '') + '</div>';
+  }).join('') + '</div></section>';
   return { main: h, side: side + '<section class="memo"><p>연차, 주휴 등은 모두 휴무로 표시. \'근무코드\'로 보이는 칸은 시간 미등록 코드</p>' + link + '</section>' };
 }
 
@@ -532,6 +549,8 @@ function viewNotes() {
 
 /* ---------- 고른 내용 ---------- */
 // 고른 내용은 왼쪽(a)과 오른쪽(b) 두 칸으로 나누어 돌려준다.
+// 오른쪽 목록의 묶음 제목. 누르면 그 묶음만 본다.
+function agHead(key, v, name, n) { return '<button type="button" data-set="' + key + '" data-v="' + esc(v) + '" aria-pressed="' + (S[key] === v) + '"><span>' + esc(name) + '</span><small>' + n + '</small></button>'; }
 function sec(title, html) { return '<section>' + (title ? '<h2>' + title + '</h2>' : '') + html + '</section>'; }
 function none(msg) { return '<p class="none">' + msg + '</p>'; }
 function facts(rows) { return '<dl class="facts">' + rows.filter(function (r) { return r[1]; }).map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('') + '</dl>'; }
@@ -559,7 +578,7 @@ function detailDay(v) {
   if (sc && !sc.error && sc.y === p.y && sc.m === p.m) {
     var st = dayStaff(sc, p.d);
     b += sec('근무 ' + st.on.length + '명', st.on.length ? '<div class="staff">' + uniq(st.on.map(function (x) { return x.p.part; })).map(function (part) {
-      return '<div><h3>' + esc(part) + '</h3><ul class="rows">' + st.on.filter(function (x) { return x.p.part === part; }).sort(function (x, y) { return (x.s.a || 99) - (y.s.a || 99); }).map(function (x) {
+      return '<div><h3>' + esc(part) + '</h3><ul class="rows">' + st.on.filter(function (x) { return x.p.part === part; }).map(function (x) {
         return '<li' + pick('person', part, x.p.name) + '><span>' + esc(x.p.name) + '</span><small>' + esc(x.s.t ? x.s.t.replace('~', ' ~ ') : x.s.etc) + '</small></li>';
       }).join('') + '</ul></div>';
     }).join('') + '</div>' : none('등록된 근무 없음'));
