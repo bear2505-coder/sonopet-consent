@@ -50,7 +50,7 @@ function pickHtml(){
 function itemHtml(m){
   var k=S.cart[m.id]||{qty:0,opt:defOpt(m)},off=!canOrder(m),src=photoSrc(m);
   var h='<div class="it'+(off?' off':'')+'" id="it_'+m.id+'"><div class="tx">';
-  h+=(m.togo?'<div class="tg">'+L('To-Go 전용','To-Go Only')+'</div>':'')+'<div class="nm">'+esc(T(m.name))+'</div>';
+  h+=(m.togo?'<div class="tg">'+L('To-Go 전용','To-Go Only')+'</div>':m.dine?'<div class="tg">'+L('매장 전용','Dine-in Only')+'</div>':'')+'<div class="nm">'+esc(T(m.name))+'</div>';
   if(m.desc)h+='<div class="ds">'+esc(T(m.desc))+'</div>';
   if(m.origin)h+='<div class="og">'+esc(T('원산지: '))+esc(TG(m.origin))+'</div>';
   var pr='<span class="pr">'+won(m.price)+'</span>';

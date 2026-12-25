@@ -133,6 +133,7 @@ function run(fn,args,ok,fail){
   else if(fn==='guestStatus'){var q=encodeURIComponent((args[0]||[]).join(','));req=viaEdge('/api/status?t='+q,API+'?api=status&t='+q)}
   else req=fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({api:fn,args:args||[]})}).then(function(r){return r.json()});
   req.then(function(r){
+    if(fn==='getMenu'&&r.items)r.items=r.items.filter(function(m){return !m.dine});
     if(fn==='getMenu'&&r.cfg){var d=CFG.dome;for(var k in r.cfg)CFG[k]=r.cfg[k];CFG.dome=d;CFG.phoneReq=true;CFG.domes=CFG.domes.filter(function(x){return /^\d+$/.test(x)})}
     ok(r)}).catch(fail)}
 function photoSrc(m){return m.photoName?'photos/'+m.photoName+'?v=5':(m.photo||'')}
