@@ -30,7 +30,7 @@ dt{color:#5B554E}
 </style>
 </head>
 <body>
-<label class="drop" id="drop"><b>파일을 여기에 끌어다 놓기</b><span>누르면 파일 선택 창 열림. 포케스팅은 Forecasting현황 파일 그대로 (.cell, .xls, .xlsx)<br>회의록은 엑셀 파일, 여러 개 한꺼번에 가능</span><input type="file" id="file" multiple></label>
+<label class="drop" id="drop"><b>파일을 여기에 끌어다 놓기</b><span>누르면 파일 선택 창 열림. 포케스팅은 Forecasting현황 파일 그대로 (.cell, .xls, .xlsx)<br>회의록은 PDF·엑셀 모두 가능, 여러 개 한꺼번에 가능</span><input type="file" id="file" multiple></label>
 <div id="out" role="status" aria-live="polite"></div>
 <script>
 (function () {
@@ -87,9 +87,89 @@ function bookGrid(buf) {
     document.head.appendChild(s);
   });
 }
+// 엑셀에서 저장한 회의록 PDF를 엑셀과 같은 표 모양으로 바꾼다.
+var PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+function addScript(src, integrity) {
+  return new Promise(function (ok, no) {
+    var s = document.createElement('script');
+    s.src = src; s.integrity = integrity; s.crossOrigin = 'anonymous'; s.onload = ok;
+    s.onerror = function () { s.remove(); no(new Error('PDF 읽기 도구 연결 실패. 인터넷 연결 확인 뒤 다시 시도 필요')); };
+    document.head.appendChild(s);
+  });
+}
+function pdfItems(buf) {
+  var ready = window.pdfjsLib && window.pdfjsWorker ? Promise.resolve() :
+    addScript(PDFJS + 'build/pdf.min.js', 'sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==').then(function () { return addScript(PDFJS + 'build/pdf.worker.min.js', 'sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw=='); });
+  return ready.then(function () { return pdfjsLib.getDocument({ data: new Uint8Array(buf), cMapUrl: PDFJS + 'cmaps/', cMapPacked: true, isEvalSupported: false }).promise; }).then(function (doc) {
+    var all = [], next = Promise.resolve();
+    function page(n) {
+      return doc.getPage(n).then(function (p) {
+        return p.getTextContent().then(function (t) {
+          t.items.forEach(function (i) {
+            // 한자 일부(月, 日)가 부수 글자로 나오는 경우를 되돌린다.
+            var v = i.str.replace(/[\u2E80-\u2FDF]/g, function (c) { return c.normalize('NFKC'); });
+            if (v.trim()) all.push({ x: i.transform[4], y: n * 10000 + p.view[3] - i.transform[5], w: i.width, s: v });
+          });
+        });
+      });
+    }
+    for (var n = 1; n <= doc.numPages; n++) next = next.then(page.bind(null, n));
+    return next.then(function () { return all; });
+  });
+}
+function joinText(items) {
+  var out = '', end = null;
+  items.slice().sort(function (a, b) { return a.x - b.x; }).forEach(function (i) {
+    if (end !== null && i.x - end > 1.2) out += ' ';
+    out += i.s; end = i.x + i.w;
+  });
+  return out.replace(/\s+/g, ' ').trim();
+}
+function cells(line) {
+  var out = [];
+  line.items.slice().sort(function (a, b) { return a.x - b.x; }).forEach(function (i) {
+    var c = out[out.length - 1];
+    if (c && i.x - c.end < 10) { c.items.push(i); c.end = Math.max(c.end, i.x + i.w); }
+    else out.push({ x: i.x, end: i.x + i.w, items: [i] });
+  });
+  return out.map(function (c) { return { mid: (c.x + c.end) / 2, text: joinText(c.items) }; });
+}
+function pdfGrid(buf) {
+  return pdfItems(buf).then(function (all) {
+    if (!all.length) throw new Error('글자가 없는 PDF(스캔·사진). 엑셀에서 PDF로 저장한 파일이나 엑셀 파일 필요');
+    var lines = [];
+    all.sort(function (a, b) { return a.y - b.y; }).forEach(function (i) {
+      var l = lines[lines.length - 1];
+      if (l && i.y - l.y < 3) l.items.push(i); else lines.push({ y: i.y, items: [i] });
+    });
+    var find = function (name) { return lines.findIndex(function (l) { return cells(l).some(function (c) { return flat(c.text) === name; }); }); };
+    var top = find('참석인원'), who = find('참석자'), body = find('회의내용');
+    if (top < 0 || who < top || body < who) throw new Error('회의록 양식을 찾지 못함. 같은 내용의 엑셀 파일 필요');
+    var labels = cells(lines[top]), values = labels.map(function () { return []; });
+    lines.slice(top + 1, who).forEach(function (l) {
+      cells(l).forEach(function (c) {
+        var best = 0; labels.forEach(function (h, k) { if (Math.abs(h.mid - c.mid) < Math.abs(labels[best].mid - c.mid)) best = k; });
+        values[best].push(c.text);
+      });
+    });
+    // 담당 칸은 '참석인원' 칸과 같은 세로줄에 있다.
+    var last = labels.findIndex(function (c) { return flat(c.text) === '참석인원'; }), edge = labels[last].mid - 40, rows = [], y = -99;
+    lines.slice(body + 1).forEach(function (l) {
+      var left = joinText(l.items.filter(function (i) { return i.x < edge; })), right = joinText(l.items.filter(function (i) { return i.x >= edge; }));
+      var prev = rows[rows.length - 1];
+      // '↳' 줄과 그 뒤의 ②, ③ 줄은 위 내용에 이어 붙인다.
+      if (prev && prev[0] && (/^[↳└]/.test(left) || (/^[②-⑳]/.test(left) && /[①-⑳]/.test(prev[0])))) { prev[0] += '\n' + left; prev[last] = (prev[last] + ' ' + right).trim(); }
+      else if (!left && right && rows.length && l.y - y < 13) rows[rows.length - 1][last] = (rows[rows.length - 1][last] + ' ' + right).trim();
+      else { var r = []; for (var k = 0; k <= last; k++) r.push(''); r[0] = left; r[last] = right; rows.push(r); }
+      y = l.y;
+    });
+    var people = lines.slice(who + 1, body).map(function (l) { return joinText(l.items); }).join(' ');
+    return [labels.map(function (c) { return c.text; }), values.map(function (v) { return v.join('\n'); }), ['참석자'], [people], ['회의내용']].concat(rows);
+  });
+}
 function grid(buf) {
   var b = new Uint8Array(buf);
-  if (b[0] === 0x25 && b[1] === 0x50) return Promise.reject(new Error('PDF는 읽지 못함. 같은 내용의 엑셀 파일 필요'));
+  if (b[0] === 0x25 && b[1] === 0x50) return pdfGrid(buf);
   if ((b[0] === 0x50 && b[1] === 0x4B) || (b[0] === 0xD0 && b[1] === 0xCF)) return bookGrid(buf);
   var text = decode(buf);
   if (/File Not Exist/i.test(text.slice(0, 500))) return Promise.reject(new Error('사내 시스템에서 저장에 실패한 파일. 내용 없이 오류 문구만 있음. 시스템에서 다시 내려받기 필요 (.cell 형식 권장)'));
@@ -112,7 +192,7 @@ function tidyMinutes(g) {
   g.slice(h + 1).forEach(function (r) {
     if (!r) return;
     var t = lines(r.slice(0, last).filter(function (v) { return flat(v); })[0]), w = lines(r[last]);
-    if (/^[·∙•ㆍ]/.test(t)) { topic = t.replace(/^[·∙•ㆍ]\s*/, ''); items.push([topic, '', w]); }
+    if (/^([·∙•ㆍ]|★★)/.test(t)) { topic = t.replace(/^[·∙•ㆍ]\s*/, ''); items.push([topic, '', w]); }
     else if (t) items.push([topic, t, w]);
   });
   // 담당이 없는 구분 제목은 아래에 내용이 있으면 따로 남기지 않는다.
@@ -170,7 +250,12 @@ function facts(t, start) {
   return '<dl>' + r.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>';
 }
 // 서버 저장을 하나씩 차례로 기다린다.
-function call(name, arg) { return new Promise(function (ok, no) { google.script.run.withSuccessHandler(ok).withFailureHandler(no)[name](arg); }); }
+function call(name, arg) {
+  return new Promise(function (ok, no) {
+    var timer = setTimeout(function () { no(new Error('90초 동안 응답 없음. 시트 탭에 반영됐는지 먼저 확인. 반영 전이면 구글 계정 하나만 로그인한 창(시크릿 창)에서 다시 시도')); }, 90000);
+    google.script.run.withSuccessHandler(function (r) { clearTimeout(timer); ok(r); }).withFailureHandler(function (e) { clearTimeout(timer); no(e); })[name](arg);
+  });
+}
 function save(box, t, start) {
   show(box, '<h2>Forecast 탭에 넣는 중</h2>' + facts(t, start));
   return call('saveForecast', { start: iso(start), rows: t.rows }).then(function () {
@@ -180,7 +265,7 @@ function save(box, t, start) {
 function saveMinutes(box, t) {
   show(box, '<h2>지난회의록 탭에 넣는 중</h2>' + minuteFacts(t));
   return call('saveMinutes', { date: iso(t.day), week: t.week, place: t.place, people: t.people, items: t.items }).then(function (r) {
-    show(box, '<h2>회의록 적용 완료</h2>' + minuteFacts(t) + (r && r.replaced ? '<div class="warn">같은 회의일의 기존 내용 ' + r.replaced + '줄은 새 파일 내용으로 교체됨</div>' : ''));
+    show(box, '<h2>회의록 적용 완료</h2>' + minuteFacts(t) + (r && r.replaced ? '<div class="warn">같은 회의일의 기존 내용 ' + r.replaced + '줄은 새 파일 내용으로 교체됨. 안건 연결은 유지</div>' : '') + (r && r.unlinked && r.unlinked.length ? '<div class="warn">안건에 연결 안 된 구분(회의에서 추가로 나온 내용으로 표시)<br>' + r.unlinked.map(esc).join('<br>') + '<br>연결이 필요하면 지난회의록 탭 H열에 안건 제목 입력</div>' : ''));
   }, function (e) { bad(box, '넣기 실패: ' + esc(e.message)); });
 }
 function ask(box, t, f) {

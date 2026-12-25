@@ -145,7 +145,13 @@ function weeks() {
   return { error: mt && mt.error, ready: !!mt, live: live, list: list.sort(function (x, y) { return y.a - x.a; }) };
 }
 function norm(t) { return String(t).toLowerCase().replace(/[^0-9a-z가-힣①-⑳]/g, ''); }
-function linked(w, title) { return agendaList(w).filter(function (y) { return norm(y.it.t) === norm(title); })[0]; }
+// 원본에서 안건 제목 뒤가 조금 바뀌어도(예: '협의 및 진행' -> '협의') 연결이 끊기지 않게 앞부분이 같으면 같은 안건으로 본다.
+function linked(w, title) {
+  var n = norm(title), all = agendaList(w), same = all.filter(function (y) { return norm(y.it.t) === n; })[0];
+  if (same || n.length < 8) return same;
+  var near = all.filter(function (y) { var t = norm(y.it.t); return t.length >= 8 && (t.indexOf(n) === 0 || n.indexOf(t) === 0); });
+  return near.length === 1 ? near[0] : undefined;
+}
 // 안건에 이미 적힌 문장은 빼고 회의에서 새로 나온 내용만 남긴다.
 function fresh(p, it) {
   var had = norm([it.t].concat(it.d).join(' ')), whens = norm([it.when || ''].concat(p.when).join(' '));

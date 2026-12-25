@@ -7,6 +7,7 @@
  */
 var FORECAST_GID = 31;   // Forecast 탭
 var MINUTES_GID = 70;    // 지난회의록 탭
+var AGENDA_GIDS = [10, 80]; // 주간회의록(이번 주), 지난안건 탭
 var MAX_ROWS = 50;       // 대시보드가 읽는 범위 A1:CB60 안에 들어가는 크기
 var MAX_COLS = 80;
 var HEAD = ['No', '예약', '지역', '동', '평형', '객실타입', '총객실수', '총운영수'];
@@ -40,7 +41,8 @@ function saveMinutes(p) {
   if (!m || !items || !items.length || items.length > 200) throw new Error('회의록 내용 없음');
   var day = new Date(+m[1], +m[2] - 1, +m[3]);
   var text = function (v) { v = String(v == null ? '' : v).slice(0, 2000); return /^[=+]/.test(v) ? "'" + v : v; };
-  var rows = items.map(function (x) { return [day, text(p.week), text(p.place), text(p.people), text(x[0]), text(x[1]), text(x[2])]; });
+
+  var titles = agendaTitles(p.week), unlinked = [], added = 0;
 
   var lock = LockService.getDocumentLock();
   if (!lock.tryLock(15000)) throw new Error('다른 사람이 넣는 중. 잠시 뒤 다시 시도 필요');
@@ -54,10 +56,19 @@ function saveMinutes(p) {
       if (ymd(r[0]) > ymd(day)) at = i + 1;
     });
     if (!head) throw new Error("지난회의록 탭 A열에 '회의일' 제목 없음");
+    // 같은 회의일을 다시 넣을 때는 H열에 적혀 있던 안건 연결(비워 둔 것 포함)을 그대로 쓴다.
+    var kept = {};
+    old.forEach(function (i) { var r = sheet.getRange(i, 5, 1, 4).getValues()[0], k = flatName(r[0]); if (k && !kept[k]) kept[k] = String(r[3] || ''); });
+    var rows = items.map(function (x) {
+      var k = flatName(x[0]), link = kept.hasOwnProperty(k) ? kept[k] : matchTitle(x[0], titles);
+      if (!link && unlinked.indexOf(String(x[0])) < 0) unlinked.push(String(x[0]));
+      return [day, text(p.week), text(p.place), text(p.people), text(x[0]), text(x[1]), text(x[2]), text(link)];
+    });
+    added = rows.length;
     // 최근 회의가 위에 오도록 자리를 찾아 새 줄을 먼저 넣고 나서 예전 줄을 지운다. 중간에 실패해도 내용이 사라지지 않는다.
     sheet.insertRowsAfter(at, rows.length);
-    var to = sheet.getRange(at + 1, 1, rows.length, 7);
-    sheet.getRange(at + 1, 2, rows.length, 6).setNumberFormat('@');
+    var to = sheet.getRange(at + 1, 1, rows.length, 8);
+    sheet.getRange(at + 1, 2, rows.length, 7).setNumberFormat('@');
     to.setBackground(null).setFontColor('#2F2B27').setFontWeight('normal').setVerticalAlignment('top').setWrap(true);
     sheet.getRange(at + 1, 1, rows.length, 1).setNumberFormat('yyyy-mm-dd');
     to.setValues(rows);
@@ -66,7 +77,48 @@ function saveMinutes(p) {
   } finally {
     lock.releaseLock();
   }
-  return { added: rows.length, replaced: old.length };
+  return { added: added, replaced: old.length, unlinked: unlinked };
+}
+
+function flatName(v) { return String(v == null ? '' : v).toLowerCase().replace(/[^0-9a-z가-힣]/g, ''); }
+
+/** 대상 주차('(1월 1주) 1/4 ~ 1/10')에 해당하는 주간회의 안건 제목을 모은다. */
+function agendaTitles(week) {
+  var start = /(\d{1,2})\s*\/\s*(\d{1,2})\s*~/.exec(String(week || '')), out = [];
+  if (!start) return out;
+  AGENDA_GIDS.forEach(function (gid) {
+    var sheet = SpreadsheetApp.getActive().getSheets().filter(function (s) { return s.getSheetId() === gid; })[0];
+    if (!sheet) return;
+    var cols = [];
+    sheet.getDataRange().getDisplayValues().forEach(function (r) {
+      if (/^구\s*분$/.test(String(r[0]).trim())) {
+        cols = [];
+        r.forEach(function (v, c) { var m = /(\d{1,2})\s*\/\s*(\d{1,2})\s*~/.exec(v); if (m && +m[1] === +start[1] && +m[2] === +start[2]) cols.push(c); });
+        return;
+      }
+      cols.forEach(function (c) {
+        String(r[c] || '').split('\n').forEach(function (line) {
+          var m = /^(\d{1,2})\s*\.\s*(?!\d)(.+)$/.exec(line.replace(/\s+/g, ' ').trim());
+          if (m && out.indexOf(m[2]) < 0) out.push(m[2]);
+        });
+      });
+    });
+  });
+  return out;
+}
+
+/** 구분 이름과 글자가 가장 많이 겹치는 안건을 고른다. 애매하면 연결하지 않는다. */
+function matchTitle(topic, titles) {
+  var pairs = function (v) { var s = flatName(v), o = {}; for (var i = 0; i < s.length - 1; i++) o[s.substr(i, 2)] = 1; return Object.keys(o); };
+  var a = pairs(topic), best = '', top = 0, second = 0;
+  if (a.length < 3) return '';
+  titles.forEach(function (t) {
+    var b = pairs(t), hit = a.filter(function (x) { return b.indexOf(x) >= 0; }).length;
+    if (b.length < 3) return;
+    var score = 0.7 * hit / Math.min(a.length, b.length) + 0.3 * 2 * hit / (a.length + b.length);
+    if (score > top) { second = top; top = score; best = t; } else if (score > second) second = score;
+  });
+  return top >= 0.6 && top - second >= 0.08 ? best : '';
 }
 
 /**
