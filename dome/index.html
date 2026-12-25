@@ -179,7 +179,7 @@ function find(id){for(var i=0;i<S.menu.length;i++)if(String(S.menu[i].id)===Stri
 function unitP(m,opt){var e=0;(opt||[]).forEach(function(v){var x=/\(\+(\d+)\)\s*$/.exec(v||'');if(x)e+=parseInt(x[1],10)});return m.price+e}
 function defOpt(m){return m.opts.map(function(g){return g.items[0]})}
 function optStr(m,opt){return m.opts.map(function(g,gi){return (g.label?g.label+' ':'')+opt[gi]}).join(' / ')}
-function menuIntro(){return '<div class="info">음식 수령 시 결제 ('+esc(CFG.place)+')<br>조리 완료 시 알림 또는 전화로 안내드립니다.</div>'}
+function menuIntro(){return '<div class="info">음식 수령 시 결제 ('+esc(CFG.place)+')<br>조리 완료 시 휴대폰 알림으로 안내드립니다.</div>'}
 function menuOutro(){return '<div class="note">알레르기가 있으면 요청사항에 입력해 주세요.</div>'}
 function cartLines(){return Object.keys(S.cart).map(function(id){var m=find(id);return {id:id,m:m,qty:S.cart[id].qty,opt:S.cart[id].opt}}).filter(function(l){return l.m&&l.qty})}
 function confirmSheet(){
