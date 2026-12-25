@@ -57,10 +57,16 @@ function saveMinutes(p) {
     });
     if (!head) throw new Error("지난회의록 탭 A열에 '회의일' 제목 없음");
     // 같은 회의일을 다시 넣을 때는 H열에 적혀 있던 안건 연결(비워 둔 것 포함)을 그대로 쓴다.
-    var kept = {};
-    old.forEach(function (i) { var r = sheet.getRange(i, 5, 1, 4).getValues()[0], k = flatName(r[0]); if (k && !kept[k]) kept[k] = String(r[3] || ''); });
+    // 한 구분 안에서도 줄마다 안건이 다를 수 있어 구분+내용으로 먼저 찾고, 새 줄은 그 구분의 연결이 하나뿐일 때만 따라간다.
+    var byLine = {}, byTopic = {};
+    old.forEach(function (i) {
+      var r = sheet.getRange(i, 5, 1, 4).getValues()[0], k = flatName(r[0]), link = String(r[3] || '');
+      byLine[k + '|' + flatName(r[1])] = link;
+      (byTopic[k] = byTopic[k] || {})[link] = 1;
+    });
     var rows = items.map(function (x) {
-      var k = flatName(x[0]), link = kept.hasOwnProperty(k) ? kept[k] : matchTitle(x[0], titles);
+      var k = flatName(x[0]), line = k + '|' + flatName(x[1]), had = byTopic[k] && Object.keys(byTopic[k]);
+      var link = byLine.hasOwnProperty(line) ? byLine[line] : had ? (had.length === 1 ? had[0] : '') : matchTitle(x[0], titles);
       if (!link && unlinked.indexOf(String(x[0])) < 0) unlinked.push(String(x[0]));
       return [day, text(p.week), text(p.place), text(p.people), text(x[0]), text(x[1]), text(x[2]), text(link)];
     });
