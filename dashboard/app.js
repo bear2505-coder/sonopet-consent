@@ -18,7 +18,7 @@ var LABEL = { notice: '화면 상단 공지', meetingId: '주간회의 원본 �
 var DOW = ['일', '월', '화', '수', '목', '금', '토'];
 var TABS = ['today', 'meeting', 'schedule', 'forecast', 'notes'];
 var D = {}, ERR = {}, loadedAt = 0, loading = false;
-var S = { mtDoc: 'min', mtDay: '', mtPart: '', scMode: 'day', scDay: 0, scPart: '', fcMonth: '', fcSize: '', ntMonth: '', ntKind: '' };
+var S = { mtDoc: 'min', mtDay: '', mtPart: '', scMode: 'week', scDay: 0, scPart: '', fcMonth: '', fcSize: '', ntMonth: '', ntKind: '' };
 var $ = function (id) { return document.getElementById(id); };
 
 /* ---------- 공통 ---------- */
@@ -206,6 +206,31 @@ function shift(v) {
   return { etc: /^(교육|출장|반차)$/.test(v) ? v : '근무코드 ' + v, raw: v };
 }
 function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
+// 이름은 왼쪽, 날짜는 위. 한 주 표에는 날짜마다 근무 인원을 붙이고, 그 주에 아무 기록이 없는 이름은 뺀다.
+function staffTable(sc, a, b, today, pass, week) {
+  var people = sc.people.filter(function (p) { return pass(p) && (!week || p.days.slice(a - 1, b).some(Boolean)); });
+  var h = '<div class="scroll"><table class="month' + (week ? ' week' : '') + '"><thead><tr><th scope="col">이름</th>';
+  for (var d = a; d <= b; d++) {
+    var w = parts(dayOf(sc.y, sc.m, d)).w, c = d === today ? 'td' : w === 0 || w === 6 ? 'we' : '';
+    var sub = week ? people.filter(function (p) { var s = p.days[d - 1]; return s && !s.off; }).length + '명' : DOW[w];
+    h += '<th scope="col" class="' + c + '"><span' + pick('day', dayOf(sc.y, sc.m, d)) + '>' + d + (week ? ' ' + DOW[w] : '') + '<small>' + sub + '</small></span></th>';
+  }
+  h += '</tr></thead><tbody>';
+  sc.partNames.forEach(function (part) {
+    var ps = people.filter(function (p) { return p.part === part; }); if (!ps.length) return;
+    h += '<tr class="grp"><th scope="rowgroup">' + esc(part) + '</th><td colspan="' + (b - a + 1) + '"></td></tr>';
+    ps.forEach(function (p) {
+      h += '<tr><th scope="row"><span' + pick('person', p.part, p.name) + '>' + esc(p.name) + '</span></th>';
+      for (var d = a; d <= b; d++) {
+        var s = p.days[d - 1], c = d === today ? 'td ' : '', t = '';
+        if (s && s.off) { c += 'off0'; t = '휴무'; } else if (s && s.t) { c += s.a < 10 ? 's1' : s.a < 12 ? 's2' : 's3'; t = '<span>' + s.t.slice(0, 5) + '</span><i>~</i><span>' + s.t.slice(6) + '</span>'; } else if (s) t = esc(s.raw);
+        h += '<td class="' + c + '">' + t + '</td>';
+      }
+      h += '</tr>';
+    });
+  });
+  return h + '</tbody></table></div><div class="key"><span><i style="background:#F4F3F2"></i>10시 전 출근</span><span><i style="background:#E1DFDD"></i>10시~11시 30분 출근</span><span><i style="background:#C9C5C0"></i>12시 이후 출근</span></div>';
+}
 function dayStaff(sc, d) {
   var on = [], off = [];
   sc.people.forEach(function (p) { var s = p.days[d - 1]; if (!s) return; (s.off ? off : on).push({ p: p, s: s }); });
@@ -445,31 +470,19 @@ function viewSchedule() {
   var who = SEL.split('|').map(decodeURIComponent); if (who[0] === 'person' && who[1] !== S.scPart) S.scPart = '';
   var pass = function (p) { return !S.scPart || p.part === S.scPart; };
   var h = isNow ? '' : '<p class="warn">불러온 스케줄이 ' + sc.y + '년 ' + sc.m + '월분임. 편집용 시트 설정 탭 확인 필요</p>';
+  // 한 주는 회의 일정과 같이 월요일부터 일요일까지. 불러온 달을 벗어나는 날은 뺀다.
+  var mon = S.scDay - (parts(dayOf(sc.y, sc.m, S.scDay)).w + 6) % 7, wk = [Math.max(1, mon), Math.min(sc.len, mon + 6)];
   if (S.scMode === 'day') {
     var st = dayStaff(sc, S.scDay), dn = dayOf(sc.y, sc.m, S.scDay), on = st.on.filter(function (x) { return pass(x.p); }), off = st.off.filter(function (x) { return pass(x.p); }), live = isNow && S.scDay === n.d;
     h += '<div class="head"><div><h1>' + sc.m + '월 ' + S.scDay + '일 ' + DOW[parts(dn).w] + '요일</h1><p>근무 ' + on.length + '명, 휴무 ' + off.length + '명' + (live ? ', <span class="nowkey">지금 근무 중 ' + on.filter(function (x) { return x.s.t && x.s.a <= n.h && n.h < x.s.b; }).length + '명</span>' : '') + '</p></div><div class="daynav"><button type="button" data-day="-1"' + (S.scDay < 2 ? ' disabled' : '') + '>전날</button>' + (isNow ? '<button type="button" data-day="0">오늘</button>' : '') + '<button type="button" data-day="1"' + (S.scDay >= sc.len ? ' disabled' : '') + '>다음 날</button></div></div>';
     h += !S.scPart && on.length ? '<section class="panel mt one day">' + roster(sc, on, off, live) + '</section>' : '<section class="panel">' + (on.length ? gantt(on, live).replace('class="gantt"', 'class="gantt" style="margin-top:0"') : state('조건에 맞는 근무자 없음')) + offLine(off) + '</section>';
   } else {
-    h += '<div class="head"><div><h1>' + sc.y + '년 ' + sc.m + '월 근무표</h1><p>이름을 누르면 개인별 근무, 날짜를 누르면 그날 근무자 표시</p></div></div><div class="scroll"><table class="month"><thead><tr><th scope="col">이름</th>';
-    for (var d = 1; d <= sc.len; d++) { var w = parts(dayOf(sc.y, sc.m, d)).w; h += '<th scope="col" class="' + (isNow && d === n.d ? 'td' : w === 0 || w === 6 ? 'we' : '') + '"><span' + pick('day', dayOf(sc.y, sc.m, d)) + '>' + d + '<small>' + DOW[w] + '</small></span></th>'; }
-    h += '</tr></thead><tbody>';
-    sc.partNames.forEach(function (part) {
-      var ps = sc.people.filter(function (p) { return p.part === part && pass(p); }); if (!ps.length) return;
-      h += '<tr class="grp"><th scope="rowgroup">' + esc(part) + '</th><td colspan="' + sc.len + '"></td></tr>';
-      ps.forEach(function (p) {
-        h += '<tr><th scope="row"><span' + pick('person', p.part, p.name) + '>' + esc(p.name) + '</span></th>';
-        for (var d = 1; d <= sc.len; d++) {
-          var s = p.days[d - 1], c = isNow && d === n.d ? 'td ' : '', t = '';
-          if (s && s.off) { c += 'off0'; t = '휴무'; } else if (s && s.t) { c += s.a < 10 ? 's1' : s.a < 12 ? 's2' : 's3'; t = s.t.slice(0, 5) + '<br>' + s.t.slice(6); } else if (s) t = esc(s.raw);
-          h += '<td class="' + c + '">' + t + '</td>';
-        }
-        h += '</tr>';
-      });
-    });
-    h += '</tbody></table></div><div class="key"><span><i style="background:#F4F3F2"></i>10시 전 출근</span><span><i style="background:#E1DFDD"></i>10시~11시 30분 출근</span><span><i style="background:#C9C5C0"></i>12시 이후 출근</span></div>';
+    var week = S.scMode === 'week';
+    h += '<div class="head"><div><h1>' + (week ? sc.m + '월 ' + wk[0] + '일 ~ ' + wk[1] + '일 근무표' : sc.y + '년 ' + sc.m + '월 근무표') + '</h1><p>이름을 누르면 개인별 근무, 날짜를 누르면 그날 근무자 표시</p></div>' + (week ? '<div class="daynav"><button type="button" data-day="' + (wk[0] - 1 - S.scDay) + '"' + (wk[0] < 2 ? ' disabled' : '') + '>이전 주</button>' + (isNow ? '<button type="button" data-day="0">이번 주</button>' : '') + '<button type="button" data-day="' + (wk[1] + 1 - S.scDay) + '"' + (wk[1] >= sc.len ? ' disabled' : '') + '>다음 주</button></div>' : '') + '</div>';
+    h += staffTable(sc, week ? wk[0] : 1, week ? wk[1] : sc.len, isNow ? n.d : 0, pass, week);
   }
-  var side = '<section><h2>보기</h2>' + opts('scMode', [['day', '하루'], ['month', '한 달']], 0, SEL ? '' : S.scMode) + '</section>';
-  side += '<section><h2>' + sc.m + '월</h2>' + dayPick(sc.y, sc.m, function (k) { var d = parts(k).d; return { attr: 'data-set="scDay" data-v="' + d + '"', on: !SEL && S.scMode === 'day' && S.scDay === d }; }) + '</section>';
+  var side = '<section><h2>보기</h2>' + opts('scMode', [['week', '한 주'], ['day', '하루'], ['month', '한 달']], 'c3', SEL ? '' : S.scMode) + '</section>';
+  side += '<section><h2>' + sc.m + '월</h2>' + dayPick(sc.y, sc.m, function (k) { var d = parts(k).d; return { attr: 'data-set="scDay" data-v="' + d + '"', on: !SEL && (S.scMode === 'day' ? S.scDay === d : S.scMode === 'week' && d >= wk[0] && d <= wk[1]) }; }) + '</section>';
   // 이름은 파트를 골랐을 때만 펼친다. 전체 보기에서 사람을 고르면 그 사람의 파트를 펼친다.
   var open = S.scPart || (who[0] === 'person' ? who[1] : '');
   side += '<section class="ags"><h2>파트</h2><div class="opts-x"><div class="ag">' + agHead('scPart', '', '전체', sc.people.length + '명') + '</div>' + sc.partNames.map(function (t) {
@@ -754,12 +767,12 @@ document.addEventListener('click', function (e) {
   if (b.id === 'reload') { load(); return; }
   if (b.dataset.set) {
     var k = b.dataset.set, nav = b.dataset.nav; S[k] = b.dataset.v;
-    if (k === 'scDay') { S.scDay = +S.scDay; S.scMode = 'day'; }
+    if (k === 'scDay') { S.scDay = +S.scDay; if (S.scMode === 'month') S.scMode = 'day'; }
     focusTo = (nav ? '[data-nav="' + nav + '"]:not([disabled]),' : '') + '#side ' + (b.closest('.wk') ? '.wk ' : '') + '[data-set="' + k + '"][aria-pressed=true]';
     if (SEL) closeDetail(); else render();
     if (/^mt/.test(k)) $('main').scrollTop = 0;
   }
-  if (b.dataset.day) { var d = +b.dataset.day; S.scDay = d ? S.scDay + d : kst().d; focusTo = '[data-day="' + d + '"]:not([disabled])'; render(); }
+  if (b.dataset.day) { var d = +b.dataset.day; S.scDay = d ? S.scDay + d : kst().d; focusTo = '.daynav button:nth-of-type(' + (1 + [].indexOf.call(b.parentNode.children, b)) + '):not([disabled])'; render(); }
 });
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && SEL) { closeDetail(); return; }
