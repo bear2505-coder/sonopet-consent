@@ -346,8 +346,8 @@ function viewToday() {
 }
 
 /* ---------- 주간회의록 ---------- */
-// 회의 하나에 회의자료(회의 전 안건)와 회의록이 하나씩 있다. 둘은 따로 보여 주고, 고를 때는 회의한 날짜를 쓴다.
-var DOC = { data: '회의자료', min: '회의록' };
+// 회의 하나에 회의안건(회의 전에 적은 것)와 회의록이 하나씩 있다. 둘은 따로 보여 주고, 고를 때는 회의한 날짜를 쓴다.
+var DOC = { data: '회의안건', min: '회의록' };
 function ymdw(n) { return parts(n).y + '. ' + mdw(n).replace('/', '. '); }
 function period(w) { return md(w.a) + '~' + md(w.b); }
 function hasDoc(m, doc) { return doc === 'min' ? !!m.c && m.c.parts.length > 0 : agendaList(m.w).length > 0; }
@@ -383,7 +383,7 @@ function viewMeeting() {
   if (m && ws.error) h += '<p class="warn">' + esc(ws.error) + '</p>';
   if (m) h += docPanel(m, v.doc);
   else if (v.doc === 'min') h += state(ERR.past ? '회의록 불러오기 실패. 새로고침 필요' : '등록된 회의록 없음');
-  else h += ws.ready ? state(esc(ws.error || '등록된 회의자료 없음')) : missing('meeting', '회의자료');
+  else h += ws.ready ? state(esc(ws.error || '등록된 회의안건 없음')) : missing('meeting', '회의안건');
   return { main: h, side: meetSide(v, names) };
 }
 function docPanel(m, doc) {
@@ -415,7 +415,7 @@ function saidPart(p) {
   return '<ul class="said">' + li.join('') + '</ul>';
 }
 function meetSide(v, names) {
-  var m = v.one, h = '<section><h2>보기</h2>' + opts('mtDoc', [['min', DOC.min], ['data', DOC.data]]) + '</section>';
+  var m = v.one, h = '<section><h2>보기</h2>' + opts('mtDoc', [['data', DOC.data], ['min', DOC.min]]) + '</section>';
   if (m) {
     var top = monthOf(v.list[0]), now = m === v.list[0] ? '' : m.id, k0 = monthOf(m), val = function (x) { return x === v.list[0] ? '' : x.id; };
     // 달을 누르면 그 달의 가장 최근 회의가 열린다. 지금 보는 달은 다시 눌러도 그대로다. 1년 넘게 지난 달에는 해를 붙인다.
@@ -647,7 +647,7 @@ function partKey(name) { return name.split('&').map(function (t) { return t.repl
 function detailPast(a, part) {
   var x = openItem(dref('past', a, part)); if (!x) return null;
   var p = x.o.p, h = group('회의 내용', '', saidPart(p));
-  if (p.to.length) h += group('회의자료에서 보기', '', rowsOf(p.to));
+  if (p.to.length) h += group('회의안건에서 보기', '', rowsOf(p.to));
   past().forEach(function (c) {
     if (String(c.a) !== a) c.parts.forEach(function (q) { if (partKey(q.name) === partKey(part)) h += group(mdw(c.a) + ' 회의록', '', rowsOf(q.items.map(function (it) { return { t: it.t, when: it.when, ref: dref('past', c.a, q.name) }; }))); });
   });
