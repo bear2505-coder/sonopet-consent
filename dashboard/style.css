@@ -249,20 +249,20 @@ tbody tr:not(.grp):not(.sum):hover th,.fc tbody tr:hover td{background:var(--yel
 :is(.month td,.key) .s1{background:#F3F1EE}:is(.month td,.key) .s2{background:#E2DED9}:is(.month td,.key) .s3{background:#C8C1B8}
 .month td .off0{color:#827C74;background:none}
 .month td .etc{font-size:14px;color:var(--ink2);word-break:break-all}
-.month th button span{word-break:keep-all}
+.fold th button span{word-break:keep-all}
 .month tbody td.td{background:var(--yel-l)}
 .month .sum th,.month .sum td{height:36px;font-weight:700;color:var(--ink2);font-size:14.5px}
-.month .grp th,.month .grp td{height:46px;font-size:16px;border-bottom-color:var(--ci-l)}
-.month .grp th{padding:0}
-.month .grp.open th,.month .grp.open td{border-bottom-color:var(--ci-m);font-weight:700}
-.month th button{display:flex;align-items:center;gap:9px;width:100%;height:100%;border:0;background:none;padding:0 12px;font-weight:700;text-align:left;cursor:pointer;white-space:normal;line-height:1.25}
-.month .grp button:before{content:'';flex:none;width:7px;height:7px;border:solid var(--ci);border-width:0 2px 2px 0;transform:rotate(-45deg)}
-.month .grp.open button:before{transform:translateY(-2px) rotate(45deg)}
-.month .grp:hover th,.month .grp:hover td:not(.td){background:var(--soft)}
-.month thead th:first-child{padding:0}
-.month thead button{color:#fff;font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-.month th button:focus-visible{outline-offset:-3px}
-.month tr:not(.grp):not(.sum)>th[scope=row]{padding-left:28px}
+.fold .grp th,.fold .grp td{height:46px;font-size:16px;border-bottom-color:var(--ci-l)}
+.fold .grp th{padding:0}
+.fold .grp.open th,.fold .grp.open td{border-bottom-color:var(--ci-m);font-weight:700}
+.fold th button{display:flex;align-items:center;gap:9px;width:100%;height:100%;border:0;background:none;padding:0 12px;font-weight:700;text-align:left;cursor:pointer;white-space:normal;line-height:1.25}
+.fold .grp button:before{content:'';flex:none;width:7px;height:7px;border:solid var(--ci);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+.fold .grp.open button:before{transform:translateY(-2px) rotate(45deg)}
+.fold .grp:hover th,.fold .grp:hover td:not(.td){background:var(--soft)}
+.fold thead th:first-child{padding:0}
+.fold thead button{color:#fff;font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.fold th button:focus-visible{outline-offset:-3px}
+.fold tr:not(.grp):not(.sum):not(.tot)>th[scope=row]{padding-left:28px}
 @media (min-width:761px){.scroll:has(.week){overflow:visible}.week thead th{top:-20px}}
 .week{width:100%;table-layout:fixed}
 .week th:first-child{width:148px}
@@ -281,7 +281,7 @@ thead th.we:not(.td){background:var(--ci-d)}
 .months b{font-size:28px;line-height:1.25;font-variant-numeric:tabular-nums}
 .months small{display:block;color:var(--ink2);font-size:14px;font-variant-numeric:tabular-nums}
 .chart{overflow-x:auto;padding-top:4px}
-.plot{position:relative;display:flex;gap:2px;height:230px;min-width:820px;padding-top:22px}
+.plot{position:relative;display:flex;gap:2px;height:200px;min-width:820px;padding-top:22px}
 .plot .cap{position:absolute;left:0;right:0;border-top:1.5px dashed var(--ci);pointer-events:none;z-index:1}
 .plot .cap span{position:absolute;right:0;bottom:3px;font-size:13px;color:var(--ink2);background:rgba(255,255,255,.85);padding:0 3px}
 .plot button{flex:1;border:0;background:none;position:relative;cursor:default;padding:0;min-width:0}
@@ -299,7 +299,14 @@ thead th.we:not(.td){background:var(--ci-d)}
 .fc tr.tot td,.fc tr.tot th{font-weight:700;background:var(--soft)}
 .fc tr.tot td.hi{background:var(--yel)}.fc tr.tot td.mid{background:var(--yel-l)}
 .fc td.over{color:#fff!important;background:var(--red)!important}
-.fc tbody th{min-width:210px}
+.fc tbody th{min-width:176px}
+.fcs{margin-top:14px}
+.fold th small{font-size:14px;font-weight:400;color:var(--ink2);margin-left:3px}
+.fold thead th small{margin-left:0;color:inherit}
+.panel>.months:last-child{margin-bottom:0}
+.chartbox{margin-top:14px}
+.fc tbody tr:not(.grp):not(.tot) td{color:var(--ink2)}
+.fc .grp td{font-weight:700}.fc .grp td.z{font-weight:400}
 
 /* 월간 특이사항 */
 .notes{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
@@ -367,9 +374,21 @@ th span[data-d]{display:block}
 .lead{padding:4px 0 8px}
 .lead b{font-size:24px;margin-right:10px;font-variant-numeric:tabular-nums}
 .bars li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 54px;gap:12px;align-items:center;padding:6px 0;font-size:15px;line-height:1.35}
-.bars div{height:10px;background:var(--ci-l);border-radius:2px;overflow:hidden}
-.bars i{display:block;height:100%;background:var(--ci)}
-.bars i.over,.spark i.over{background:var(--red)}
+.bars .g{display:block;padding:0}
+.bars .g+.g,.bars li:not(.g)+.g{border-top:1px solid var(--ci-l)}
+.bars .g button{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 54px 9px;gap:12px;align-items:center;width:100%;border:0;background:none;padding:10px 0;font-size:16px;font-weight:700;text-align:left;cursor:pointer;line-height:1.35}
+.bars .g button:after{content:'';width:7px;height:7px;border:solid var(--ci);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.bars .g button[aria-expanded=true]:after{transform:translateY(2px) rotate(-135deg)}
+.bars .g button:hover>span:first-child{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.bars .g button>small{color:var(--ink)}
+.bars .g span small{font-size:14px;font-weight:400;margin-left:2px}
+.bars li:not(.g){padding:5px 21px 5px 14px}
+.bars li:not(.g) .bar i{background:#A8A29B}
+.bars .g+li:not(.g){padding-top:0}
+.bars li:not(.g):has(+.g),.bars li:not(.g):last-child{padding-bottom:12px}
+.bars .bar{display:block;height:10px;background:var(--ci-l);border-radius:2px;overflow:hidden}
+.bars .bar i{display:block;height:100%;background:var(--ci)}
+.bars li .bar i.over,.bars li:not(.g) .bar i.over,.spark i.over{background:var(--red)}
 .bars small{text-align:right;font-size:14px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
 .mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:15px;line-height:1.3;font-variant-numeric:tabular-nums}
 .mcal b{font-weight:400;color:var(--ink2);padding-bottom:2px}
@@ -489,20 +508,20 @@ th span[data-d]{display:block}
   .scroll:has(.week){max-height:none;overflow:visible}
   .week th:first-child{width:76px}
   .week thead th{position:static;font-size:15px}
-  .month thead button{padding:0 0 0 8px;font-size:13px}
-  .month .grp button{padding:0 2px 0 8px;gap:6px;font-size:14px}
-  .month tr:not(.grp):not(.sum)>th[scope=row]{padding-left:10px}
+  .fold thead button{padding:0 0 0 8px;font-size:13px}
+  .fold .grp button{padding:0 2px 0 8px;gap:6px;font-size:14px}
+  .fold tr:not(.grp):not(.sum):not(.tot)>th[scope=row]{padding-left:10px}
   .month .sum th{padding:0 0 0 8px;font-size:13px}
   .week tbody td{padding:2px 1.5px;height:46px}
   .week td div{flex-direction:column;align-items:center;gap:0;padding:3px 0}
   .week td b{font-size:13.5px;letter-spacing:-.02em}.week td i{font-size:12px;letter-spacing:-.02em}
   .week td .off0{font-size:12.5px;justify-content:center}
   .week td .etc{font-size:11.5px;line-height:1.15;text-align:center;justify-content:center;letter-spacing:-.03em}
-  .fc tbody th{min-width:128px;max-width:128px;white-space:normal;line-height:1.3;font-size:12.5px;padding:3px 8px}
+  .fc tbody tr:not(.grp) th{min-width:112px;max-width:112px;white-space:normal;line-height:1.3;font-size:12.5px;padding:3px 8px}
 }
 @media print{
   .side,.foot,.tabs,.tip,.daynav{display:none!important}
   body,html{height:auto;background:#fff}.body{display:block}main{overflow:visible;padding:10px 0}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
-@media (max-width:379px){.month .grp button{font-size:12.5px;gap:4px;padding:0 0 0 6px;letter-spacing:-.04em}.month tr:not(.grp):not(.sum)>th[scope=row]{padding-left:8px;padding-right:0;letter-spacing:-.03em}.week td .etc{font-size:10.5px}.week th:first-child{width:70px}.week td b{font-size:12.5px;letter-spacing:-.04em}.week td i{font-size:11.5px}}
+@media (max-width:379px){.fold .grp button{font-size:12.5px;gap:4px;padding:0 0 0 6px;letter-spacing:-.04em}.fold tr:not(.grp):not(.sum):not(.tot)>th[scope=row]{padding-left:8px;padding-right:0;letter-spacing:-.03em}.week td .etc{font-size:10.5px}.week th:first-child{width:70px}.week td b{font-size:12.5px;letter-spacing:-.04em}.week td i{font-size:11.5px}}
