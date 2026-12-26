@@ -18,7 +18,7 @@ var LABEL = { notice: '화면 상단 공지', meetingId: '주간회의 원본 �
 var DOW = ['일', '월', '화', '수', '목', '금', '토'];
 var TABS = ['today', 'meeting', 'schedule', 'forecast', 'notes'];
 var D = {}, ERR = {}, loadedAt = 0, loading = false;
-var S = { mtPart: '', mtWeek: '', scMode: 'day', scDay: 0, scPart: '', fcMonth: '', fcSize: '', ntMonth: '', ntKind: '' };
+var S = { mtDoc: 'min', mtDay: '', mtPart: '', scMode: 'day', scDay: 0, scPart: '', fcMonth: '', fcSize: '', ntMonth: '', ntKind: '' };
 var $ = function (id) { return document.getElementById(id); };
 
 /* ---------- 공통 ---------- */
@@ -97,7 +97,7 @@ function weekSpan(t, near) {
 function monday(n) { return n - (parts(n).w + 6) % 7; }
 function newWeek(a, b) {
   var today = kst().day;
-  return { a: a, b: b, cur: a <= today && today <= b, parts: [], minutes: [], extra: [] };
+  return { a: a, b: b, cur: a <= today && today <= b, parts: [], minutes: [] };
 }
 // 제목 줄(구분, 금주, 차주)부터 다음 제목 줄 앞까지 주차별 안건을 읽는다.
 function agendaCols(rows, h) {
@@ -131,15 +131,14 @@ function weeks() {
     var sp = weekSpan(c.week, c.a) || { a: monday(c.a) + 14, b: monday(c.a) + 20 }, w = at(sp.a);
     if (!w) list.push(w = newWeek(sp.a, sp.b));
     w.minutes.push(c);
+    // 안건과 회의록이 서로를 가리키게 해 둔다. 내용은 섞지 않는다.
     c.parts.forEach(function (p) {
-      var rest = { name: p.name, items: [], when: [], ref: dref('past', c.a, p.name) };
+      p.ref = dref('past', c.a, p.name); p.to = [];
       p.lines.forEach(function (l) {
-        var o = l.link && linked(w, l.link);
-        if (o) { o.it.min = (o.it.min || []).concat({ t: l.it ? [l.it.t].concat(l.it.d) : [p.name], when: l.when }); l.ref = dref('meet', w.a, o.p.name, o.k); }
-        else if (l.it) { l.ref = rest.ref; rest.items.push(l.it); }
-        else rest.when.push(l.when);
+        var o = l.link && linked(w, l.link); if (!o) return;
+        var ref = dref('meet', w.a, o.p.name, o.k);
+        if (!p.to.some(function (y) { return y.ref === ref; })) { p.to.push({ ref: ref, t: o.it.t }); (o.it.min = o.it.min || []).push({ ref: p.ref, t: p.name, when: mdw(c.a) }); }
       });
-      if (rest.items.length || rest.when.length) w.extra.push(rest);
     });
   });
   return { error: mt && mt.error, ready: !!mt, live: live, list: list.sort(function (x, y) { return y.a - x.a; }) };
@@ -151,14 +150,6 @@ function linked(w, title) {
   if (same || n.length < 8) return same;
   var near = all.filter(function (y) { var t = norm(y.it.t); return t.length >= 8 && (t.indexOf(n) === 0 || n.indexOf(t) === 0); });
   return near.length === 1 ? near[0] : undefined;
-}
-// 안건에 이미 적힌 문장은 빼고 회의에서 새로 나온 내용만 남긴다.
-function fresh(p, it) {
-  var had = norm([it.t].concat(it.d).join(' ')), whens = norm([it.when || ''].concat(p.when).join(' '));
-  return (it.min || []).map(function (m) {
-    var t = m.t.filter(function (x) { return norm(x).length < 4 || had.indexOf(norm(x)) < 0; });
-    return { t: t, when: m.when && (t.length || whens.indexOf(norm(m.when)) < 0) ? m.when : '' };
-  }).filter(function (m) { return m.t.length || m.when; });
 }
 function parseItems(text) {
   var out = [];
@@ -176,9 +167,11 @@ function past() {
   if (h < 0) return list;
   var split = function (v) { return String(v || '').split('\n').map(function (t) { return t.replace(/\s+/g, ' ').replace(/^ ?↳/, '').trim(); }).filter(Boolean); };
   rows.slice(h + 1).forEach(function (r) {
-    var a = cellDay(r[0]), name = String(r[4] || '').trim(); if (a === null || !name) return;
+    var a = cellDay(r[0]), name = String(r[4] || '').trim(); if (a === null) return;
     var c = list.filter(function (k) { return k.a === a; })[0]; if (!c) list.push(c = { a: a, parts: [] });
     ['week', 'place', 'people'].forEach(function (k, i) { c[k] = c[k] || String(r[i + 1] || '').trim(); });
+    // 회의일과 대상 주차만 적은 줄은 회의 날짜로만 쓴다.
+    if (!name) return;
     var p = c.parts.filter(function (k) { return k.name === name; })[0]; if (!p) c.parts.push(p = { name: name, items: [], when: [], lines: [] });
     var text = split(r[5]), when = split(r[6]), it = text.length ? { t: text[0], d: text.slice(1), when: when.join(', ') } : null;
     if (it) p.items.push(it); else p.when = p.when.concat(when);
@@ -344,7 +337,7 @@ function viewToday() {
   } else h += fc ? '<p>오늘 날짜가 포함된 포케스팅 자료 없음</p>' : missing('forecast', '포케스팅');
   h += '</section>';
 
-  h += '<section class="panel"><h2>이번 주 회의 내용 <a href="' + to('meeting') + '">회의록 보기</a></h2>';
+  h += '<section class="panel"><h2>이번 주 안건 <a href="' + to('meeting') + '">주간회의 보기</a></h2>';
   if (mt && mt.cols) {
     var cur = mt.cols.filter(function (c) { return c.cur; })[0];
     h += cur && cur.parts.length ? '<dl class="brief">' + cur.parts.map(function (p) { return '<dt>' + esc(p.name) + '</dt>' + p.items.map(function (it, i) { return '<dd' + pick('meet', cur.a, p.name, i) + '>' + esc(it.t) + (it.when ? ' <span>' + esc(it.when) + '</span>' : '') + '</dd>'; }).join(''); }).join('') + '</dl>' : '<p>이번 주 회의록 등록 전</p>';
@@ -353,41 +346,52 @@ function viewToday() {
 }
 
 /* ---------- 주간회의록 ---------- */
-var EXTRA = '회의 추가 내용';
-function viewMeeting() {
-  // 기본은 가장 최근에 회의한 일정. 회의록이 하나도 없으면 오늘과 가장 가까운 일정.
-  var ws = weeks(), last = ws.list.filter(function (w) { return w.minutes.length; }).sort(function (x, y) { return y.minutes[0].a - x.minutes[0].a; })[0]
-    || ws.list.slice().sort(function (x, y) { return Math.abs(x.a - kst().day) - Math.abs(y.a - kst().day); })[0];
-  // 안건을 골라 둔 상태면 일정 버튼과 안건 목록도 그 안건의 일정에 맞춘다.
-  var picked = SEL && ws.list.filter(function (w) { return weekItems(w).some(function (y) { return y.ref === SEL; }); })[0];
-  if (picked) S.mtWeek = picked === last ? '' : String(picked.a);
-  var one = picked || ws.list.filter(function (w) { return String(w.a) === S.mtWeek; })[0] || last;
-  var names = one ? uniq(one.parts.filter(function (p) { return p.items.length; }).map(function (p) { return p.name; })) : [];
-  if (one && one.extra.length) names.push(EXTRA);
-  if (names.indexOf(S.mtPart) < 0 || picked && !partItems(picked).some(function (y) { return y.ref === SEL; })) S.mtPart = '';
-  var h = one && !ws.error ? '' : '<div class="head"><h1>주간회의록</h1></div>';
-  if (one && ws.error) h += '<p class="warn">' + esc(ws.error) + '</p>';
-  h += one ? weekPanel(one) : ws.ready ? state(esc(ws.error || '회의록 읽기 실패')) : missing('meeting', '회의록');
-  return { main: h, side: meetSide(ws, names, one, last) };
-}
-// 그 주차 안건을 다룬 회의 날짜. 보통 하나지만 회의록이 둘이면 이어 쓴다.
-function metOn(w, f) { return w.minutes.map(function (c) { return f(c.a); }).join(', '); }
+// 회의 하나에 회의자료(회의 전 안건)와 회의록이 하나씩 있다. 둘은 따로 보여 주고, 고를 때는 회의한 날짜를 쓴다.
+var DOC = { data: '회의자료', min: '회의록' };
 function ymdw(n) { return parts(n).y + '. ' + mdw(n).replace('/', '. '); }
 function period(w) { return md(w.a) + '~' + md(w.b); }
-// 두 달에 걸친 일정은 날짜가 더 많은 달에 넣는다. 원본의 '(12월 1주) 11/30 ~ 12/6' 표기와 같다.
-function monthOf(w) { var p = parts(Math.floor((w.a + w.b) / 2)); return p.y * 100 + p.m; }
-function extraName(w) { return w.parts.length ? EXTRA : '회의 내용'; }
-function weekPanel(w) {
-  var ps = w.parts.filter(function (p) { return p.items.length && (!S.mtPart || p.name === S.mtPart); }), ex = !S.mtPart || S.mtPart === EXTRA ? w.extra : [];
-  // 제목은 일정 기간, 그 아래에 회의한 날과 장소, 참석자.
-  var h = '<section class="panel mt"><h1>' + period(w) + '</h1>' + metas(w, []);
-  if (!ps.length && !ex.length) return h + '<p class="state">등록된 내용 없음</p></section>';
-  return h + ps.map(function (p) { return group(p.name, p.items.length + '건', agenda(w, p)); }).join('') + (ex.length ? group(extraName(w), ex.length + '건', ex.map(extraPart).join('')) : '') + '</section>';
+function hasDoc(m, doc) { return doc === 'min' ? !!m.c && m.c.parts.length > 0 : agendaList(m.w).length > 0; }
+// 회의록이 없는 주차는 회의한 날을 알 수 없어 day가 null이다. at은 순서를 정할 때만 쓰는 값으로, 보통 대상 주차 열흘 전에 회의한다.
+function meetings(ws) {
+  var list = [];
+  ws.list.forEach(function (w) {
+    if (!w.minutes.length) list.push({ id: 'w' + w.a, w: w, c: null, day: null, at: w.a - 10 });
+    w.minutes.forEach(function (c) { list.push({ id: String(c.a), w: w, c: c, day: c.a, at: c.a }); });
+  });
+  return list.sort(function (x, y) { return y.at - x.at; });
 }
-function metas(w, first) {
-  var row = function (list) { return '<dl class="meta">' + list.filter(function (r) { return r[1]; }).map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>'; };
-  if (w.minutes.length) return w.minutes.map(function (c) { return row(first.concat([['회의일자', ymdw(c.a)], ['장소', c.place], ['참석자', c.people]])); }).join('');
-  return (first.length ? row(first) : '') + '<p class="meta">' + (ERR.past ? '회의록 불러오기 실패. 새로고침 필요' : '회의록 등록 전. 회의 전 안건만 표시') + '</p>';
+function dayName(m) { return m.day === null ? '회의일 미등록' : mdw(m.day); }
+function monthOf(m) { var p = parts(m.at); return p.y * 100 + p.m; }
+function docItems(m, doc) {
+  if (doc === 'min') return m.c.parts.map(function (p) { return { p: p, t: p.name, part: '', ref: p.ref }; });
+  return agendaList(m.w).map(function (y) { return { p: y.p, it: y.it, t: y.it.t, when: y.it.when, part: y.p.name, ref: dref('meet', m.w.a, y.p.name, y.k) }; });
+}
+// 지금 볼 자료와 회의를 정한다. 항목을 골라 둔 상태면 그 항목이 있는 회의를 따른다.
+function meetNow(ws) {
+  var kind = SEL.split('|')[0]; if (kind === 'meet') S.mtDoc = 'data'; if (kind === 'past') S.mtDoc = 'min';
+  var doc = S.mtDoc, list = meetings(ws).filter(function (m) { return hasDoc(m, doc); });
+  var same = function (m) { return m.id === S.mtDay; }, has = function (m) { return docItems(m, doc).some(function (y) { return y.ref === SEL; }); };
+  var picked = SEL ? list.filter(has) : [], one = picked.filter(same)[0] || picked[0];
+  if (one) S.mtDay = one === list[0] ? '' : one.id;
+  return { doc: doc, list: list, picked: !!one, one: one || list.filter(same)[0] || list[0] };
+}
+function viewMeeting() {
+  var ws = weeks(), v = meetNow(ws), m = v.one, names = m && v.doc === 'data' ? uniq(docItems(m, 'data').map(function (y) { return y.part; })) : [];
+  if (names.indexOf(S.mtPart) < 0 || v.picked && docItems(m, v.doc).some(function (y) { return y.ref === SEL && y.part !== S.mtPart; })) S.mtPart = '';
+  var h = m && !ws.error ? '' : '<div class="head"><h1>주간회의</h1></div>';
+  if (m && ws.error) h += '<p class="warn">' + esc(ws.error) + '</p>';
+  if (m) h += docPanel(m, v.doc);
+  else if (v.doc === 'min') h += state(ERR.past ? '회의록 불러오기 실패. 새로고침 필요' : '등록된 회의록 없음');
+  else h += ws.ready ? state(esc(ws.error || '등록된 회의자료 없음')) : missing('meeting', '회의자료');
+  return { main: h, side: meetSide(v, names) };
+}
+function docPanel(m, doc) {
+  var h = '<section class="panel mt ' + doc + '"><h1>' + dayName(m) + ' ' + DOC[doc] + '</h1>' + metas(m);
+  if (doc === 'min') return h + m.c.parts.map(function (p) { return '<div class="gp"' + ' data-d="' + p.ref + '" role="button" tabindex="0"><h3>' + esc(p.name) + '</h3><div>' + saidPart(p) + '</div></div>'; }).join('') + '</section>';
+  return h + m.w.parts.filter(function (p) { return p.items.length && (!S.mtPart || p.name === S.mtPart); }).map(function (p) { return group(p.name, p.items.length + '건', agenda(m.w, p)); }).join('') + '</section>';
+}
+function metas(m) {
+  return '<dl class="meta">' + [['회의일자', m.day === null ? '회의록 등록 전' : ymdw(m.day)], ['장소', m.c && m.c.place], ['참석자', m.c && m.c.people], ['대상 일정', period(m.w)]].filter(function (r) { return r[1]; }).map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>';
 }
 // 구분 이름은 왼쪽 칸, 그 구분의 안건은 오른쪽 칸.
 function group(name, n, html, cls) { return '<div class="gp' + (cls || '') + '"><h3>' + esc(name) + (n ? '<small>' + n + '</small>' : '') + '</h3><div>' + html + '</div></div>'; }
@@ -401,41 +405,33 @@ function lines(d, when) {
 }
 function agenda(w, p) {
   return whenLine('일정', p.when) + p.items.map(function (it, i) {
-    return '<div class="it"' + pick('meet', w.a, p.name, i) + '><b>' + esc(it.t) + '</b>' + lines(it.d, it.when) + minList(w, p, it) + '</div>';
+    return '<div class="it"' + pick('meet', w.a, p.name, i) + '><b>' + esc(it.t) + '</b>' + lines(it.d, it.when) + '</div>';
   }).join('');
 }
-function said(t, when) { return '<li><span>' + t + '</span>' + (when ? '<small>' + esc(when) + '</small>' : '') + '</li>'; }
-function minList(w, p, it) {
-  if (!it.min) return '';
-  var f = fresh(p, it);
-  return '<div class="min"><strong>회의 내용</strong>' + (f.length ? '<ul>' + f.map(function (m) { return said(m.t.length ? m.t.map(esc).join('<br>') : '일정·담당', m.when); }).join('') + '</ul>' : '<p>안건과 같음</p>') + '</div>';
+// 회의록에 적힌 순서와 문장 그대로. 오른쪽은 일정이나 담당.
+function saidPart(p) {
+  var li = p.lines.map(function (l) { return '<li><span>' + (l.it ? [l.it.t].concat(l.it.d).map(esc).join('<br>') : '일정·담당') + '</span>' + (l.when ? '<small>' + esc(l.when) + '</small>' : '') + '</li>'; });
+  return '<ul class="said">' + li.join('') + '</ul>';
 }
-function extraPart(p) {
-  return '<div class="xp" data-d="' + p.ref + '" role="button" tabindex="0"><h4>' + esc(p.name) + '</h4><div>' + whenLine('일정·담당', p.when) + p.items.map(function (it) {
-    return '<div class="xl"><p>' + esc(it.t) + it.d.map(function (d) { return '<br>' + esc(d); }).join('') + '</p>' + (it.when ? '<small>' + esc(it.when) + '</small>' : '') + '</div>';
-  }).join('') + '</div></div>';
-}
-function partItems(w) { return weekItems(w).filter(function (y) { return !S.mtPart || (y.extra ? S.mtPart === EXTRA : y.part === S.mtPart); }); }
-function meetSide(ws, names, one, last) {
-  var h = '';
-  if (one) {
-    var top = monthOf(ws.list[0]), now = one === last ? '' : one.a, m = monthOf(one), val = function (w) { return w === last ? '' : w.a; };
-    // 달을 누르면 그 달에서 가장 최근에 회의한 일정이 열린다. 지금 보는 달은 다시 눌러도 그대로다. 1년 넘게 지난 달에는 해를 붙인다.
-    var months = uniq(ws.list.map(monthOf)).map(function (k) {
-      var in1 = ws.list.filter(function (w) { return monthOf(w) === k; }), old = top - k >= 100;
-      return [k === m ? now : val(in1.filter(function (w) { return w.minutes.length; })[0] || in1[0]), (old ? Math.floor(k / 100) % 100 + '년 ' : '') + k % 100 + '월'];
+function meetSide(v, names) {
+  var m = v.one, h = '<section><h2>보기</h2>' + opts('mtDoc', [['min', DOC.min], ['data', DOC.data]]) + '</section>';
+  if (m) {
+    var top = monthOf(v.list[0]), now = m === v.list[0] ? '' : m.id, k0 = monthOf(m), val = function (x) { return x === v.list[0] ? '' : x.id; };
+    // 달을 누르면 그 달의 가장 최근 회의가 열린다. 지금 보는 달은 다시 눌러도 그대로다. 1년 넘게 지난 달에는 해를 붙인다.
+    var months = uniq(v.list.map(monthOf)).map(function (k) {
+      return [k === k0 ? now : val(v.list.filter(function (x) { return monthOf(x) === k; })[0]), (top - k >= 100 ? Math.floor(k / 100) % 100 + '년 ' : '') + k % 100 + '월'];
     });
-    h += '<section class="wks"><h2>일정</h2>' + opts('mtWeek', months, 'mon', now) + opts('mtWeek', ws.list.filter(function (w) { return monthOf(w) === m; }).map(function (w) { return [val(w), period(w)]; }), 'wk', now) + '</section>';
-  }
-  if (names.length) {
-    var all = weekItems(one), of = function (n) { return all.filter(function (y) { return n === EXTRA ? y.extra : !y.extra && y.part === n; }); };
+    h += '<section class="wks"><h2>회의 날짜</h2>' + opts('mtDay', months, 'mon', now) + opts('mtDay', v.list.filter(function (x) { return monthOf(x) === k0; }).map(function (x) { return x.day === null ? [val(x), '미등록', period(x.w)] : [val(x), mdw(x.day)]; }), 'wk', now) + '</section>';
+    var all = docItems(m, v.doc), names2 = function (l) { return picks('line', l.map(function (y) { return [y.ref, y.t]; })); };
+    if (v.doc === 'min') h += '<section class="ags flat"><h2>회의 내용</h2><div class="ag">' + names2(all) + '</div></section>';
     // 전체일 때는 모든 구분을 펼치고, 구분을 고르면 그 구분의 안건만 펼친다.
-    h += '<section class="ags"><h2>안건</h2><div class="opts-x"><div class="ag">' + agHead('mtPart', '', '전체', all.length) + '</div>' + names.map(function (n) {
-      return '<div class="ag">' + agHead('mtPart', n, n === EXTRA ? extraName(one) : n, of(n).length) + (!S.mtPart || S.mtPart === n ? picks('line', of(n).map(function (y) { return [y.ref, y.t]; })) : '') + '</div>';
+    else h += '<section class="ags"><h2>안건</h2><div class="opts-x"><div class="ag">' + agHead('mtPart', '', '전체', all.length) + '</div>' + names.map(function (n) {
+      var of = all.filter(function (y) { return y.part === n; });
+      return '<div class="ag">' + agHead('mtPart', n, n, of.length) + (!S.mtPart || S.mtPart === n ? names2(of) : '') + '</div>';
     }).join('') + '</div></section>';
   }
   if (ERR.past || ERR.agenda) h += '<section><h2>알림</h2><p>일부 내용 불러오기 실패. 새로고침 필요</p></section>';
-  return h + '<section class="memo"><p>안건은 원본 주간회의 시트, 회의 내용은 편집용 시트의 지난회의록 탭 표시</p>' + srcLink('meetingId', '원본 주간회의 시트 열기') + '</section>';
+  return h + '<section class="memo"><p>' + (v.doc === 'min' ? '편집용 시트의 지난회의록 탭 표시' : '원본 주간회의 시트의 차주 안건 표시. 회의록이 등록되면 회의 날짜 표시') + '</p>' + srcLink('meetingId', '원본 주간회의 시트 열기') + '</section>';
 }
 
 /* ---------- 스케줄 ---------- */
@@ -630,42 +626,31 @@ function agendaList(c) {
   return all;
 }
 function rowsOf(list) { return '<ul class="rows">' + list.map(function (y) { return '<li data-d="' + y.ref + '" role="button" tabindex="0"><span>' + esc(y.t) + '</span><small>' + esc(y.when || '') + '</small></li>'; }).join('') + '</ul>'; }
-// 한 주차의 안건과 추가 내용을 화면에 나온 순서로 늘어놓는다. 추가 내용은 구분 하나가 한 칸이다. 이전, 다음 버튼이 이 순서를 따른다.
-function weekItems(w) {
-  return agendaList(w).map(function (y) { return { p: y.p, it: y.it, t: y.it.t, when: y.it.when, part: y.p.name, ref: dref('meet', w.a, y.p.name, y.k) }; })
-    .concat(w.extra.map(function (p) { return { p: p, t: p.name, when: p.when.join(', '), part: p.name, ref: p.ref, extra: true }; }));
+// 고른 항목 화면. 이전, 다음 버튼은 목록에 나온 순서를 따른다.
+function openItem(ref) {
+  var v = meetNow(weeks()), all = v.picked ? docItems(v.one, v.doc) : [], i = findRow(all, function (y) { return y.ref === ref; }); if (i < 0) return null;
+  var o = all[i], r = around(all, i, function (y) { return y.ref; }), what = v.doc === 'min' ? '항목' : '안건';
+  return { o: o, m: v.one, all: all, end: function (h) { return { title: esc(o.t), page: { part: dayName(v.one) + ' ' + DOC[v.doc], html: metas(v.one) + h }, prev: r.prev, next: r.next, names: ['이전 ' + what, '다음 ' + what] }; } };
 }
-function openItem(w, ref) {
-  var all = weekItems(w), i = findRow(all, function (y) { return y.ref === ref; }); if (i < 0) return null;
-  var o = all[i], r = around(all, i, function (y) { return y.ref; });
-  return { o: o, same: all.filter(function (y) { return y !== o && y.extra === o.extra && y.part === o.part; }), end: function (part, h) { return { title: esc(o.t), page: { part: esc(part), html: metas(w, [['일정', period(w)]]) + h }, prev: r.prev, next: r.next, names: ['이전 안건', '다음 안건'] }; } };
-}
-function saidList(list) { return '<ul class="rows">' + list.map(function (m) { return '<li><span>' + m.t.map(esc).join('<br>') + '</span><small>' + esc(m.when) + '</small></li>'; }).join('') + '</ul>'; }
 function detailMeet(a, part, idx) {
-  var ws = weeks(), w = ws.list.filter(function (k) { return String(k.a) === a; })[0], x = w && openItem(w, dref('meet', a, part, idx)); if (!x) return null;
-  var it = x.o.it, when = it.when || x.o.p.when.join(', ');
-  var h = group('회의 전 안건', '', it.d.length || when ? lines(it.d, when) : none('등록된 세부 내용 없음'));
-  // 고른 화면에서는 안건과 겹치는 문장도 회의록에 적힌 그대로 보여 준다.
-  h += group('회의 내용', '', it.min ? saidList(it.min) : none(w.minutes.length ? '회의록에 이 안건의 내용 없음' : '회의록 등록 전'));
+  var x = openItem(dref('meet', a, part, idx)); if (!x) return null;
+  var it = x.o.it, when = it.when || x.o.p.when.join(', '), same = x.all.filter(function (y) { return y !== x.o && y.part === part; });
+  var h = group(part, '', it.d.length || when ? lines(it.d, when) : none('등록된 세부 내용 없음'));
+  if (it.min) h += group('회의록에서 보기', '', rowsOf(it.min));
   // 휴대폰에서는 안건 버튼이 없으므로 아래에서 옮겨 갈 수 있게 한다.
-  if (x.same.length) h += group('같은 구분의 다른 안건', '', rowsOf(x.same), ' same');
-  return x.end(part, h);
+  return x.end(h + (same.length ? group('같은 구분의 다른 안건', '', rowsOf(same), ' same') : ''));
 }
 
 // 회의록마다 'T/D'와 'TD', '보딩 & P/G'와 'P/G & 보딩'처럼 다르게 적힌 구분을 같은 것으로 본다.
 function partKey(name) { return name.split('&').map(function (t) { return t.replace(/[\s\/]/g, '').toLowerCase(); }).sort().join('&'); }
 function detailPast(a, part) {
-  var ref = dref('past', a, part), ws = weeks(), w = ws.list.filter(function (k) { return k.minutes.some(function (c) { return String(c.a) === a; }); })[0], x = w && openItem(w, ref); if (!x) return null;
-  var p = x.o.p, own = p.when.join(', ');
-  var h = group('회의 내용', '', (p.items.length ? saidList(p.items.map(function (it) { return { t: [it.t].concat(it.d), when: it.when }; })) : '') + (own ? facts([['일정·담당', esc(own)]]) : ''));
-  ws.list.forEach(function (k) {
-    if (k !== w) k.minutes.forEach(function (c) {
-      var list = [], name = '';
-      c.parts.forEach(function (q) { if (partKey(q.name) === partKey(part)) { name = q.name; q.lines.forEach(function (l) { if (l.it && l.ref) list.push({ t: l.it.t, when: l.when, ref: l.ref }); }); } });
-      if (list.length) h += group(mdw(c.a) + ' 회의', name, rowsOf(list));
-    });
+  var x = openItem(dref('past', a, part)); if (!x) return null;
+  var p = x.o.p, h = group('회의 내용', '', saidPart(p));
+  if (p.to.length) h += group('회의자료에서 보기', '', rowsOf(p.to));
+  past().forEach(function (c) {
+    if (String(c.a) !== a) c.parts.forEach(function (q) { if (partKey(q.name) === partKey(part)) h += group(mdw(c.a) + ' 회의록', '', rowsOf(q.items.map(function (it) { return { t: it.t, when: it.when, ref: dref('past', c.a, q.name) }; }))); });
   });
-  return x.end(extraName(w), h);
+  return x.end(h);
 }
 
 function detailType(size, name) {
@@ -771,7 +756,7 @@ document.addEventListener('click', function (e) {
     if (k === 'scDay') { S.scDay = +S.scDay; S.scMode = 'day'; }
     focusTo = (nav ? '[data-nav="' + nav + '"]:not([disabled]),' : '') + '#side ' + (b.closest('.wk') ? '.wk ' : '') + '[data-set="' + k + '"][aria-pressed=true]';
     if (SEL) closeDetail(); else render();
-    if (k === 'mtWeek' || k === 'mtPart') $('main').scrollTop = 0;
+    if (/^mt/.test(k)) $('main').scrollTop = 0;
   }
   if (b.dataset.day) { var d = +b.dataset.day; S.scDay = d ? S.scDay + d : kst().d; focusTo = '[data-day="' + d + '"]:not([disabled])'; render(); }
 });

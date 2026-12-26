@@ -154,25 +154,27 @@ h1{font-size:26px;line-height:1.3;font-weight:700}
 .gp h3{position:sticky;top:18px;font-size:18px;line-height:1.4}
 .gp h3 small{display:block;font-size:14px;font-weight:400;color:var(--ink2);font-variant-numeric:tabular-nums}
 .mt .when{font-size:15px;color:var(--ink2);padding:0 0 10px}
-.mt .it,.mt .xp{padding:18px 0;border-top:1px solid var(--ci-l);break-inside:avoid}
+.mt .it{padding:18px 0;border-top:1px solid var(--ci-l);break-inside:avoid}
 .gp>div>:first-child{border-top:0;padding-top:1px}
 .gp>div>.when+*{border-top:0;padding-top:0}
 .gp>div>:last-child{padding-bottom:0}
-.mt .it>b,.mt h4{display:block;font-size:17.5px;font-weight:700;line-height:1.4}
+.mt .it>b{display:block;font-size:17.5px;font-weight:700;line-height:1.4}
 .ln{font-size:15px;line-height:1.5;margin-top:6px}
 .ln div{display:grid;grid-template-columns:var(--lab,76px) minmax(0,1fr);gap:0 12px;padding:2px 0}
 .ln dt{color:var(--ink3)}
 .ln dd{font-variant-numeric:tabular-nums}
 .ln.plain div{display:block}
-.mt .min{margin-top:12px;padding:11px 16px 12px;background:#FBF5E6;border-left:3px solid var(--yel);font-size:15px;line-height:1.5}
-.mt .min strong{display:block;color:var(--brn);font-size:14.5px;padding-bottom:2px}
-.mt .min p{padding:3px 0;color:var(--ink2)}
-.mt .min li{display:flex;justify-content:space-between;gap:16px;padding:4px 0}
-.mt .min li+li{border-top:1px solid #EFE4C8}
-.mt li small,.mt .xp small{flex:0 0 auto;max-width:40%;text-align:right;font-size:14px;line-height:1.6;color:var(--ink2);font-variant-numeric:tabular-nums}
-.mt .xp .when{padding:3px 0}
-.mt .xl{display:flex;justify-content:space-between;gap:16px;padding:4px 0;font-size:15px;line-height:1.5}
-.mt h4+div{margin-top:3px}
+.said{list-style:none;font-size:15.5px;line-height:1.55}
+.said li{display:flex;justify-content:space-between;gap:20px;padding:7px 0}
+.said li:first-child{padding-top:1px}
+.said li+li{border-top:1px solid var(--ci-l)}
+.said small{flex:0 0 auto;max-width:38%;text-align:right;font-size:14px;line-height:1.7;color:var(--ink2);font-variant-numeric:tabular-nums}
+.mt.min .gp{grid-template-columns:168px minmax(0,1fr);border-top-width:1px;border-color:var(--ci-m);padding:16px 0 13px}
+.mt.min .gp:nth-of-type(1){border-top:2px solid var(--ci)}
+.mt.min .gp h3{font-size:16.5px}
+.mt.min .gp:hover h3{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.opts.wk small{display:block;font-size:13px;opacity:.85}
+.ags.flat .ag .opts button{padding-left:8px}
 .mt.one .gp{padding:20px 0 24px}
 .mt.one .ln,.mt.one .rows,.mt.one .none{font-size:16px;margin:0;padding:0}
 .mt.one .ln div{padding:0 0 7px}
@@ -181,10 +183,10 @@ h1{font-size:26px;line-height:1.3;font-weight:700}
 @media (min-width:761px){.gp.same{display:none}}
 @media (min-width:1560px){
   .gp{grid-template-columns:150px minmax(0,1fr)}
-  .mt:not(.one) .gp>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 52px}
-  .mt:not(.one) .gp>div>.when{grid-column:1/-1}
-  .mt:not(.one) .gp>div>:nth-child(2):not(.when+*){border-top:0;padding-top:1px}
-  .mt:not(.one) .gp>div>.when+*+*{border-top:0;padding-top:0}
+  .mt.data:not(.one) .gp>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 52px}
+  .mt.data:not(.one) .gp>div>.when{grid-column:1/-1}
+  .mt.data:not(.one) .gp>div>:nth-child(2):not(.when+*){border-top:0;padding-top:1px}
+  .mt.data:not(.one) .gp>div>.when+*+*{border-top:0;padding-top:0}
 }
 
 /* 스케줄 */
@@ -284,7 +286,7 @@ thead th.we:not(.td){background:var(--ci-d)}
 /* 누르면 그 내용으로 바뀌는 항목 */
 [data-d]{cursor:pointer}
 .hint{color:var(--ink3);font-size:14px;margin-top:3px}
-.g-row:hover .g-name,.off [data-d]:hover,.up li:hover span,.brief dd:hover,.mt .it:hover>b,.mt .xp:hover h4,.month th [data-d]:hover,.fc th [data-d]:hover,.list article:hover h3,.cal p[data-d]:hover,.info li[data-d]:hover span,.names [data-d]:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.g-row:hover .g-name,.off [data-d]:hover,.up li:hover span,.brief dd:hover,.mt .it:hover>b,.month th [data-d]:hover,.fc th [data-d]:hover,.list article:hover h3,.cal p[data-d]:hover,.info li[data-d]:hover span,.names [data-d]:hover{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .off [data-d],.names [data-d]{white-space:nowrap}
 .cal .d>b:hover{text-decoration:underline;text-underline-offset:3px}
 .plot button{cursor:pointer}
@@ -428,8 +430,10 @@ th span[data-d]{display:block}
   .mt .meta div{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:baseline}
   .mt .meta dd{font-size:15.5px}
   .gp{grid-template-columns:minmax(0,1fr);gap:12px;padding:14px 0 20px}
+  .mt.min .gp{grid-template-columns:minmax(0,1fr);gap:6px}
+  .side .ags.flat{display:none}
   .gp h3{position:static;display:flex;align-items:baseline;gap:8px}
-  .mt .it>b,.mt h4{font-size:16.5px}
+  .mt .it>b{font-size:16.5px}
   .daynav button{flex:1}
   .head .daynav{width:100%}
   .cal-wrap{display:none}
