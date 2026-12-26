@@ -351,17 +351,18 @@ var DOC = { data: '회의자료', min: '회의록' };
 function ymdw(n) { return parts(n).y + '. ' + mdw(n).replace('/', '. '); }
 function period(w) { return md(w.a) + '~' + md(w.b); }
 function hasDoc(m, doc) { return doc === 'min' ? !!m.c && m.c.parts.length > 0 : agendaList(m.w).length > 0; }
-// 회의록이 없는 주차는 회의한 날을 알 수 없어 day가 null이다. at은 순서를 정할 때만 쓰는 값으로, 보통 대상 주차 열흘 전에 회의한다.
+// 회의는 매주 금요일이고 다다음 주 안건을 다룬다. 회의록이 없는 주차는 그 금요일(대상 주차 월요일의 열흘 전)로 보여 주고,
+// 회의록이 들어오면 거기 적힌 날짜를 쓴다. 휴일로 회의를 옮긴 주는 회의록이 들어와야 날짜가 맞는다.
 function meetings(ws) {
   var list = [];
   ws.list.forEach(function (w) {
-    if (!w.minutes.length) list.push({ id: 'w' + w.a, w: w, c: null, day: null, at: w.a - 10 });
-    w.minutes.forEach(function (c) { list.push({ id: String(c.a), w: w, c: c, day: c.a, at: c.a }); });
+    if (!w.minutes.length) list.push({ id: 'w' + w.a, w: w, c: null, day: w.a - 10 });
+    w.minutes.forEach(function (c) { list.push({ id: String(c.a), w: w, c: c, day: c.a }); });
   });
-  return list.sort(function (x, y) { return y.at - x.at; });
+  return list.sort(function (x, y) { return y.day - x.day; });
 }
-function dayName(m) { return m.day === null ? '회의일 미등록' : mdw(m.day); }
-function monthOf(m) { var p = parts(m.at); return p.y * 100 + p.m; }
+function dayName(m) { return mdw(m.day); }
+function monthOf(m) { var p = parts(m.day); return p.y * 100 + p.m; }
 function docItems(m, doc) {
   if (doc === 'min') return m.c.parts.map(function (p) { return { p: p, t: p.name, part: '', ref: p.ref }; });
   return agendaList(m.w).map(function (y) { return { p: y.p, it: y.it, t: y.it.t, when: y.it.when, part: y.p.name, ref: dref('meet', m.w.a, y.p.name, y.k) }; });
@@ -391,7 +392,7 @@ function docPanel(m, doc) {
   return h + m.w.parts.filter(function (p) { return p.items.length && (!S.mtPart || p.name === S.mtPart); }).map(function (p) { return group(p.name, p.items.length + '건', agenda(m.w, p)); }).join('') + '</section>';
 }
 function metas(m) {
-  return '<dl class="meta">' + [['회의일자', m.day === null ? '회의록 등록 전' : ymdw(m.day)], ['장소', m.c && m.c.place], ['참석자', m.c && m.c.people], ['대상 일정', period(m.w)]].filter(function (r) { return r[1]; }).map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>';
+  return '<dl class="meta">' + [['회의일자', ymdw(m.day)], ['장소', m.c && m.c.place], ['참석자', m.c && m.c.people], ['대상 일정', period(m.w)], ['회의록', !hasDoc(m, 'min') && '등록 전']].filter(function (r) { return r[1]; }).map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>';
 }
 // 구분 이름은 왼쪽 칸, 그 구분의 안건은 오른쪽 칸.
 function group(name, n, html, cls) { return '<div class="gp' + (cls || '') + '"><h3>' + esc(name) + (n ? '<small>' + n + '</small>' : '') + '</h3><div>' + html + '</div></div>'; }
@@ -421,7 +422,7 @@ function meetSide(v, names) {
     var months = uniq(v.list.map(monthOf)).map(function (k) {
       return [k === k0 ? now : val(v.list.filter(function (x) { return monthOf(x) === k; })[0]), (top - k >= 100 ? Math.floor(k / 100) % 100 + '년 ' : '') + k % 100 + '월'];
     });
-    h += '<section class="wks"><h2>회의 날짜</h2>' + opts('mtDay', months, 'mon', now) + opts('mtDay', v.list.filter(function (x) { return monthOf(x) === k0; }).map(function (x) { return x.day === null ? [val(x), '미등록', period(x.w)] : [val(x), mdw(x.day)]; }), 'wk', now) + '</section>';
+    h += '<section class="wks"><h2>회의 날짜</h2>' + opts('mtDay', months, 'mon', now) + opts('mtDay', v.list.filter(function (x) { return monthOf(x) === k0; }).map(function (x) { return [val(x), mdw(x.day)]; }), 'wk', now) + '</section>';
     var all = docItems(m, v.doc), names2 = function (l) { return picks('line', l.map(function (y) { return [y.ref, y.t]; })); };
     if (v.doc === 'min') h += '<section class="ags flat"><h2>회의 내용</h2><div class="ag">' + names2(all) + '</div></section>';
     // 전체일 때는 모든 구분을 펼치고, 구분을 고르면 그 구분의 안건만 펼친다.
@@ -431,7 +432,7 @@ function meetSide(v, names) {
     }).join('') + '</div></section>';
   }
   if (ERR.past || ERR.agenda) h += '<section><h2>알림</h2><p>일부 내용 불러오기 실패. 새로고침 필요</p></section>';
-  return h + '<section class="memo"><p>' + (v.doc === 'min' ? '편집용 시트의 지난회의록 탭 표시' : '원본 주간회의 시트의 차주 안건 표시. 회의록이 등록되면 회의 날짜 표시') + '</p>' + srcLink('meetingId', '원본 주간회의 시트 열기') + '</section>';
+  return h + '<section class="memo"><p>' + (v.doc === 'min' ? '편집용 시트의 지난회의록 탭 표시' : '원본 주간회의 시트의 차주 안건 표시. 회의록 등록 전에는 금요일 기준 날짜') + '</p>' + srcLink('meetingId', '원본 주간회의 시트 열기') + '</section>';
 }
 
 /* ---------- 스케줄 ---------- */
