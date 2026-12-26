@@ -221,19 +221,19 @@ function staffTable(sc, a, b, today, week) {
   h += '</tr>';
   sc.partNames.forEach(function (part, i) {
     var ps = people.filter(function (p) { return p.part === part; }), open = all || S.scOpen === part; if (!ps.length) return;
-    h += '<tr class="grp' + (open ? ' open' : '') + '"><th scope="row">' + toggle('p' + i, open && !all ? '' : part, open, esc(part)) + '</th>';
+    h += '<tr class="grp' + (open ? ' open' : '') + '"><th scope="row">' + toggle('p' + i, open && !all ? '' : part, open, '<span>' + partName(part) + '</span>') + '</th>';
     for (var d = a; d <= b; d++) h += '<td class="' + cls[d] + '">' + works(ps, d) + '</td>';
     h += '</tr>';
     if (open) ps.forEach(function (p) {
       h += '<tr><th scope="row"><span' + pick('person', p.part, p.name) + '>' + esc(p.name) + '</span></th>';
       for (var d = a; d <= b; d++) {
         var s = p.days[d - 1];
-        h += '<td class="' + cls[d] + '">' + (!s ? '' : s.off ? '<div class="off0">휴무</div>' : s.t ? '<div class="' + band(s) + '"><b>' + s.t.slice(0, 5) + '</b><i>' + s.t.slice(6) + '</i></div>' : '<div>' + esc(s.raw) + '</div>') + '</td>';
+        h += '<td class="' + cls[d] + '">' + (!s ? '' : s.off ? '<div class="off0">휴무</div>' : s.t ? '<div class="' + band(s) + '"><b>' + s.t.slice(0, 5) + '</b><i>' + s.t.slice(6) + '</i></div>' : '<div class="etc">' + esc(s.raw) + '</div>') + '</td>';
       }
       h += '</tr>';
     });
   });
-  return h + '</tbody></table></div><p class="key">' + BANDS.map(function (b) { return '<span><i class="' + b[0] + '"></i>' + b[1] + ' (' + b[2] + ')</span>'; }).join('') + '<span>굵은 글씨 출근, 옆 글씨 퇴근</span></p>';
+  return h + '</tbody></table></div><p class="key">' + BANDS.map(function (b) { return '<span><i class="' + b[0] + '"></i>' + b[1] + ' (' + b[2] + ')</span>'; }).join('') + '<span>굵은 시간 출근, 연한 시간 퇴근</span></p>';
 }
 function dayStaff(sc, d) {
   var on = [], off = [];
@@ -306,6 +306,8 @@ function dayRef(n) { var r = dref('day', n); return { attr: 'data-d="' + r + '"'
 var BANDS = [['s1', '오전 출근', '10시 전'], ['s2', '낮 출근', '10시~11시 30분'], ['s3', '오후 출근', '12시 이후']];
 function band(s) { return s.a < 10 ? 's1' : s.a < 12 ? 's2' : 's3'; }
 // 하루 전체. 파트는 줄, 출근 시간대는 칸. 이름은 칸 안에서도 원본 순서이고, 좁은 화면에서는 order로 파트 전체의 원본 순서를 되살린다.
+// 긴 파트 이름은 낱말 사이에서만 줄을 바꾼다.
+function partName(t) { return esc(t).replace('그라운드', '<wbr>그라운드'); }
 function board(sc, on, off, live) {
   var n = kst(), etc = on.some(function (x) { return !x.s.t; });
   var cols = BANDS.map(function (b) { return { cls: b[0], name: b[1], sub: b[2], list: on.filter(function (x) { return x.s.t && band(x.s) === b[0]; }) }; });
@@ -313,7 +315,7 @@ function board(sc, on, off, live) {
   var h = '<section class="panel board"><div class="br bh"><b>파트</b>' + cols.map(function (c) { return '<div class="' + c.cls + '"><b>' + c.name + '</b><small>' + (c.sub ? c.sub + ', ' : '') + c.list.length + '명</small></div>'; }).join('') + '</div>';
   sc.partNames.forEach(function (part) {
     var mine = function (x) { return x.p.part === part; }, k = on.filter(mine).length; if (!k && !off.some(mine)) return;
-    h += '<div class="br"><h3>' + esc(part) + '<small>근무 ' + k + '명</small></h3>' + cols.map(function (c) {
+    h += '<div class="br"><h3>' + partName(part) + '<small><i>근무 </i>' + k + '명</small></h3>' + cols.map(function (c) {
       return '<div class="' + c.cls + '">' + c.list.filter(mine).map(function (x) {
         var s = x.s, now = live && s.t && s.a <= n.h && n.h < s.b;
         return '<p class="pn' + (now ? ' on' : '') + (s.off ? ' off0' : '') + '" style="order:' + (sc.people.indexOf(x.p) + (s.off ? 1000 : 0)) + '"' + pick('person', part, x.p.name) + '><span>' + esc(x.p.name) + '</span><small>' + (s.off ? '휴무' : s.t ? s.t.replace('~', ' ~ ') : esc(s.etc)) + '</small></p>';
