@@ -12,13 +12,14 @@ var SOURCES = {
   schedule: { gid: 20, range: 'A1:AH130' },
   fcStart: { gid: 31, range: 'C1:C4' },
   forecast: { gid: 31, range: 'A1:CB60' },
-  notes: { gid: 40, range: 'A1:F400' }
+  notes: { gid: 40, range: 'A1:F400' },
+  handover: { gid: 90, range: 'A1:J1000' }
 };
 var LABEL = { notice: '화면 상단 공지', meetingId: '주간회의 원본 시트 ID', schedId: '스케줄 원본 시트 ID' };
 var DOW = ['일', '월', '화', '수', '목', '금', '토'];
-var TABS = ['today', 'meeting', 'schedule', 'forecast', 'notes'];
+var TABS = ['today', 'handover', 'meeting', 'schedule', 'forecast', 'notes'];
 var D = {}, ERR = {}, loadedAt = 0, loading = false;
-var S = { mtDoc: 'min', mtDay: '', mtPart: '', scMode: 'day', scDay: 0, scPart: '', scOpen: null, fcMonth: '', fcOpen: '', ntMonth: '', ntKind: '' };
+var S = { mtDoc: 'min', mtDay: '', mtPart: '', scMode: 'day', scDay: 0, scPart: '', scOpen: null, fcMonth: '', fcOpen: '', ntMonth: '', ntKind: '', hoTeam: null, hoDone: '', hoOpen: '' };
 var $ = function (id) { return document.getElementById(id); };
 
 /* ---------- 공통 ---------- */
@@ -268,6 +269,23 @@ function notes() {
     var a = cellDay(r[0]), b = cellDay(r[1]);
     return { a: a, b: b === null || b < a ? a : b, kind: String(r[2] || '기타'), t: String(r[3]), d: String(r[4] || ''), who: String(r[5] || '') };
   }).sort(function (x, y) { return (x.a === null ? 1e9 : x.a) - (y.a === null ? 1e9 : y.a); });
+}
+// 날짜 열은 글자가 섞이면 값이 빠져 오므로, 시트의 숨긴 열(날짜값, 기한값)에서 글자로 받는다. 열 순서가 바뀌어도 제목 글자로 찾는다.
+function handover() {
+  var rows = D.handover; if (!rows) return null;
+  var h = findRow(rows, function (r) { return r.indexOf('팀') >= 0 && r.indexOf('제목') >= 0 && r.indexOf('상태') >= 0; });
+  if (h < 0) return { error: '인수인계 탭에서 제목 줄(팀, 제목, 상태) 확인 필요' };
+  var col = {}; rows[h].forEach(function (v, i) { if (v) col[String(v).trim()] = i; });
+  var get = function (r, k) { return col[k] === undefined ? '' : String(r[col[k]] === undefined ? '' : r[col[k]]).trim(); };
+  var day = function (v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); return m ? dayOf(+m[1], +m[2], +m[3]) : null; };
+  var items = [];
+  rows.slice(h + 1).forEach(function (r, i) {
+    var t = get(r, '제목'), d = get(r, '내용'), st = get(r, '상태'); if (!t && !d) return;
+    if (!t) { t = d.split('\n')[0]; d = d.split('\n').slice(1).join('\n').trim(); }
+    items.push({ id: 'h' + i, t: t, d: d, team: get(r, '팀') || '팀 미지정', who: get(r, '작성자'), a: day(get(r, '날짜값')), due: day(get(r, '기한값')), hot: !!get(r, '중요'), st: st === '완료' || st === '진행 중' ? st : '확인 필요' });
+  });
+  var sc = schedule();
+  return { items: items, teams: uniq(['공통'].concat(sc && sc.partNames || [], items.map(function (x) { return x.team; }))) };
 }
 function span(n) { return n.a === null ? '날짜 미정' : n.b > n.a ? md(n.a) + '~' + md(n.b) : mdw(n.a); }
 
@@ -765,9 +783,47 @@ function detailPage() {
     + '<div class="info ' + a[0] + '"><div>' + v.a + '</div>' + (v.b ? '<div>' + v.b + '</div>' : '') + '</div>';
 }
 
+/* ---------- 인수인계 ---------- */
+function dueText(x, today) {
+  if (x.due === null) return '';
+  if (x.st === '완료') return '기한 ' + md(x.due);
+  return x.due < today ? '<em>기한 지남 ' + md(x.due) + '</em>' : x.due === today ? '<em>오늘까지</em>' : md(x.due) + '까지';
+}
+function handItem(x, today) {
+  var open = S.hoOpen === x.id;
+  return '<article class="' + (open ? 'open' : '') + (x.st === '완료' ? ' done' : '') + '"><button type="button" data-set="hoOpen" data-v="' + (open ? '' : x.id) + '" data-f="' + x.id + '" aria-expanded="' + open + '"><span class="st' + (x.st === '진행 중' ? ' ing' : '') + '">' + x.st + '</span><span class="tt">' + (x.hot ? '<mark>중요</mark>' : '') + '<b>' + esc(x.t) + '</b>' + (x.d && !open ? '<small>' + esc(x.d) + '</small>' : '') + '</span><span class="du">' + dueText(x, today) + '</span></button>'
+    + (open ? '<div class="bd">' + (x.d ? '<p>' + esc(x.d).replace(/\n/g, '<br>') + '</p>' : none('등록된 세부 내용 없음')) + facts([['등록일', x.a === null ? '' : mdw(x.a)], ['작성자', esc(x.who)], ['처리 기한', x.due === null ? '' : mdw(x.due) + (x.st === '완료' ? '' : ', ' + (x.due < today ? (today - x.due) + '일 지남' : x.due === today ? '오늘' : (x.due - today) + '일 남음'))]]) + '</div>' : '') + '</article>';
+}
+function viewHandover() {
+  var ho = handover(); if (!ho) return { main: missing('handover', '인수인계') };
+  if (ho.error) return { main: state(ho.error) };
+  if (S.hoTeam === null) try { S.hoTeam = localStorage.getItem('dashTeam') || ''; } catch (e) { S.hoTeam = ''; }
+  if (ho.teams.indexOf(S.hoTeam) < 0) S.hoTeam = '';
+  var today = kst().day, team = S.hoTeam, fin = S.hoDone === '1', big = 1e9;
+  var of = function (t, done) { return ho.items.filter(function (x) { return (!t || x.team === t) && (x.st === '완료') === done; }); };
+  // 남은 일은 중요, 기한 빠른 순, 최근 등록 순. 완료는 최근 등록 순.
+  var sort = function (list) { return list.sort(function (x, y) { return (fin ? 0 : (y.hot - x.hot) || (x.due === null ? big : x.due) - (y.due === null ? big : y.due)) || (y.a || 0) - (x.a || 0); }); };
+  var left = of(team, false), late = left.filter(function (x) { return x.due !== null && x.due < today; }).length, hot = left.filter(function (x) { return x.hot; }).length;
+  var link = '<a class="write" href="' + sheetUrl(KEY) + '#gid=' + SOURCES.handover.gid + '" target="_blank" rel="noopener">인수인계 입력</a>';
+  var h = '<div class="head"><div><h1>' + (team ? esc(team) + ' ' : '') + '인수인계</h1><p>남은 일 ' + left.length + '건' + (hot ? ', 중요 ' + hot + '건' : '') + (late ? ', 기한 지남 ' + late + '건' : '') + '</p></div>' + link + '</div>';
+  // 한 팀을 골라도 공통 내용은 같이 보여 준다.
+  var show = team ? uniq([team, '공통']) : ho.teams, empty = [], body = '';
+  show.forEach(function (t) {
+    var list = sort(of(t, fin)), more = list.length - 50;
+    if (!list.length) { if (!team) empty.push(t); if (t !== team) return; }
+    body += '<section class="panel ho"><h2>' + esc(t) + '<span>' + list.length + '건</span></h2>' + (list.length ? list.slice(0, 50).map(function (x) { return handItem(x, today); }).join('') + (more > 0 ? '<p class="more">이전 완료 ' + more + '건은 편집용 시트에서 확인</p>' : '') : none(fin ? '완료된 인수인계 없음' : '남은 인수인계 없음')) + '</section>';
+  });
+  if (!team && empty.length === show.length) body = '<section class="panel">' + state(fin ? '완료된 인수인계 없음' : '남은 인수인계 없음') + '</section>';
+  else if (empty.length) body += '<p class="rest">' + (fin ? '완료' : '남은') + ' 건 없는 팀: ' + empty.map(esc).join(', ') + '</p>';
+  var side = '<section><h2>보기</h2>' + opts('hoDone', [['', '남은 일'], ['1', '완료']]) + '</section>'
+    + '<section><h2>팀</h2>' + opts('hoTeam', [['', '전체', of('', fin).length]].concat(ho.teams.map(function (t) { return [t, t, of(t, fin).length || '']; })), 'one tm') + '</section>'
+    + '<section class="memo"><p>제목을 누르면 내용 전체 표시. 팀을 고르면 공통 내용도 함께 표시. 처리가 끝난 일은 시트에서 상태를 완료로 변경</p></section>';
+  return { main: h + '<div class="hos' + (team ? ' solo' : '') + '">' + body + '</div>', side: side };
+}
+
 /* ---------- 그리기 ---------- */
 var ROWS = '.opts,.opts-x';
-var VIEWS = { today: viewToday, meeting: viewMeeting, schedule: viewSchedule, forecast: viewForecast, notes: viewNotes }, lastTab = '';
+var VIEWS = { today: viewToday, handover: viewHandover, meeting: viewMeeting, schedule: viewSchedule, forecast: viewForecast, notes: viewNotes }, lastTab = '';
 function tab() { var t = location.hash.slice(1).split('/').pop(); return TABS.indexOf(t) < 0 ? 'today' : t; }
 function render() {
   if (!loadedAt) return;
@@ -812,6 +868,7 @@ document.addEventListener('click', function (e) {
   if (b.dataset.set) {
     var k = b.dataset.set, nav = b.dataset.nav; S[k] = b.dataset.v;
     if (k === 'scDay') { S.scDay = +S.scDay; if (S.scMode === 'month') S.scMode = 'day'; }
+    if (k === 'hoTeam') try { localStorage.setItem('dashTeam', S.hoTeam); } catch (e) {}
     if (k === 'scOpen') try { localStorage.setItem('dashPart', S.scOpen); } catch (e) {}
     focusTo = b.dataset.f ? '#main [data-f="' + b.dataset.f + '"]' : (nav ? '[data-nav="' + nav + '"]:not([disabled]),' : '') + '#side ' + (b.closest('.wk') ? '.wk ' : '') + '[data-set="' + k + '"][aria-pressed=true]';
     // 등급은 날짜별 화면 안에서도 펼치므로 보던 날짜를 닫지 않는다.
