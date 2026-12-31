@@ -56,20 +56,12 @@ button,input,textarea{font-family:inherit;color:inherit}
 .how li{counter-increment:s;display:flex;gap:12px;padding:6px 0;align-items:baseline}
 .how li:before{content:counter(s);flex:none;width:22px;height:22px;border:1px solid var(--line2);border-radius:50%;font-size:12px;text-align:center;line-height:20px;color:var(--mut)}
 .how li b{font-weight:500}
-.acct{margin-top:14px;padding:16px;background:rgba(244,242,238,.1);text-align:center}
-.acct small{display:block;font-size:12px;letter-spacing:.14em;color:var(--mut)}
-.acct .no{font-size:24px;font-weight:700;letter-spacing:.03em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
-.acct .nm{font-size:14px;color:var(--mut)}
-.acct button{margin-top:12px;height:42px;padding:0 18px;border:1px solid var(--line2);background:transparent;font-size:14px;cursor:pointer}
 .how .due{margin-top:12px;font-size:13px;color:var(--mut);text-align:center;line-height:1.7}
 .steps{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--mut)}
 .steps span{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .steps i{font-style:normal;width:20px;height:20px;border:1px solid var(--line2);border-radius:50%;font-size:11px;text-align:center;line-height:18px}
 .steps em{flex:1;max-width:24px;border-top:1px solid var(--line2)}
 .how{margin:22px 0 0;border:0;padding:0}
-.acct{margin-top:14px;padding:14px 16px}
-.acct .no{font-size:22px}
-.acct button{margin-top:8px;height:38px}
 #sheet{display:none;position:fixed;inset:0;z-index:15;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#3F3C39 url(concrete.jpg) center/cover}
 #sheet.on{display:block}
 #sheet .sin{max-width:460px;margin:0 auto;padding:0 24px calc(120px + env(safe-area-inset-bottom))}
@@ -189,13 +181,30 @@ html{background:#E9E3D6}
 #sheet,#look{background:#EDE7DA url(marble.jpg) center/cover}
 .logo,.art{filter:brightness(0) opacity(.78)}
 .hero img,.ph{filter:saturate(.5) contrast(.96)}
-.acct{background:rgba(53,48,42,.06)}
 .shead{background:#E6E0D3}
 .bar{background:linear-gradient(rgba(233,227,214,0),rgba(233,227,214,.94) 40%)}
 .btn:disabled{background:rgba(53,48,42,.25);color:rgba(244,240,232,.95)}
 .busy{background:rgba(233,227,214,.88)}
 .was{font-size:13px;color:var(--mut);margin-top:6px;font-variant-numeric:tabular-nums}
 .was s{margin-left:2px}
+.how .due{margin-top:16px;font-size:14px;line-height:1.75;word-break:keep-all}
+.care{margin-top:22px;padding:16px;background:rgba(53,48,42,.06);font-size:13px;line-height:1.75;color:var(--mut);word-break:keep-all}
+.care b{display:block;color:var(--ink);font-weight:500}
+.agree{display:block;background:rgba(53,48,42,.06);cursor:default}
+.agree label{display:flex;gap:12px;align-items:center;font-size:15px;color:var(--ink);cursor:pointer}
+.agree input{margin-top:0}
+.tm{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;line-height:1.7;color:var(--mut);text-align:left}
+.tm div{display:flex;gap:12px;padding:3px 0}
+.tm dt{flex:none;width:68px;color:var(--ink)}
+.tm dd{flex:1;word-break:keep-all}
+.tm p{margin-top:6px}
+.fold{margin:22px 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.fold summary{padding:14px 0;font-size:14px;color:var(--ink);cursor:pointer;list-style:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary:after{content:'+';margin-left:8px;color:var(--mut)}
+.fold[open] summary:after{content:'−'}
+.fold .tm{margin:0;padding:2px 0 16px;border:0}
+.biz{margin-top:20px;font-size:12px;line-height:1.9;color:var(--mut);word-break:keep-all}
 .pr .off{display:inline-block;font-size:12px;font-weight:500;color:#fff;background:#676057;padding:2px 7px;margin-left:8px;vertical-align:3px;letter-spacing:.01em}
 </style>
 </head>
@@ -213,7 +222,7 @@ html{background:#E9E3D6}
   <div class="notes"><span>TOP</span> 오렌지 · 만다린 · 네롤리<br><span>MIDDLE</span> 프리지어 · 로즈 · 재스민<br><span>BASE</span> 베티베르 · 머스크</div>
   <div class="how">
     <div class="steps"><span><i>1</i>상품 선택</span><em></em><span><i>2</i>정보 입력</span><em></em><span><i>3</i>계좌 입금</span></div>
-    <div class="acct"><small>입금 계좌</small><div class="no" id="acctNo"></div><div class="nm" id="acctNm"></div><button type="button" id="acctCopy">계좌번호 복사</button></div>
+    <p class="due"><span id="dueTxt"></span><br>입금 계좌는 주문을 마치면 안내합니다.</p>
   </div>
   <div class="notice"><b>선착순 100개 한정</b> · 1월 31일까지 접수<br>입금 확인 후 2월 초 일괄 배송합니다<div class="left" id="left"></div></div>
 </div>
@@ -221,6 +230,7 @@ html{background:#E9E3D6}
   <div class="card">
     <div class="lb"><b>상품 선택</b><small>가격 단위: 원</small></div>
     <div id="items"></div>
+    <div class="care"><b>반려동물과 함께 쓰실 때</b>핥거나 쏟지 않도록 닿지 않는 곳에 두고 자주 환기해 주세요. 시트러스 계열 향은 고양이에게 해로울 수 있습니다.</div>
   </div>
 
   <div id="sheet"><div class="sin">
@@ -256,8 +266,16 @@ html{background:#E9E3D6}
 
   <div class="card">
     <div class="lb"><span class="n">03</span><b>확인 및 동의</b></div>
-    <label class="agree"><input type="checkbox" name="agree2"><span><b>주문·입금·배송 안내</b><br><span id="t2"></span></span></label>
-    <label class="agree"><input type="checkbox" name="agree1"><span><b>개인정보 수집·이용 동의</b><br>이름·휴대폰 번호·입금자명·배송지는 주문 확인과 배송에만 사용하며, <span class="keep">배송 완료 후 6개월</span>이 지나면 파기합니다.</span></label>
+    <div class="agree"><label><input type="checkbox" name="agree2"><b>[필수] 주문·환불 안내 확인</b></label>
+      <dl class="tm" id="t2"></dl></div>
+    <div class="agree"><label><input type="checkbox" name="agree1"><b>[필수] 개인정보 수집·이용 동의</b></label>
+      <dl class="tm">
+        <div><dt>항목</dt><dd>주문자 이름·휴대폰 번호·입금자명, 받는 분 이름·휴대폰 번호·주소, 배송 메모(선택)</dd></div>
+        <div><dt>목적</dt><dd>주문·입금 확인, 배송, 교환·환불 및 문의 처리</dd></div>
+        <div><dt>보관</dt><dd><span class="keep"></span>, 그 외 정보는 목적 달성 후 파기</dd></div>
+        <div><dt>위탁</dt><dd>Google(주문정보 보관), 택배사(배송)</dd></div>
+        <p>동의를 거부할 수 있으나, 거부 시 주문이 제한됩니다.</p>
+      </dl></div>
   </div>
 
   </div></div>
@@ -265,7 +283,10 @@ html{background:#E9E3D6}
 
 <div class="card" id="done"></div>
 
-<div class="foot"><span class="en">SONO HOTELS &amp; RESORTS</span><span id="ask">문의는 <a id="kakao" href="#" target="_blank" rel="noopener">카카오톡 채널</a>로 해 주세요</span></div>
+<div class="foot"><span id="ask">문의는 <a id="kakao" href="#" target="_blank" rel="noopener">카카오톡 채널</a>로 해 주세요</span>
+  <details class="fold"><summary>교환·환불 안내</summary><dl class="tm" id="rf"></dl></details>
+  <div class="biz">(주)소노인터내셔널 | 대표이사 이광수, 이병천<br>사업자등록번호 223-81-08341<br>통신판매업신고 2004-강원홍천-0008<br>강원특별자치도 홍천군 서면 한치골길 262, 1층</div>
+</div>
 </div>
 
 
@@ -274,7 +295,9 @@ html{background:#E9E3D6}
   <div class="card">
     <div class="f"><label for="l_name">이름</label><input id="l_name" maxlength="20" autocomplete="name" placeholder="주문하신 분 이름"></div>
     <div class="f"><label for="l_tel">휴대폰 번호</label><input id="l_tel" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000"></div>
+    <div class="f"><label for="l_no">주문번호</label><input id="l_no" maxlength="16" autocomplete="off" autocapitalize="characters" placeholder="DF-000000-000"></div>
     <button type="button" class="btn" id="lkGo" style="margin-top:26px">조회하기</button>
+    <p style="margin-top:12px;font-size:13px;color:var(--mut)">주문번호를 모르면 카카오톡 채널로 문의해 주세요.</p>
     <div id="lkOut"></div>
   </div>
 </div></div>
@@ -293,11 +316,11 @@ var C = {
   open: true, left: null,
   title: '소노펫 디퓨저 주문서',
   shipping: 4000,
-  bank: '은행명 000-000-000000 (예금주)',
+  bank: '', // 계좌는 서버에서 받은 값만 쓴다
   payDue: '주문 후 24시간 이내',
   shipInfo: '2월 초 일괄 배송 (1월 31일 접수 마감 후 한 번에 발송)',
-  refund: '상품 특성상 개봉 후에는 교환·환불이 어렵습니다. 파손·오배송은 받으신 날부터 7일 안에 사진과 함께 문의해 주세요.',
-  keep: '배송 완료 후 6개월',
+  refund: '발송 전 취소: 카카오톡 채널로 주문번호를 알려 주시면 취소해 드립니다.\n단순 변심: 받으신 날부터 7일 안에 신청할 수 있으며, 반품 배송비는 고객 부담입니다.\n상품 이상: 파손·오배송이거나 표시·주문 내용과 다르면 받으신 날부터 3개월, 그 사실을 안 날부터 30일 안에 신청할 수 있으며, 배송비는 판매자가 부담합니다.\n제한: 내용 확인을 위해 포장을 여는 것은 괜찮습니다. 사용했거나 훼손된 상품은 단순 변심 환불이 제한됩니다.',
+  keep: '계약·결제·공급 기록 5년, 불만·분쟁 기록 3년(전자상거래법)',
   kakao: '',
   closedMsg: '이번 주문 접수는 마감되었습니다. 다음 판매 소식은 공식 인스타그램에서 알려 드립니다.',
   products: [
@@ -312,14 +335,16 @@ function won(n){return Number(n||0).toLocaleString('ko-KR')}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},1800)}
 
+function rows(a){return a.map(function(r){return '<div><dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd></div>'}).join('')}
+// 시트 '교환·환불 안내'는 한 줄에 '제목: 내용' 하나씩
+function refundRows(){return String(C.refund||'').split(/\n+/).filter(Boolean).map(function(l){var i=l.indexOf(':');return i>0&&i<12?[l.slice(0,i).trim(),l.slice(i+1).trim()]:['교환·환불',l]})}
+
 function render(){
   $('#title').textContent=C.title;
   document.querySelectorAll('.keep').forEach(function(e){e.textContent=C.keep});
-  (function(){var m=String(C.bank||'').match(/[\d][\d-]{6,}/),no=m?m[0]:'',bk=String(C.bank||'').replace(no,'').replace(/\(.*?\)/,'').trim(),ow=(String(C.bank||'').match(/\((?:예금주[:\s]*)?(.*?)\)/)||[])[1]||'';
-    $('#acctNo').textContent=no||C.bank;$('#acctNm').textContent=(bk?bk+' · ':'')+(ow?'예금주 '+ow:'');
-    $('#acctCopy').style.display=no?'':'none';$('#acctCopy').onclick=function(){copy(no)};
-})();
-  $('#t2').innerHTML='배송비 '+won(C.shipping)+'원 (주문 1건당)<br>'+esc(C.shipInfo)+'<br>'+esc(C.refund);
+  $('#dueTxt').textContent=C.payDue+'에 입금해 주세요. 기한이 지나면 주문이 취소될 수 있습니다.';
+  $('#t2').innerHTML=rows([['입금',C.payDue+'. 기한이 지나면 주문이 취소될 수 있습니다.'],['배송',C.shipInfo+'. 배송비 '+won(C.shipping)+'원 (주문 1건당)']])+rows(refundRows());
+  $('#rf').innerHTML=rows(refundRows());
   if(C.kakao&&C.kakao.indexOf('_채널ID')<0){$('#kakao').href=C.kakao;$('#ask').style.display=''}else $('#ask').style.display='none';
   var L=$('#left'); if(C.open&&C.left!=null){L.innerHTML='남은 수량<b>'+C.left+'</b>개';L.classList.add('on')}else L.classList.remove('on');
   if(!C.open){$('#form').innerHTML='<div class="card closed"><div class="k">CLOSED</div>'+esc(C.closedMsg)+'</div>';$('#bar').style.display='none';return}
@@ -401,20 +426,20 @@ $('#submit').onclick=function(){
 };
 function done(r,data){
   closeSheet(); $('#bar').style.display='none'; $('#form').style.display='none'; $('#left').classList.remove('on');
-  var d=$('#done'); d.style.display='block';
+  var d=$('#done'),bank=r.bank||C.bank||''; d.style.display='block';
   d.innerHTML='<div class="k">THANK YOU</div><h2>주문서가 접수되었습니다</h2><p>아래 계좌로 입금하면 주문이 확정됩니다.<br>이 화면을 캡처해 두세요.</p>'+
   '<div class="no">주문번호 <b>'+esc(r.no)+'</b></div>'+
   '<div class="info"><div class="r"><span>입금하실 금액</span><b class="big">'+won(r.total)+'원</b></div>'+
-  '<div class="r"><span>입금 계좌</span><b>'+esc(C.bank)+'</b></div>'+
+  '<div class="r"><span>입금 계좌</span><b>'+esc(bank||'카카오톡 채널로 문의해 주세요')+'</b></div>'+
   '<div class="r"><span>입금자명</span><b>'+esc(r.payer)+'</b></div>'+
   '<div class="r"><span>입금 기한</span><b>'+esc(C.payDue)+'</b></div>'+
   '<div class="r"><span>주문 상품</span><b>'+esc(r.summary)+'</b></div>'+
   '<div class="r"><span>배송</span><b>'+esc(C.shipInfo)+'</b></div></div>'+
-  '<p style="margin-top:18px;font-size:14px;color:var(--mut)">진행 상황은 \'주문 조회\'에서 이름과 휴대폰 번호로 볼 수 있어요.</p>'+
-  '<button type="button" class="btn sub" id="copyBank">계좌번호 복사</button><button type="button" class="btn sub" id="goLook" style="margin-top:10px">주문 조회</button>';
+  '<p style="margin-top:18px;font-size:14px;color:var(--mut)">기한이 지나면 주문이 취소될 수 있습니다.<br>진행 상황은 주문 조회에서 주문번호로 확인해 주세요.</p>'+
+  (bank?'<button type="button" class="btn sub" id="copyBank">계좌번호 복사</button>':'')+'<button type="button" class="btn sub" id="goLook" style="margin-top:10px">주문 조회</button>';
   window.scrollTo(0,0);
-  $('#goLook').onclick=function(){lkOpen(data.name,data.phone)};
-  $('#copyBank').onclick=function(){var m=String(C.bank).match(/[\d][\d-]{6,}/);copy(m?m[0]:C.bank)};
+  $('#goLook').onclick=function(){lkOpen(data.name,data.phone,r.no)};
+  if(bank)$('#copyBank').onclick=function(){var m=bank.match(/[\d][\d-]{6,}/);copy(m?m[0]:bank)};
 }
 function copy(text){
   function fb(){var t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(t)}
@@ -423,16 +448,19 @@ function copy(text){
 }
 
 /* 주문 조회 */
-function lkOpen(n,t){$('#bar').style.visibility='hidden';$('#look').classList.add('on');document.body.classList.add('lock');$('#look').scrollTop=0;$('#lkOut').innerHTML='';if(n)$('#l_name').value=n;if(t)$('#l_tel').value=t;setTimeout(function(){(n?$('#lkGo'):$('#l_name')).focus()},60)}
+function lkOpen(n,t,no){$('#bar').style.visibility='hidden';$('#look').classList.add('on');document.body.classList.add('lock');$('#look').scrollTop=0;$('#lkOut').innerHTML='';if(n)$('#l_name').value=n;if(t)$('#l_tel').value=t;if(no)$('#l_no').value=no;setTimeout(function(){(n?$('#lkGo'):$('#l_name')).focus()},60)}
 function lkClose(){$('#bar').style.visibility='';$('#look').classList.remove('on');document.body.classList.remove('lock')}
 $('#lookBtn').onclick=function(){lkOpen()};$('#lookX').onclick=lkClose;
 $('#l_tel').addEventListener('input',function(){var d=this.value.replace(/\D/g,'').slice(0,11);this.value=d.length>7?d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7):d.length>3?d.slice(0,3)+'-'+d.slice(3):d});
 $('#lkGo').onclick=function(){
-  var n=$('#l_name').value.trim(),t=$('#l_tel').value.trim(),out=$('#lkOut'),b=this;
+  var n=$('#l_name').value.trim(),t=$('#l_tel').value.trim(),no=$('#l_no').value.replace(/\D/g,''),out=$('#lkOut'),b=this;
   if(n.length<2||t.replace(/\D/g,'').length<10){out.innerHTML='<p class="nf">이름과 휴대폰 번호를 확인해 주세요.</p>';return}
+  if(no.length!==9){out.innerHTML='<p class="nf">주문번호를 확인해 주세요. 예) DF-270105-001</p>';return}
   b.disabled=true;b.textContent='확인 중';out.innerHTML='';
-  fetch(API,{method:'POST',body:JSON.stringify({api:'orderLookup',name:n,phone:t})}).then(function(r){return r.json()}).then(function(r){
+  fetch(API,{method:'POST',body:JSON.stringify({api:'orderLookup',name:n,phone:t,no:no})}).then(function(r){return r.json()}).then(function(r){
     b.disabled=false;b.textContent='조회하기';
+    if(r.orders)r.orders=r.orders.filter(function(o){return String(o.no).replace(/\D/g,'')===no});
+    if(r.ok&&r.found&&!r.orders.length){r.found=false;r.msg='일치하는 주문이 없습니다.'}
     if(!r.ok||!r.found){out.innerHTML='<p class="nf">'+esc(r.msg||'조회하지 못했습니다.')+'</p>';return}
     out.innerHTML=r.orders.map(lkCard).join('');
   }).catch(function(){b.disabled=false;b.textContent='조회하기';out.innerHTML='<p class="nf">조회하지 못했습니다. 다시 눌러 주세요.</p>'});
@@ -443,7 +471,7 @@ function lkCard(r){
   if(idx>=0){h+='<div class="prog">'+[0,1,2].map(function(i){return '<i'+(i<=idx?' class="on"':'')+'></i>'}).join('')+'</div>'+
     '<div class="pl">'+names.map(function(n,i){return '<span'+(i===idx?' class="on"':'')+'>'+n+'</span>'}).join('')+'</div>'}
   h+='<div class="r"><span>주문번호</span><b>'+esc(r.no)+'</b></div><div class="r"><span>상품</span><b>'+esc(r.summary)+'</b></div><div class="r"><span>금액</span><b>'+won(r.total)+'원</b></div>';
-  if(st==='입금대기')h+='<div class="r"><span>입금 계좌</span><b>'+esc(C.bank)+'</b></div><div class="r"><span>입금자명</span><b>'+esc(r.payer)+'</b></div><p class="msg">입금 확인 전입니다.</p>';
+  if(st==='입금대기')h+='<div class="r"><span>입금 계좌</span><b>'+esc(r.bank||C.bank||'카카오톡 채널로 문의해 주세요')+'</b></div><div class="r"><span>입금자명</span><b>'+esc(r.payer)+'</b></div><p class="msg">입금 확인 전입니다.</p>';
   else if(st==='입금확인')h+='<p class="msg">입금 확인 완료. '+esc(String(C.shipInfo).split('(')[0].trim())+'.</p>';
   else if(st==='발송완료')h+=(r.invoice?'<div class="r"><span>송장번호</span><b>'+esc(r.invoice)+'</b></div>':'')+'<p class="msg">발송했습니다. 택배사 앱에서 조회해 주세요.</p>';
   else if(st==='취소')h+='<p class="msg">취소된 주문입니다.</p>';

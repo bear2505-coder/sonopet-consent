@@ -110,7 +110,7 @@ button,input,select{font-family:inherit;color:inherit}
     <div class="tabs" id="tabs"></div>
     <input type="search" id="q" placeholder="이름·연락처·입금자·주문번호 검색">
     <button class="tool" id="csv">택배 접수용 엑셀(입금확인)</button>
-    <button class="tool" id="sheet">구글 시트 열기</button>
+    <button class="tool" id="sheet" style="display:none">구글 시트 열기</button>
   </div>
   <div class="grid" id="grid"></div>
 </div>
@@ -120,7 +120,6 @@ button,input,select{font-family:inherit;color:inherit}
 
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbyFXfk1JVGorgG1caZqvD487i9nonYXRo1VDFsEK1XJbqgYO6Ku7-j9-uRUDQ8BUsSc/exec';
-var SHEET_URL = 'https://docs.google.com/spreadsheets/d/18BQLom9BkbTUIFfINgfxThTdhyqPBbBJO9rp5OnSPgQ/edit';
 var STATUS = ['입금대기','입금확인','발송완료','취소'];
 var PIN = '', DATA = null, TAB = '입금대기', SEEN = {}, timer = null;
 var $ = function(s){return document.querySelector(s)};
@@ -142,7 +141,7 @@ function login(){
 }
 $('#pinBtn').onclick=login; $('#pinIn').onkeydown=function(e){if(e.key==='Enter')login()};
 $('#logout').onclick=function(){try{sessionStorage.removeItem('dfpin')}catch(e){};location.reload()};
-$('#sheet').onclick=function(){window.open(SHEET_URL,'_blank')};
+$('#sheet').onclick=function(){if(DATA&&DATA.sheetUrl)window.open(DATA.sheetUrl,'_blank')};
 $('#refresh').onclick=function(){load(true)};
 
 function first(r){(r.orders||[]).forEach(function(o){SEEN[o['주문번호']]=1});apply(r)}
@@ -155,7 +154,7 @@ function load(manual){
     apply(r); if(manual)toast('새로고침했습니다');
   }).catch(function(){if(manual)toast('연결이 안 됩니다')});
 }
-function apply(r){DATA=r;$('#upd').textContent=fmt(Date.now())+' 기준';render()}
+function apply(r){DATA=r;$('#sheet').style.display=r.sheetUrl?'':'none';$('#upd').textContent=fmt(Date.now())+' 기준';render()}
 
 function isLate(o){return o['상태']==='입금대기'&&Date.now()-o['접수시각']>24*3600*1000}
 function qtyMap(list){var m={};list.forEach(function(o){String(o['주문상품']||'').split(', ').forEach(function(p){var x=p.split(' ×');if(x[1])m[x[0]]=(m[x[0]]||0)+Number(x[1])})});return m}
@@ -236,6 +235,7 @@ $('#csv').onclick=function(){
   var csv='\ufeff'+[head].concat(rows).map(function(r){return r.map(function(v){v=String(v==null?'':v);return '"'+v.replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
   var d=new Date();a.download='디퓨저_택배접수_'+(d.getMonth()+1)+'월'+d.getDate()+'일.csv';a.click();
+  toast('택배 접수가 끝나면 이 파일은 삭제해 주세요');
 };
 try{var sp=sessionStorage.getItem('dfpin');if(sp){$('#pinIn').value=sp;login()}}catch(e){}
 </script>
