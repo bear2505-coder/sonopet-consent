@@ -234,7 +234,7 @@ html{background:#E9E3D6}
   <div class="card">
     <div class="lb"><b>상품 선택</b><small>가격 단위: 원</small></div>
     <div id="items"></div>
-    <p class="care">반려동물이 닿지 않는 곳에 두고 환기해 주세요.<br>시트러스 향은 고양이에게 해로울 수 있습니다.</p>
+    <p class="care">반려동물이 닿지 않는 곳에 두고 환기해 주세요.</p>
   </div>
 
   <div id="sheet"><div class="sin">
@@ -352,7 +352,7 @@ function render(){
   $('#t2').innerHTML=rows([['입금',C.payDue+', 미입금 시 취소될 수 있음'],['배송',String(C.shipInfo).split('(')[0].trim()+', 배송비 '+won(C.shipping)+'원']])+rows(refundRows());
   $('#rf').innerHTML=rows(refundRows());
   if(C.kakao&&C.kakao.indexOf('_채널ID')<0){$('#kakao').href=C.kakao;$('#ask').style.display=''}else $('#ask').style.display='none';
-  var L=$('#left'); if(C.open&&C.left!=null){L.innerHTML='남은 수량<b>'+C.left+'</b>개';L.classList.add('on')}else L.classList.remove('on');
+  var L=$('#left'); L.classList.remove('on'); // 남은 수량은 고객에게 보이지 않는다
   if(!C.open){$('#form').innerHTML='<div class="card closed"><div class="k">CLOSED</div>'+esc(C.closedMsg)+'</div>';$('#bar').style.display='none';return}
   $('#items').innerHTML=C.products.map(function(p){
     qty[p.id]=qty[p.id]||0;
@@ -376,7 +376,7 @@ function calc(){
 document.addEventListener('click',function(e){
   var b=e.target.closest('.step button'); if(!b)return;
   var id=b.dataset.id,d=Number(b.dataset.d),tot=0;for(var k in qty)tot+=qty[k];
-  if(d>0&&C.left!=null&&tot>=C.left){toast('남은 수량은 '+C.left+'개입니다');return}
+  if(d>0&&C.left!=null&&tot>=C.left){toast('준비된 수량을 넘어 더 담을 수 없습니다');return}
   qty[id]=Math.max(0,Math.min(20,(qty[id]||0)+d));calc();
 });
 $('#same').onchange=function(){$('#rcv').style.display=this.checked?'none':'block'};
@@ -394,7 +394,7 @@ $('#findAddr').onclick=function(){
       F.addr.closest('.f').classList.remove('bad')},width:'100%',height:'100%'}).embed($('#pw'));
   }
   if(postLoaded)return open();
-  var s=document.createElement('script');s.src='https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+  var s=document.createElement('script');s.src='https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
   s.onload=function(){postLoaded=true;open()};s.onerror=function(){toast('주소 검색이 안 되면 직접 입력해 주세요');$('#form').addr.focus()};
   document.head.appendChild(s);
 };
@@ -426,7 +426,7 @@ $('#submit').onclick=function(){
   btn.disabled=true;$('#busy').style.display='flex';
   fetch(API,{method:'POST',body:JSON.stringify({api:'order',data:data})}).then(function(r){return r.json()}).then(function(r){
     $('#busy').style.display='none';
-    if(!r.ok){if(r.soldout){C.open=false;C.closedMsg=r.msg;render()}else if(r.left!=null){C.left=r.left;render()}throw new Error(r.msg||'접수 실패')}
+    if(!r.ok){if(r.soldout){C.open=false;C.closedMsg=r.msg;render()}else if(r.left!=null){C.left=r.left;render();throw new Error('준비된 수량이 부족합니다. 수량을 줄여 주세요.')}throw new Error(r.msg||'접수 실패')}
     done(r,data);
   }).catch(function(e){$('#busy').style.display='none';btn.disabled=false;calc();toast(e.message&&e.message.length<40?e.message:'접수하지 못했습니다. 다시 눌러 주세요')});
 };
