@@ -188,8 +188,12 @@ html{background:#E9E3D6}
 .was{font-size:13px;color:var(--mut);margin-top:6px;font-variant-numeric:tabular-nums}
 .was s{margin-left:2px}
 .how .due{margin-top:16px;font-size:14px;line-height:1.75;word-break:keep-all}
-.care{margin-top:22px;padding:16px;background:rgba(53,48,42,.06);font-size:13px;line-height:1.75;color:var(--mut);word-break:keep-all}
-.care b{display:block;color:var(--ink);font-weight:500}
+.care{margin-top:20px;font-size:13px;line-height:1.75;color:var(--mut);text-align:center;word-break:keep-all}
+.brief{margin:6px 0 0 34px;font-size:13px;line-height:1.7;color:var(--mut);word-break:keep-all}
+.agree details{margin-left:34px}
+.agree summary{display:inline-block;padding:8px 0 2px;font-size:13px;color:var(--mut);text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none}
+.agree summary::-webkit-details-marker{display:none}
+.agree details .tm{margin:8px 0 0 -34px}
 .agree{display:block;background:rgba(53,48,42,.06);cursor:default}
 .agree label{display:flex;gap:12px;align-items:center;font-size:15px;color:var(--ink);cursor:pointer}
 .agree input{margin-top:0}
@@ -222,7 +226,7 @@ html{background:#E9E3D6}
   <div class="notes"><span>TOP</span> 오렌지 · 만다린 · 네롤리<br><span>MIDDLE</span> 프리지어 · 로즈 · 재스민<br><span>BASE</span> 베티베르 · 머스크</div>
   <div class="how">
     <div class="steps"><span><i>1</i>상품 선택</span><em></em><span><i>2</i>정보 입력</span><em></em><span><i>3</i>계좌 입금</span></div>
-    <p class="due"><span id="dueTxt"></span><br>입금 계좌는 주문을 마치면 안내합니다.</p>
+    <p class="due">계좌는 주문을 마치면 안내합니다</p>
   </div>
   <div class="notice"><b>선착순 100개 한정</b> · 1월 31일까지 접수<br>입금 확인 후 2월 초 일괄 배송합니다<div class="left" id="left"></div></div>
 </div>
@@ -230,7 +234,7 @@ html{background:#E9E3D6}
   <div class="card">
     <div class="lb"><b>상품 선택</b><small>가격 단위: 원</small></div>
     <div id="items"></div>
-    <div class="care"><b>반려동물과 함께 쓰실 때</b>핥거나 쏟지 않도록 닿지 않는 곳에 두고 자주 환기해 주세요. 시트러스 계열 향은 고양이에게 해로울 수 있습니다.</div>
+    <p class="care">반려동물이 닿지 않는 곳에 두고 환기해 주세요.<br>시트러스 향은 고양이에게 해로울 수 있습니다.</p>
   </div>
 
   <div id="sheet"><div class="sin">
@@ -267,15 +271,17 @@ html{background:#E9E3D6}
   <div class="card">
     <div class="lb"><span class="n">03</span><b>확인 및 동의</b></div>
     <div class="agree"><label><input type="checkbox" name="agree2"><b>[필수] 주문·환불 안내 확인</b></label>
-      <dl class="tm" id="t2"></dl></div>
+      <p class="brief" id="t2s"></p>
+      <details><summary>자세히 보기</summary><dl class="tm" id="t2"></dl></details></div>
     <div class="agree"><label><input type="checkbox" name="agree1"><b>[필수] 개인정보 수집·이용 동의</b></label>
-      <dl class="tm">
+      <p class="brief">주문 확인, 배송, 교환·환불에만 사용합니다.</p>
+      <details><summary>자세히 보기</summary><dl class="tm">
         <div><dt>항목</dt><dd>주문자 이름·휴대폰 번호·입금자명, 받는 분 이름·휴대폰 번호·주소, 배송 메모(선택)</dd></div>
         <div><dt>목적</dt><dd>주문·입금 확인, 배송, 교환·환불 및 문의 처리</dd></div>
         <div><dt>보관</dt><dd><span class="keep"></span>, 그 외 정보는 목적 달성 후 파기</dd></div>
         <div><dt>위탁</dt><dd>Google(주문정보 보관), 택배사(배송)</dd></div>
         <p>동의를 거부할 수 있으나, 거부 시 주문이 제한됩니다.</p>
-      </dl></div>
+      </dl></details></div>
   </div>
 
   </div></div>
@@ -319,7 +325,7 @@ var C = {
   bank: '', // 계좌는 서버에서 받은 값만 쓴다
   payDue: '주문 후 24시간 이내',
   shipInfo: '2월 초 일괄 배송 (1월 31일 접수 마감 후 한 번에 발송)',
-  refund: '발송 전 취소: 카카오톡 채널로 주문번호를 알려 주시면 취소해 드립니다.\n단순 변심: 받으신 날부터 7일 안에 신청할 수 있으며, 반품 배송비는 고객 부담입니다.\n상품 이상: 파손·오배송이거나 표시·주문 내용과 다르면 받으신 날부터 3개월, 그 사실을 안 날부터 30일 안에 신청할 수 있으며, 배송비는 판매자가 부담합니다.\n제한: 내용 확인을 위해 포장을 여는 것은 괜찮습니다. 사용했거나 훼손된 상품은 단순 변심 환불이 제한됩니다.',
+  refund: '발송 전: 카카오톡 채널에 주문번호를 남기면 취소\n단순 변심: 받은 날부터 7일 이내, 반품 배송비 고객 부담\n상품 이상: 받은 날부터 3개월, 안 날부터 30일 이내, 배송비 판매자 부담\n제한: 사용했거나 훼손된 상품. 내용 확인용 개봉은 가능',
   keep: '계약·결제·공급 기록 5년, 불만·분쟁 기록 3년(전자상거래법)',
   kakao: '',
   closedMsg: '이번 주문 접수는 마감되었습니다. 다음 판매 소식은 공식 인스타그램에서 알려 드립니다.',
@@ -342,8 +348,8 @@ function refundRows(){return String(C.refund||'').split(/\n+/).filter(Boolean).m
 function render(){
   $('#title').textContent=C.title;
   document.querySelectorAll('.keep').forEach(function(e){e.textContent=C.keep});
-  $('#dueTxt').textContent=C.payDue+'에 입금해 주세요. 기한이 지나면 주문이 취소될 수 있습니다.';
-  $('#t2').innerHTML=rows([['입금',C.payDue+'. 기한이 지나면 주문이 취소될 수 있습니다.'],['배송',C.shipInfo+'. 배송비 '+won(C.shipping)+'원 (주문 1건당)']])+rows(refundRows());
+  $('#t2s').textContent=C.payDue+' 미입금 시 취소될 수 있습니다. 단순 변심 환불은 받은 날부터 7일 이내입니다.';
+  $('#t2').innerHTML=rows([['입금',C.payDue+', 미입금 시 취소될 수 있음'],['배송',String(C.shipInfo).split('(')[0].trim()+', 배송비 '+won(C.shipping)+'원']])+rows(refundRows());
   $('#rf').innerHTML=rows(refundRows());
   if(C.kakao&&C.kakao.indexOf('_채널ID')<0){$('#kakao').href=C.kakao;$('#ask').style.display=''}else $('#ask').style.display='none';
   var L=$('#left'); if(C.open&&C.left!=null){L.innerHTML='남은 수량<b>'+C.left+'</b>개';L.classList.add('on')}else L.classList.remove('on');
