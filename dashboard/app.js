@@ -241,6 +241,9 @@ function dayStaff(sc, d) {
   sc.people.forEach(function (p) { var s = p.days[d - 1]; if (!s) return; (s.off ? off : on).push({ p: p, s: s }); });
   return { on: on, off: off };
 }
+// 파일의 총운영수는 조회할 때마다 달라져 쓰지 않는다. 운영 객실은 총객실수(전체 157실)로 본다(2027-01-02 확인).
+// 아래 두 타입은 일부 객실을 서로 바꿔 운영해 타입별 객실 수가 고정되지 않는다. 숫자는 2026-12-23 자료의 운영수이고, 점유율 계산에는 쓰지 않는다.
+var SWAP = { '32평 취사, 스탠다드': 32, '40평 취사, 파크뷰': 15 };
 function forecast() {
   var rows = D.forecast; if (!rows || !rows.length) return null;
   var h = findRow(rows, function (r) { return String(r[5]).trim() === '객실타입'; }), head = rows[h] || [], n = 0;
@@ -257,14 +260,14 @@ function forecast() {
   var types = [], total = null;
   rows.slice(h + 1).forEach(function (r) {
     var v = r.slice(8, 8 + n).map(function (x) { return +x || 0; });
-    if (String(r[3]).trim() === '합계') total = { rooms: +r[6] || 0, cap: +r[7] || 0, v: v };
-    else if (r[5]) types.push({ size: String(r[4]).replace('평형', '평'), name: String(r[5]).replace(/^Pet Club\s*/, '').replace(/\s*\/\s*/g, ', ').replace(/, 침대$/, ''), rooms: +r[6] || 0, cap: +r[7] || 0, v: v });
+    if (String(r[3]).trim() === '합계') total = { cap: +r[6] || 0, v: v };
+    else if (r[5]) {
+      var size = String(r[4]).replace('평형', '평'), name = String(r[5]).replace(/^Pet Club\s*/, '').replace(/\s*\/\s*/g, ', ').replace(/, 침대$/, '');
+      types.push({ size: size, name: name, rooms: +r[6] || 0, cap: SWAP[size + ' ' + name] || +r[6] || 0, v: v });
+    }
   });
-  if (!total) total = { rooms: types.reduce(function (a, t) { return a + t.rooms; }, 0), cap: types.reduce(function (a, t) { return a + t.cap; }, 0), v: days.map(function (_, i) { return types.reduce(function (a, t) { return a + t.v[i]; }, 0); }) };
-  // 총운영수가 모두 0으로 내려오는 날이 있다. 전체 점유율만 총객실수로 계산하고, 타입별은 두 값이 다를 수 있어 예약 수만 보여 준다.
-  var noCap = !total.cap && !types.some(function (t) { return t.cap; });
-  if (noCap && total.rooms) { total.cap = total.rooms; warn += (warn ? '. ' : '') + '이번 파일은 총운영수가 모두 0으로 표기됨. 점유율은 총객실수 ' + comma(total.rooms) + '실 기준'; }
-  return { days: days, start: start, types: types, total: total, warn: warn, noCap: noCap, base: noCap ? '총객실' : '운영 객실' };
+  if (!total) total = { cap: types.reduce(function (a, t) { return a + t.rooms; }, 0), v: days.map(function (_, i) { return types.reduce(function (a, t) { return a + t.v[i]; }, 0); }) };
+  return { days: days, start: start, types: types, total: total, warn: warn };
 }
 function notes() {
   if (!D.notes) return null;
@@ -395,7 +398,7 @@ function viewToday() {
       var v = fc.total.v[i], over = v > fc.total.cap;
       h += '<div class="' + (i === fi ? 'now' : '') + (over ? ' full' : '') + '"' + pick('day', fc.days[i]) + '><div class="b"><i style="height:' + Math.min(v / fc.total.cap * 100, 100) + '%"></i></div><em>' + v + '실</em><small>' + (i === fi ? '오늘' : '<span>' + mdw(fc.days[i]).replace(' ', '</span><wbr><span>') + '</span>') + '</small></div>';
     }
-    h += '</div><p class="off">' + fc.base + ' ' + comma(fc.total.cap) + '실 기준</p>';
+    h += '</div><p class="off">운영 객실 ' + comma(fc.total.cap) + '실 기준</p>';
   } else h += fc ? '<p>오늘 날짜가 포함된 포케스팅 자료 없음</p>' : missing('forecast', '포케스팅');
   h += '</section>';
 
@@ -555,7 +558,7 @@ function viewForecast() {
   if (S.fcMonth && ms.indexOf(S.fcMonth) < 0) S.fcMonth = '';
   var day = /^day\|/.test(SEL) ? key(+SEL.split('|')[1]) : ''; if (S.fcMonth && ms.indexOf(day) >= 0) S.fcMonth = day;
   var idx = fc.days.map(function (_, i) { return i; }).filter(function (i) { return !S.fcMonth || key(fc.days[i]) === S.fcMonth; });
-  var h = '<div class="head"><div><h1>포케스팅</h1><p>' + mdw(fc.start) + ' 조회 자료, ' + fc.base + ' ' + comma(cap) + '실 기준. 객실 등급을 누르면 객실 타입별 예약 표시</p></div></div>' + (fc.warn ? '<p class="warn">' + esc(fc.warn) + '</p>' : '');
+  var h = '<div class="head"><div><h1>포케스팅</h1><p>' + mdw(fc.start) + ' 조회 자료, 운영 객실 ' + comma(cap) + '실 기준. 객실 등급을 누르면 객실 타입별 예약 표시</p></div></div>' + (fc.warn ? '<p class="warn">' + esc(fc.warn) + '</p>' : '');
   if (n.day - fc.start > 7) h += '<p class="warn">조회한 지 ' + (n.day - fc.start) + '일 지난 자료</p>';
   h += '<section class="panel"><div class="months">' + ms.map(function (m) {
     var ii = fc.days.map(function (_, i) { return i; }).filter(function (i) { return key(fc.days[i]) === m; }), s = ii.reduce(function (a, i) { return a + fc.total.v[i]; }, 0);
@@ -563,17 +566,17 @@ function viewForecast() {
   }).join('') + '</div></section>';
   var top = Math.max(cap, Math.max.apply(null, fc.total.v)) * 1.02, peak = {};
   ms.forEach(function (m) { var b = -1; idx.forEach(function (i) { if (key(fc.days[i]) === m && (b < 0 || fc.total.v[i] > fc.total.v[b])) b = i; }); if (b >= 0) peak[b] = 1; });
-  var chart = '<section class="panel chartbox"><h2>날짜별 예약 객실</h2><div class="chart"><div class="plot"><div class="cap" style="bottom:calc((100% - 22px)*' + cap / top + ')"><span>' + (fc.noCap ? '총객실 ' : '운영 ') + cap + '실</span></div>' + idx.map(function (i) {
+  var chart = '<section class="panel chartbox"><h2>날짜별 예약 객실</h2><div class="chart"><div class="plot"><div class="cap" style="bottom:calc((100% - 22px)*' + cap / top + ')"><span>운영 ' + cap + '실</span></div>' + idx.map(function (i) {
     var v = fc.total.v[i], w = parts(fc.days[i]).w, y = v / top;
-    var tip = mdw(fc.days[i]) + '  예약 ' + v + '실, 점유율 ' + pct(v, cap) + (v > cap ? ', ' + fc.base + '보다 ' + (v - cap) + '실 많음' : '');
+    var tip = mdw(fc.days[i]) + '  예약 ' + v + '실, 점유율 ' + pct(v, cap) + (v > cap ? ', 운영 객실보다 ' + (v - cap) + '실 많음' : '');
     return '<button type="button" class="' + (v > cap ? 'full' : w === 5 || w === 6 ? 'we' : '') + '" data-d="' + dref('day', fc.days[i]) + '" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '"><i style="height:' + y * 100 + '%"></i>' + (peak[i] ? '<em style="bottom:calc(' + y * 100 + '% + 3px)">' + v + '</em>' : '') + '</button>';
   }).join('') + '</div><div class="xaxis">' + idx.map(function (i, k) { var p = parts(fc.days[i]), first = k === 0 || p.d === 1, few = idx.length < 35; return '<span>' + (few || p.d % 5 === 0 || first ? p.d : '&nbsp;') + (first ? '<b>' + p.m + '월</b>' : '') + '</span>'; }).join('') + '</div></div>';
-  chart += '<div class="key"><span><i style="background:var(--ci)"></i>금·토</span><span><i style="background:var(--ci-m)"></i>일~목</span>' + (idx.some(function (i) { return fc.total.v[i] > cap; }) ? '<span><i style="background:var(--red)"></i>' + fc.base + ' 초과</span>' : '') + '</div></section>';
+  chart += '<div class="key"><span><i style="background:var(--ci)"></i>금·토</span><span><i style="background:var(--ci-m)"></i>일~목</span>' + (idx.some(function (i) { return fc.total.v[i] > cap; }) ? '<span><i style="background:var(--red)"></i>운영 객실 초과</span>' : '') + '</div></section>';
 
   if (who[0] === 'type' && S.fcOpen !== '*') S.fcOpen = gradeOf(who[1]);
   var gs = grades(fc), all = S.fcOpen === '*', nums = function (v) { return idx.map(function (i) { return '<td class="' + (v[i] ? '' : 'z') + '">' + v[i] + '</td>'; }).join(''); };
   h += '<div class="scroll fcs"><table class="fold fc"><thead><tr><th scope="col"><button type="button" data-set="fcOpen" data-v="' + (all ? '' : '*') + '" data-f="all" aria-expanded="' + all + '">' + (all ? '모두 접기' : '모두 펼치기') + '</button></th>' + idx.map(function (i) { var p = parts(fc.days[i]); return '<th scope="col" class="' + (fc.days[i] === n.day ? 'td' : p.w === 0 || p.w === 6 ? 'we' : '') + '"><span' + pick('day', fc.days[i]) + '>' + (p.d === 1 || i === idx[0] ? p.m + '/' : '') + p.d + '<small>' + DOW[p.w] + '</small></span></th>'; }).join('') + '</tr></thead><tbody>';
-  h += '<tr class="tot"><th scope="row">전체</th>' + idx.map(function (i) { return '<td class="' + (fc.total.v[i] > cap ? 'over' : '') + '">' + fc.total.v[i] + '</td>'; }).join('') + '</tr><tr class="tot"><th scope="row">점유율(%)</th>' + idx.map(function (i) { var r = fc.total.v[i] / cap; return '<td class="' + (!cap ? '' : r >= 0.9 ? 'hi' : r >= 0.7 ? 'mid' : '') + '">' + (cap ? Math.round(r * 100) : '') + '</td>'; }).join('') + '</tr>';
+  h += '<tr class="tot"><th scope="row">전체</th>' + idx.map(function (i) { return '<td class="' + (fc.total.v[i] > cap ? 'over' : '') + '">' + fc.total.v[i] + '</td>'; }).join('') + '</tr><tr class="tot"><th scope="row">점유율(%)</th>' + idx.map(function (i) { var r = fc.total.v[i] / cap; return '<td class="' + (r >= 0.9 ? 'hi' : r >= 0.7 ? 'mid' : '') + '">' + (cap ? Math.round(r * 100) : '') + '</td>'; }).join('') + '</tr>';
   gs.forEach(function (g, i) {
     var open = all || S.fcOpen === g.name;
     h += '<tr class="grp' + (open ? ' open' : '') + '"><th scope="row">' + gradeToggle(g, i) + '</th>' + nums(g.v) + '</tr>';
@@ -586,7 +589,7 @@ function viewForecast() {
   side += '<section class="ags tbl"><h2>객실 등급</h2><div class="opts-x"><div class="ag">' + agHead('fcOpen', all ? '*' : '', '전체', gs.length + '개') + '</div>' + gs.map(function (g) {
     return '<div class="ag">' + agHead('fcOpen', g.name, g.name, g.size) + (S.fcOpen === g.name ? picks('line', g.types.map(function (t) { return [dref('type', t.size, t.name), g.label(t)]; })) : '') + '</div>';
   }).join('') + '</div></section>';
-  return { main: h, side: side + '<section class="memo"><p>사내 시스템 Forecasting현황의 예약 객실 수 기준이며, 점유율은 ' + (fc.noCap ? '총객실수' : '총운영수') + ' 대비 예약 객실 비율</p><a class="go" href="' + sheetUrl(KEY) + '#gid=31" target="_blank" rel="noopener">새 포케스팅 파일 넣기</a><p>편집용 시트 상단 메뉴 [대시보드]에서 진행. 편집 권한 필요</p></section>' };
+  return { main: h, side: side + '<section class="memo"><p>사내 시스템 Forecasting현황의 예약 객실 수 기준이며, 점유율은 운영 객실 ' + comma(cap) + '실 대비 예약 객실 비율</p><a class="go" href="' + sheetUrl(KEY) + '#gid=31" target="_blank" rel="noopener">새 포케스팅 파일 넣기</a><p>편집용 시트 상단 메뉴 [대시보드]에서 진행. 편집 권한 필요</p></section>' };
 }
 
 /* ---------- 월간 특이사항 ---------- */
@@ -632,7 +635,7 @@ function noteList(list) {
 // 앞뒤 항목: 목록에서 지금 항목의 이웃을 찾는다.
 function around(list, i, ref) { return { prev: i > 0 ? ref(list[i - 1], i - 1) : '', next: i < list.length - 1 ? ref(list[i + 1], i + 1) : '' }; }
 
-// 예약 수 막대. 총객실수와 총운영수가 다르면 어느 쪽이 기준인지 알 수 없어 예약 수만 적는다.
+// 예약 수 막대. 객실을 바꿔 운영하는 타입과 그 등급은 기준이 고정되지 않아 예약 수만 적는다.
 function bar(t, i) {
   var full = Math.max(t.cap, t.rooms), odd = t.rooms !== t.cap;
   return '<span class="bar"><i class="' + (!odd && t.v[i] > t.cap ? 'over' : '') + '" style="width:' + (full ? Math.min(t.v[i] / full * 100, 100) : 0) + '%"></i></span><small>' + (odd ? t.v[i] + '실' : t.v[i] + ' / ' + t.cap) + '</small>';
@@ -644,10 +647,10 @@ function detailDay(v) {
   var fi = fc && !fc.error ? fc.days.indexOf(n) : -1;
   if (fi >= 0) {
     var tv = fc.total.v[fi], cap = fc.total.cap;
-    h += sec('예약 객실', '<p class="lead"><b>' + tv + '실</b>점유율 ' + pct(tv, cap) + ', ' + (fc.noCap ? '총객실 ' : '운영 ') + comma(cap) + '실' + (tv > cap ? '보다 ' + (tv - cap) + '실 많음' : ' 중') + '</p><ul class="bars">' + grades(fc).map(function (g, k) {
+    h += sec('예약 객실', '<p class="lead"><b>' + tv + '실</b>점유율 ' + pct(tv, cap) + ', 운영 ' + comma(cap) + '실' + (tv > cap ? '보다 ' + (tv - cap) + '실 많음' : ' 중') + '</p><ul class="bars">' + grades(fc).map(function (g, k) {
       var li = '<li class="g">' + gradeToggle(g, k, bar(g, fi)) + '</li>';
       return li + (S.fcOpen === '*' || S.fcOpen === g.name ? g.types.map(function (t) { return '<li' + pick('type', t.size, t.name) + '><span>' + esc(g.label(t)) + '</span>' + bar(t, fi) + '</li>'; }).join('') : '');
-    }).join('') + '</ul>' + (fc.types.some(function (t) { return t.rooms !== t.cap; }) ? '<p class="foot2">' + (fc.noCap ? '총운영수가 없는 자료라 등급과 타입은 예약 수만 표시' : '예약 수만 적힌 줄은 총객실수와 총운영수가 서로 다른 등급이나 타입') + '</p>' : ''));
+    }).join('') + '</ul>' + (fc.types.some(function (t) { return t.rooms !== t.cap; }) ? '<p class="foot2">32평과 40평은 일부 객실을 바꿔 운영해 예약 수만 표시</p>' : ''));
   } else h += sec('예약 객실', none('포케스팅 자료에 없는 날짜'));
   h = tab() === 'forecast' ? h + plan : plan + h;
   if (sc && !sc.error && sc.y === p.y && sc.m === p.m) {
@@ -736,7 +739,7 @@ function detailType(size, name) {
   var fc = forecast(); if (!fc || fc.error) return null;
   var i = -1; fc.types.forEach(function (t, k) { if (t.size === size && t.name === name) i = k; }); if (i < 0) return null;
   var t = fc.types[i], odd = t.rooms !== t.cap, rate = function (a, b) { return odd ? '' : ', 점유율 ' + pct(a, b); }, ym = function (d) { var p = parts(d); return p.y * 12 + p.m; }, ti = fc.days.indexOf(kst().day), top = Math.max(t.cap, Math.max.apply(null, t.v)) || 1;
-  var b = '', h = sec('', facts([['총객실수', t.rooms + '실'], ['총운영수', fc.noCap ? '자료에 없음' : t.cap + '실'], ['오늘 예약', ti >= 0 ? t.v[ti] + '실' + rate(t.v[ti], t.cap) : ''], ['최다 예약', Math.max.apply(null, t.v) + '실, ' + mdw(fc.days[t.v.indexOf(Math.max.apply(null, t.v))])]]) + (odd ? '<p class="foot2">' + (fc.noCap ? '총운영수가 없는 자료라 점유율은 계산하지 않음' : '총객실수와 총운영수가 달라 점유율은 계산하지 않음') + '</p>' : ''));
+  var b = '', h = sec('', facts([['총객실수', t.rooms + '실'], ['오늘 예약', ti >= 0 ? t.v[ti] + '실' + rate(t.v[ti], t.cap) : ''], ['최다 예약', Math.max.apply(null, t.v) + '실, ' + mdw(fc.days[t.v.indexOf(Math.max.apply(null, t.v))])]]) + (odd ? '<p class="foot2">32평과 40평은 일부 객실을 바꿔 운영해 점유율은 계산하지 않음</p>' : ''));
   h += sec('날짜별 예약', '<div class="spark">' + t.v.map(function (v, k) {
     return '<span data-d="' + dref('day', fc.days[k]) + '" data-tip="' + mdw(fc.days[k]) + '  ' + v + '실"><i class="' + (odd ? '' : v > t.cap ? 'over' : v === t.cap ? 'full' : '') + '" style="height:' + v / top * 100 + '%"></i></span>';
   }).join('') + '</div><p class="ends"><span>' + md(fc.days[0]) + '</span><span>' + md(fc.days[fc.days.length - 1]) + '</span></p>');
@@ -745,7 +748,7 @@ function detailType(size, name) {
     return '<li><span>' + ((m - 1) % 12 + 1) + '월 (' + md(fc.days[ii[0]]) + '~' + md(fc.days[ii[ii.length - 1]]) + ')</span><small>하루 ' + (s / ii.length).toFixed(1) + '실' + rate(s, t.cap * ii.length) + '</small></li>';
   }).join('') + '</ul>');
   var full = fc.days.filter(function (_, k) { return t.cap && t.v[k] >= t.cap; });
-  if (!odd) b += sec('예약이 총운영수 이상인 날 ' + full.length + '일', full.length ? '<p class="chips">' + full.map(function (d) { return '<span' + pick('day', d) + '>' + mdw(d) + '</span>'; }).join('') + '</p>' : none('해당 날짜 없음'));
+  if (!odd) b += sec('예약이 객실 수 이상인 날 ' + full.length + '일', full.length ? '<p class="chips">' + full.map(function (d) { return '<span' + pick('day', d) + '>' + mdw(d) + '</span>'; }).join('') + '</p>' : none('해당 날짜 없음'));
   var r = around(fc.types, i, function (y) { return dref('type', y.size, y.name); });
   return { title: esc((gradeOf(size) === size ? '' : gradeOf(size) + ' ') + size + ' ' + name), sub: '', a: h, b: b, prev: r.prev, next: r.next, names: ['이전 타입', '다음 타입'] };
 }
